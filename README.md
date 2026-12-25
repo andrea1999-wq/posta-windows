@@ -1,10 +1,12 @@
-# Posta for Windows
+# Posta for Windows and Linux
 
-**English** · [Italiano](#posta-per-windows)
+**English** · [Italiano](#posta-per-windows-e-linux)
 
-The Windows app of [Posta](https://github.com/andrea1999-wq/posta-api), personal email on your own server. Windows 10 or 11, 64-bit, no administrator rights.
+The desktop app of [Posta](https://github.com/andrea1999-wq/posta-api), personal email on your own server. Windows 10 or 11, or Linux, 64-bit, no administrator rights.
 
-**[Download the installer](https://github.com/andrea1999-wq/posta-windows/releases/latest)**, open it and type the address of your server. The signature is self-made,
+**Linux:** download the `.AppImage` from the [latest release](https://github.com/andrea1999-wq/posta-windows/releases/latest), make it executable (`chmod +x Posta-*.AppImage`) and open it. It needs Ubuntu 22.04, Debian 12 or newer, and updates itself like the Windows app if it is in a folder you can write to.
+
+**Windows: [Download the installer](https://github.com/andrea1999-wq/posta-windows/releases/latest)**, open it and type the address of your server. The signature is self-made,
 so SmartScreen warns the first time.
 
 - It contains no address, no account and no key: everything stays on your server.
@@ -20,6 +22,7 @@ On Linux, with Node, Rust, Java 21 (`JAVA_HOME`) and `makensis`:
     scripts/strumenti.sh compilatore   # llvm-mingw, then follow the line it prints
     scripts/strumenti.sh firma         # Jsign
     node scripts/windows.mjs           # uscita/Posta-…-installa.exe
+    node scripts/linux.mjs             # uscita/Posta-…-x86_64.AppImage
 
 On GitHub the workflow *Versione* does the same when you push a `vX.Y.Z` tag equal to the version in `package.json`. The first job compiles
 and never sees a key; only the second one signs. A fork needs its own keys, and its apps look for updates in the fork:
@@ -37,13 +40,15 @@ Found a security problem? [Report it privately](https://github.com/andrea1999-wq
 
 ---
 
-# Posta per Windows
+# Posta per Windows e Linux
 
-[English](#posta-for-windows) · **Italiano**
+[English](#posta-for-windows-and-linux) · **Italiano**
 
-L'app Windows di [Posta](https://github.com/andrea1999-wq/posta-api), la posta personale sul proprio server. Windows 10 o 11 a 64 bit, senza permessi di amministratore.
+L'app per PC di [Posta](https://github.com/andrea1999-wq/posta-api), la posta personale sul proprio server. Windows 10 o 11, oppure Linux, a 64 bit, senza permessi di amministratore.
 
-**[Scarica l'installer](https://github.com/andrea1999-wq/posta-windows/releases/latest)**, aprilo e scrivi l'indirizzo del tuo server. La firma è fatta in casa, quindi
+**Linux:** scarica l'`.AppImage` dall'[ultima versione](https://github.com/andrea1999-wq/posta-windows/releases/latest), rendila eseguibile (`chmod +x Posta-*.AppImage`) e aprila. Serve Ubuntu 22.04, Debian 12 o più recenti, e si aggiorna da sola come quella per Windows se sta in una cartella in cui puoi scrivere.
+
+**Windows: [Scarica l'installer](https://github.com/andrea1999-wq/posta-windows/releases/latest)**, aprilo e scrivi l'indirizzo del tuo server. La firma è fatta in casa, quindi
 SmartScreen avvisa la prima volta.
 
 - Dentro non ci sono indirizzi, account né chiavi: tutto resta sul proprio server.
@@ -59,6 +64,7 @@ Su Linux, con Node, Rust, Java 21 (`JAVA_HOME`) e `makensis`:
     scripts/strumenti.sh compilatore   # llvm-mingw, poi si segue la riga che scrive
     scripts/strumenti.sh firma         # Jsign
     node scripts/windows.mjs           # uscita/Posta-…-installa.exe
+    node scripts/linux.mjs             # uscita/Posta-…-x86_64.AppImage
 
 Su GitHub lo fa il flusso *Versione* quando si spinge un'etichetta `vX.Y.Z` uguale alla versione in `package.json`. Il primo passaggio compila
 e non vede mai le chiavi; solo il secondo firma. A una copia del repo servono chiavi proprie, e le sue app cercano lì gli aggiornamenti:

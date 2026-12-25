@@ -15,7 +15,7 @@ fn canale() -> Option<Canale> { Some(Canale { base: option_env!("POSTA_AGG_BASE"
 #[derive(serde::Deserialize)]
 struct Pacchetto { file: String, sha256: String, misura: u64 }
 #[derive(serde::Deserialize)]
-struct Avviso { versione: String, windows: Option<Pacchetto> }
+struct Avviso { versione: String, windows: Option<Pacchetto>, linux: Option<Pacchetto> }
 
 fn numero(v: &str) -> Option<[u32; 3]> {
     let mut i = v.split('.').map(|x| if x.bytes().all(|b| b.is_ascii_digit()) { x.parse().ok() } else { None });
@@ -31,7 +31,7 @@ fn verificato<'a>(b: &'a [u8], chiave: &str) -> Option<&'a [u8]> {
 }
 fn nuovo(testo: &[u8], attuale: &str) -> Option<(String, Pacchetto)> {
     let a: Avviso = serde_json::from_slice(testo).ok()?;
-    let p = a.windows?;
+    let p = if cfg!(windows) { a.windows } else { a.linux }?;
     let buono = p.file.len() < 100 && p.file.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)) && p.misura < 200 << 20;
     (buono && numero(&a.versione)? > numero(attuale)?).then_some((a.versione, p))
 }
@@ -46,7 +46,7 @@ async fn cerca(c: &Canale, dir: &Path) -> Result<Trovato, String> {
     while let Some(p) = s.next().await { b.extend_from_slice(&p.map_err(|e| e.to_string())?); if b.len() > 65536 { return Err("avviso troppo lungo".into()) } }
     let testo = verificato(&b, c.firma).ok_or("la firma dell'aggiornamento non è valida")?;
     let Some((v, p)) = nuovo(testo, env!("CARGO_PKG_VERSION")) else { let _ = std::fs::remove_dir_all(dir); return Ok(Trovato::Niente) };
-    let f = dir.join(format!("Posta-{v}-installa.exe"));
+    let f = dir.join(format!("Posta-{v}{}", if cfg!(windows) { "-installa.exe" } else { ".AppImage" }));
     if !intatto(&f, &p.sha256) {
         let _ = std::fs::remove_dir_all(dir);
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -67,7 +67,28 @@ fn intatto(f: &Path, sha: &str) -> bool { std::fs::read(f).is_ok_and(|b| esa(&b)
 fn libera(h: &AppHandle, s: &Stato) -> bool {
     !s.scrive.load(Ordering::Relaxed) && h.get_webview_window("collega").is_none() && h.get_webview_window("posta").is_none_or(|w| !w.is_visible().unwrap_or(true) || w.is_minimized().unwrap_or(false))
 }
+/// L'AppImage da cui gira questa copia. Senza (compilata a mano, cartella) non c'è niente da sostituire.
+fn appimage() -> Option<PathBuf> { std::env::var_os("APPIMAGE").map(PathBuf::from).filter(|p| p.is_file()) }
+/// La nuova prende il posto della vecchia in un colpo solo: un'interruzione non lascia un file a metà.
+#[cfg(unix)]
+fn sostituisci(nuova: &Path, vecchia: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let mut n = vecchia.as_os_str().to_owned(); n.push(".nuovo"); let n = PathBuf::from(n);
+    let r = std::fs::copy(nuova, &n).and_then(|_| std::fs::set_permissions(&n, std::fs::Permissions::from_mode(0o755))).and_then(|()| std::fs::File::open(&n)?.sync_all()).and_then(|()| std::fs::rename(&n, vecchia));
+    if r.is_err() { let _ = std::fs::remove_file(&n); }
+    r
+}
+#[cfg(unix)]
+fn installa(h: &AppHandle, f: &Path, mostra: bool) -> std::io::Result<()> {
+    let qui = appimage().ok_or(std::io::ErrorKind::NotFound)?;
+    sostituisci(f, &qui)?;
+    // Si riapre solo dopo che questa copia si è chiusa, altrimenti la nuova vedrebbe Posta già accesa.
+    std::process::Command::new("/bin/sh").args(["-c", "n=0; while kill -0 \"$1\" 2>/dev/null && [ $n -lt 150 ]; do sleep 0.1; n=$((n+1)); done; if [ -n \"$2\" ]; then exec \"$0\"; else exec \"$0\" --nascosta; fi"]).arg(&qui).arg(std::process::id().to_string()).arg(if mostra { "si" } else { "" }).spawn()?;
+    h.exit(0);
+    Ok(())
+}
 /// L'installazione chiude Posta, la sostituisce e la riapre.
+#[cfg(windows)]
 fn installa(h: &AppHandle, f: &Path, mostra: bool) -> std::io::Result<()> {
     let mut c = std::process::Command::new(f);
     c.arg("/S");
@@ -78,8 +99,7 @@ fn installa(h: &AppHandle, f: &Path, mostra: bool) -> std::io::Result<()> {
 }
 
 pub async fn gira(h: AppHandle, s: Arc<Stato>, dir: PathBuf) {
-    // Su Linux non c'è un'installazione da sostituire.
-    let Some(c) = canale().filter(|_| cfg!(windows)) else { loop { s.cerca.notified().await; dillo(&h, &tr!("Questa versione non si aggiorna da sola")) } };
+    let Some(c) = canale().filter(|_| cfg!(windows) || appimage().is_some()) else { loop { s.cerca.notified().await; dillo(&h, &tr!("Questa versione non si aggiorna da sola")) } };
     let dir = h.path().app_local_data_dir().unwrap_or(dir).join("aggiornamento");
     let (mut attesa, mut detta) = (Duration::from_secs(20), String::new());
     loop {
@@ -119,12 +139,23 @@ mod prove {
         let altra = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
         assert!(cerca(&Canale { firma: altra, ..c }, Path::new("/nessuna")).await.is_err());
     }
+    #[cfg(unix)]
+    #[test]
+    fn appimage_sostituita_intera() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = std::env::temp_dir().join(format!("posta-appimage-{}", std::process::id())); std::fs::create_dir_all(&d).unwrap();
+        let (a, b) = (d.join("Posta.AppImage"), d.join("nuova")); std::fs::write(&a, "vecchia").unwrap(); std::fs::write(&b, "nuova").unwrap();
+        sostituisci(&b, &a).unwrap();
+        assert_eq!(std::fs::read(&a).unwrap(), b"nuova"); assert_eq!(std::fs::metadata(&a).unwrap().permissions().mode() & 0o777, 0o755);
+        assert!(sostituisci(&d.join("manca"), &a).is_err()); assert_eq!(std::fs::read(&a).unwrap(), b"nuova"); assert_eq!(std::fs::read_dir(&d).unwrap().count(), 2);
+        std::fs::remove_dir_all(d).unwrap();
+    }
     #[test]
     fn solo_firmati_e_piu_nuovi() {
         let r = SystemRandom::new();
         let nuova = || EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &r).unwrap().as_ref(), &r).unwrap();
         let (k, altra) = (nuova(), nuova());
-        let t = br#"{"versione":"0.10.0","windows":{"file":"Posta-0.10.0-installa.exe","sha256":"ab","misura":5}}"#;
+        let t = br#"{"versione":"0.10.0","windows":{"file":"Posta-0.10.0-installa.exe","sha256":"ab","misura":5},"linux":{"file":"Posta-0.10.0-x86_64.AppImage","sha256":"ab","misura":5}}"#;
         let mut b = STANDARD.encode(k.sign(&r, t).unwrap()).into_bytes();
         b.push(b'\n'); b.extend_from_slice(t);
         let p = STANDARD.encode(k.public_key());
@@ -134,7 +165,7 @@ mod prove {
         assert!(verificato(&b, &p).is_none() && verificato(b"x", &p).is_none());
         assert_eq!(nuovo(t, "0.9.9").unwrap().0, "0.10.0");
         for v in ["0.10.0", "1.0.0"] { assert!(nuovo(t, v).is_none()) }
-        assert!(nuovo(br#"{"versione":"9.0.0","windows":{"file":"../x.exe","sha256":"ab","misura":5}}"#, "0.1.0").is_none());
+        assert!(nuovo(br#"{"versione":"9.0.0","windows":{"file":"../x.exe","sha256":"ab","misura":5},"linux":{"file":"../x","sha256":"ab","misura":5}}"#, "0.1.0").is_none());
         for v in ["1.2", "1.2.3.4", "1.-2.3", "1.+2.3", "a.b.c", ""] { assert!(numero(v).is_none(), "{v}") }
     }
 }

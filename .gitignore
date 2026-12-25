@@ -27,6 +27,7 @@ client_secret*.json
 *.log
 
 motore/target/
+app/target/
 
 # Chiavi di firma e pacchetti: mai nel repo
 android/firma
