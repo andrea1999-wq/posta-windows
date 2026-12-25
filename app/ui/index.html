@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Posta</title>
+<link rel="stylesheet" href="stile.css">
+<main>
+  <img src="icona.png" width="64" height="64" alt="">
+  <h1>Collega il tuo server</h1>
+  <form id="modulo">
+    <label for="indirizzo">Indirizzo di Posta</label>
+    <input id="indirizzo" autocomplete="off" spellcheck="false" placeholder="https://posta.example.com" autofocus>
+    <p class="nota">È lo stesso indirizzo che apriresti nel browser.</p>
+    <p id="esito" role="alert"></p>
+    <section id="certificato" hidden>
+      <h2>Riconosci questo server?</h2>
+      <p>Il suo certificato è fatto in casa, quindi non lo garantisce nessuno. Confronta l'impronta con quella del server: se è diversa, qualcuno potrebbe essere in mezzo.</p>
+      <code id="impronta"></code>
+      <p>Se lo accetti, Posta si collegherà solo a chi ha questo certificato.</p>
+    </section>
+    <button id="ok">Collega</button>
+  </form>
+</main>
+<script src="testi.js"></script>
+<script src="collega.js"></script>
+</html>

@@ -1,0 +1,72 @@
+# Compila il programma senza chiavi. Con un'etichetta vX.Y.Z un secondo passaggio, il solo che vede le chiavi, lo firma;
+# l'installer viene poi provato su Windows, e solo se va bene esce la release.
+name: Versione
+on:
+  push: { tags: ["v*"] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+env:
+  POSTA_AGG_BASE: "https://github.com/${{ github.repository }}/releases"
+  POSTA_AGG_CHIAVE: "${{ vars.CHIAVE_PUBBLICA }}"
+jobs:
+  compila:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev libssl-dev > /dev/null
+      - run: cargo test --locked --manifest-path app/Cargo.toml
+      - run: scripts/strumenti.sh compilatore
+      - run: node scripts/windows.mjs compila
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: compilato, path: uscita/compilato, retention-days: 7, if-no-files-found: error }
+  firma:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: compila
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pubblicazione
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: compilato, path: uscita/compilato }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends nsis > /dev/null && scripts/strumenti.sh firma
+      - name: Firma
+        env:
+          P12: "${{ secrets.WINDOWS_P12 }}"
+          PASSWORD: "${{ secrets.WINDOWS_PASSWORD }}"
+          POSTA_CHIAVE_AGGIORNAMENTI: "${{ secrets.CHIAVE_AGGIORNAMENTI }}"
+        run: |
+          V=${GITHUB_REF_NAME#v}; test "$(node -p 'require("./package.json").version')" = "$V"
+          umask 077; mkdir -p app/firma; trap 'rm -rf app/firma' EXIT
+          printf %s "$P12" | base64 -d > app/firma/posta-windows.p12; printf %s "$PASSWORD" > app/firma/password.txt
+          node scripts/windows.mjs impacchetta
+          node scripts/avviso.mjs windows "uscita/Posta-$V-installa.exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: installer, path: "uscita/*.*", retention-days: 7, if-no-files-found: error }
+  prova:
+    needs: firma
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: installer, path: uscita }
+      - shell: pwsh
+        run: scripts/prova-installer.ps1 (Get-Item uscita/*-installa.exe).FullName $env:GITHUB_REF_NAME.Substring(1)
+  pubblica:
+    needs: prova
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: installer, path: uscita }
+      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "Posta ${GITHUB_REF_NAME#v}" --notes-file NOTE.md uscita/*-installa.exe uscita/ultima.txt
+        env: { GH_TOKEN: "${{ github.token }}" }

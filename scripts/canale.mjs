@@ -1,0 +1,19 @@
+// Dove le app cercano gli aggiornamenti: le release del repo che le compila. Lo dicono due variabili, che non sono segrete:
+//   POSTA_AGG_BASE=https://github.com/UTENTE/REPO/releases   POSTA_AGG_CHIAVE=chiave pubblica (SPKI in base64, vedi avviso.mjs)
+// Senza, le app si compilano lo stesso ma non cercano aggiornamenti.
+import { createPublicKey } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+const R = resolve(import.meta.dirname, '..')
+/** Compilatori e strumenti stanno accanto al repo, mai dentro. */
+export const STRUMENTI = process.env.POSTA_STRUMENTI ?? resolve(R, '../posta-strumenti')
+/** La stessa per server, interfaccia e app. */
+export const versione = () => JSON.parse(readFileSync(join(R, 'package.json'), 'utf8')).version
+export function canale() {
+  const { POSTA_AGG_BASE: base, POSTA_AGG_CHIAVE: chiave } = process.env
+  if (!base || !chiave) return {}
+  if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases$/.test(base)) throw new Error('POSTA_AGG_BASE non è un indirizzo di release')
+  const spki = createPublicKey({ key: Buffer.from(chiave, 'base64'), format: 'der', type: 'spki' }).export({ type: 'spki', format: 'der' })
+  // Il punto della curva da solo (65 byte in fondo) per l'app PC, la chiave intera per Android.
+  return { POSTA_AGG_BASE: base, POSTA_AGG_FIRMA: spki.subarray(-65).toString('base64'), POSTA_AGG_SPKI: spki.toString('base64') }
+}

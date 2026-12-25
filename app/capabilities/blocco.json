@@ -1,0 +1,1 @@
+{ "identifier": "blocco", "description": "La finestra che chiede Windows Hello.", "windows": ["blocco"], "permissions": ["core:event:default"] }
