@@ -11,13 +11,14 @@ so SmartScreen warns the first time.
 
 - It contains no address, no account and no key: everything stays on your server.
 - Notifications come straight from your server; it stays next to the clock and can start with the PC.
-- A self-made certificate is accepted only after you compare its fingerprint. Lock with Windows Hello.
+- A self-made certificate is accepted only after you compare its fingerprint. Lock with Windows Hello (Windows only).
 - It updates itself from this page while its window is closed, and installs only what is signed with this project's key.
-- Rust with Tauri, about 2 MB.
+- Rust with Tauri. The Windows installer is about 2 MB, the AppImage about 80 because it carries what it needs to show the pages.
 
 ## Building your own
 
-On Linux, with Node, Rust, Java 21 (`JAVA_HOME`) and `makensis`:
+On Linux, with Node, Rust, a JDK 21 (`JAVA_HOME`, only to sign the installer) and `makensis`. The AppImage also needs, on Debian and Ubuntu,
+`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev librsvg2-dev libssl-dev patchelf file`:
 
     scripts/strumenti.sh compilatore   # llvm-mingw, then follow the line it prints
     scripts/strumenti.sh firma         # Jsign
@@ -53,13 +54,14 @@ SmartScreen avvisa la prima volta.
 
 - Dentro non ci sono indirizzi, account né chiavi: tutto resta sul proprio server.
 - Gli avvisi arrivano direttamente dal server; resta vicino all'orologio e può partire con il PC.
-- Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta. Blocco con Windows Hello.
+- Un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta. Blocco con Windows Hello (solo su Windows).
 - Si aggiorna da sola da questa pagina quando la finestra è chiusa, e installa solo ciò che è firmato con la chiave di questo progetto.
-- Rust con Tauri, circa 2 MB.
+- Rust con Tauri. L'installer per Windows pesa circa 2 MB, l'AppImage circa 80 perché ha dentro ciò che serve per mostrare le pagine.
 
 ## Compilarla da sé
 
-Su Linux, con Node, Rust, Java 21 (`JAVA_HOME`) e `makensis`:
+Su Linux, con Node, Rust, un JDK 21 (`JAVA_HOME`, solo per firmare l'installer) e `makensis`. Per l'AppImage servono anche, su Debian e Ubuntu,
+`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev librsvg2-dev libssl-dev patchelf file`:
 
     scripts/strumenti.sh compilatore   # llvm-mingw, poi si segue la riga che scrive
     scripts/strumenti.sh firma         # Jsign
