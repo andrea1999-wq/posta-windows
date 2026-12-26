@@ -1,19 +1,21 @@
-Spam warning that learns from you
+Sent mail of all mailboxes together, and newsletters readable in dark mode
 
-- **"Looks like spam"**: a message in the inbox that looks like spam now says so, in the list and when you open it, and tells you why. It is never moved: you decide.
-- **It learns from you**: "It's spam" and "Not spam" teach the filter, separately for each user. It also recognises failed sender checks and senders in disguise from day one.
-- **"It's spam" and "Not spam" buttons on web, Windows and Linux** too (key `!`), also for several messages at once. Android already had them.
-- **Head start**: Settings → Mail → "Learn from the mail I already have" uses your Spam folder and the mail you have already read. You can also make it forget everything or turn it off.
-- **Private**: everything happens on your server, which keeps keyed fingerprints instead of words. What assistants move doesn't teach it anything.
-- The warning needs the server at this version.
+- **All mailboxes: "Inbox" and "Sent"**: with more than one mailbox, the folders now start with both unified views, on Android, web, Windows and Linux. "Sent" is new.
+- **No more blank newsletters**: a message with its own dark background lost it, and its white text ended up on a white page. Background and text colour now stay together.
+- **Dark newsletters on every Android version**: before Android 13 they stayed on a white page. Now the app adapts the colours itself, with the same rules as the web version.
+- **Blocked images: "Just this once"**: next to "Always from…" it is now clear which button shows the images without remembering it.
+- **Android**: "Forward" no longer disappears from its button on narrow screens or in German.
+- Pictures are requested in formats that older phones can show too.
+- The unified sent mail needs the server at this version.
 
 ---
 
-Avviso di spam che impara da te
+Inviati di tutte le caselle insieme, e newsletter leggibili col tema scuro
 
-- **"Sembra spam"**: un messaggio in arrivo che sembra spam ora lo dice, nell'elenco e quando lo apri, e spiega perché. Non viene mai spostato: decidi tu.
-- **Impara da te**: "È spam" e "Non è spam" istruiscono il filtro, separatamente per ogni utente. I controlli del mittente falliti e i mittenti travestiti li riconosce da subito.
-- **Pulsanti "È spam" e "Non è spam" anche su web, Windows e Linux** (tasto `!`), anche per più messaggi insieme. Su Android c'erano già.
-- **Per partire prima**: Impostazioni → Posta → "Impara dalla posta che ho già" usa la cartella Spam e la posta già letta. Si può anche fargli dimenticare tutto o spegnerlo.
-- **Privato**: tutto avviene sul tuo server, che conserva impronte con chiave al posto delle parole. Ciò che spostano gli assistenti non gli insegna niente.
-- L'avviso richiede il server a questa versione.
+- **Tutte le caselle: "Posta in arrivo" e "Inviati"**: con più di una casella, le cartelle cominciano ora con le due viste unificate, su Android, web, Windows e Linux. "Inviati" è nuova.
+- **Niente più newsletter bianche**: un messaggio con il suo sfondo scuro lo perdeva, e le scritte bianche finivano su una pagina bianca. Ora sfondo e colore delle scritte restano insieme.
+- **Newsletter scure su ogni versione di Android**: prima di Android 13 restavano su un foglio bianco. Ora i colori li adatta l'app, con le stesse regole della versione web.
+- **Immagini bloccate: "Solo per questa volta"**: accanto a "Sempre da…" ora è chiaro quale pulsante mostra le immagini senza ricordarlo.
+- **Android**: "Inoltra" non sparisce più dal suo pulsante sugli schermi stretti o in tedesco.
+- Le immagini si chiedono in formati che mostrano anche i telefoni meno recenti.
+- Gli inviati unificati richiedono il server a questa versione.
