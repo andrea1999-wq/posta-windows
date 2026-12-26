@@ -1,17 +1,19 @@
-Native Android app, stronger tracking protection
+Spam warning that learns from you
 
-- **Android**: the app is now fully native, small and quick, with the same look as Posta on the PC and on the web. Mail, calendar, mailboxes, outbox and scheduled sending, subscriptions, security and assistants are all in the app.
-- **Passkeys on Android**: you sign in with fingerprint, face or PIN through the browser, then you are back in the app. It needs the server at this version.
-- **Tracking pixels**: Posta now also recognises pixels hidden by a parent block, by a style class, as a background or without a size, and tells you if one got through.
-- **Images**: Settings → Mail → "Always show images", off by default. Images stay blocked in spam, in the trash and when the sender looks forged.
-- Server, web, Windows, Linux and Android are all at the same version again.
+- **"Looks like spam"**: a message in the inbox that looks like spam now says so, in the list and when you open it, and tells you why. It is never moved: you decide.
+- **It learns from you**: "It's spam" and "Not spam" teach the filter, separately for each user. It also recognises failed sender checks and senders in disguise from day one.
+- **"It's spam" and "Not spam" buttons on web, Windows and Linux** too (key `!`), also for several messages at once. Android already had them.
+- **Head start**: Settings → Mail → "Learn from the mail I already have" uses your Spam folder and the mail you have already read. You can also make it forget everything or turn it off.
+- **Private**: everything happens on your server, which keeps keyed fingerprints instead of words. What assistants move doesn't teach it anything.
+- The warning needs the server at this version.
 
 ---
 
-App Android nativa, più protezione dai pixel di tracciamento
+Avviso di spam che impara da te
 
-- **Android**: l'app ora è tutta nativa, piccola e veloce, con lo stesso aspetto di Posta sul PC e sul web. Posta, calendario, caselle, posta in uscita e invio programmato, iscrizioni, sicurezza e assistenti sono tutti nell'app.
-- **Passkey su Android**: entri con impronta, volto o PIN passando dal browser, poi torni nell'app. Serve il server a questa versione.
-- **Pixel di tracciamento**: Posta riconosce anche quelli nascosti da un blocco, da una classe, come sfondo o senza misure, e ti avvisa se uno è passato.
-- **Immagini**: Impostazioni → Posta → "Mostra sempre le immagini", spenta di serie. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso.
-- Server, web, Windows, Linux e Android sono di nuovo tutti alla stessa versione.
+- **"Sembra spam"**: un messaggio in arrivo che sembra spam ora lo dice, nell'elenco e quando lo apri, e spiega perché. Non viene mai spostato: decidi tu.
+- **Impara da te**: "È spam" e "Non è spam" istruiscono il filtro, separatamente per ogni utente. I controlli del mittente falliti e i mittenti travestiti li riconosce da subito.
+- **Pulsanti "È spam" e "Non è spam" anche su web, Windows e Linux** (tasto `!`), anche per più messaggi insieme. Su Android c'erano già.
+- **Per partire prima**: Impostazioni → Posta → "Impara dalla posta che ho già" usa la cartella Spam e la posta già letta. Si può anche fargli dimenticare tutto o spegnerlo.
+- **Privato**: tutto avviene sul tuo server, che conserva impronte con chiave al posto delle parole. Ciò che spostano gli assistenti non gli insegna niente.
+- L'avviso richiede il server a questa versione.
