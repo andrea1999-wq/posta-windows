@@ -26,7 +26,7 @@ client_secret*.json
 .vscode/
 *.log
 
-motore/target/
+server/target/
 app/target/
 
 # Chiavi di firma e pacchetti: mai nel repo
