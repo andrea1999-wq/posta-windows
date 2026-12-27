@@ -30,10 +30,10 @@ impl Panel {
 .x{{width:min(400px,100%);max-height:100%;border-radius:24px;padding:22px;box-shadow:0 16px 48px rgba(0,0,0,.34);animation:up .17s}}\
 h2{{margin:0 0 6px;font-size:18px;line-height:1.3}}.m h2{{font-size:13.5px;padding:8px 12px 4px;margin:0}}p{{margin:0 0 14px;color:{muted}}}.m p{{font-size:12.5px;padding:6px 12px 8px;margin:0}}p.no{{color:{danger}}}\
 button{{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;cursor:pointer}}svg{{width:18px;height:18px;flex:none}}button span{{flex:1;min-width:0;overflow-wrap:anywhere}}small{{display:block;font-size:12.5px;font-weight:400;color:{muted}}}\
-.e{{padding:8px 12px;border-radius:12px}}.e:hover,.e:focus-visible{{background:{veil}}}.b{{justify-content:center;height:42px;border-radius:21px;margin-top:8px;font-weight:600;background:{veil}}}.b span{{flex:0 1 auto}}.b:hover{{filter:brightness(.95)}}\
-.b.first{{background:{full};color:#fff}}.red{{color:{danger}}}button:focus-visible,input:focus{{outline:2px solid {accent};outline-offset:1px}}\
-label{{display:block;font-size:13px;color:{muted};margin:0 0 10px}}input{{display:block;width:100%;height:42px;margin-top:4px;border:0;border-radius:14px;padding:0 14px;font:14.5px system-ui,'Segoe UI',Roboto,sans-serif;color:{caption};background:{veil}}}\
-@media(prefers-reduced-motion:reduce){{.m,.x{{animation:none}}}}</style><div class=\"z{}\"><div class=\"{}\" role=\"{}\">{}{}{}{fields}{choices}{}</div></div>",
+.e{{padding:8px 12px;border-radius:12px}}.e:hover,button.e:focus-visible{{background:{veil};outline:0}}.b{{justify-content:center;height:42px;border-radius:21px;margin-top:8px;font-weight:600;background:{veil}}}.b span{{flex:0 1 auto}}.b:hover{{filter:brightness(.95)}}\
+.b.first{{background:{full};color:#fff}}.red{{color:{danger}}}.b:focus-visible,input:focus{{outline:2px solid {accent};outline-offset:1px}}\
+.l{{display:flex;gap:10px}}label{{display:block;flex:1;min-width:0;font-size:13px;color:{muted};margin:0 0 10px}}input{{display:block;width:100%;height:42px;margin-top:4px;border:0;border-radius:14px;padding:0 14px;font:14.5px system-ui,'Segoe UI',Roboto,sans-serif;color:{caption};background:{veil}}}\
+@media(prefers-reduced-motion:reduce){{.m,.x{{animation:none}}}}</style><div class=\"z{}\"><div class=\"{}\" role=\"{}\">{}{}{}<div class=\"l\">{fields}</div>{choices}{}</div></div>",
             if self.menu { "" } else { " q" }, if self.menu { "m" } else { "x" }, if self.menu { "menu" } else { "dialog" }, some(&self.heading, "h2", ""), some(&self.caption, "p", ""), some(&self.mistake, "p", "no"), some(&self.note, "p", ""))
     }
 }
