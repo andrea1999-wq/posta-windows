@@ -123,7 +123,7 @@ fn topics(c: &mut Card) {
     for t in list(&j["topics"]) {
         let (id, label, hidden) = (s(&t, "id").to_string(), s(&t, "name").to_string(), t["hidden"] == true);
         if v("categoria") == id { category_form(c, id); continue }
-        let mut r = Entry::of(&label).glyph("i_categories"); if n(&t, "total") > 0 { r = r.value(crate::more::number(n(&t, "total"))) }
+        let mut r = Entry::of(&label).glyph(state::topic_icon(&id)); if n(&t, "total") > 0 { r = r.value(crate::more::number(n(&t, "total"))) }
         let (i1, i2, i3) = (crate::api::q(&id), id.clone(), crate::api::q(&id));
         let rules = t["rules"].clone(); let n2 = label.clone();
         c.entry(r.with(if hidden { "i_eye_off" } else { "i_eye" }, if hidden { tr!("Mostra nel menu") } else { tr!("Nascondi dal menu") }, move |a| topics_request(a, "PUT", format!("/{i1}/menu"), json!({"on": hidden})))

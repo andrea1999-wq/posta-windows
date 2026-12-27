@@ -197,22 +197,28 @@ export component MainWindow inherits Window {
                     ScrollView { vertical-stretch: 1; horizontal-scrollbar-policy: always-off;
                         VerticalLayout { width: parent.visible-width; alignment: start; padding-right: 6px;
                             for v in folders: Rectangle {
-                                property <length> gap: v.card == 1 || v.card == 2 ? 10px : 0px;
-                                height: v.fresh || v.leaving ? 0px : v.variant == "errore" ? er.preferred-height : (v.variant == "titolo" ? 42px : 39px) + gap + (v.card == 4 ? 6px : 0px);
+                                property <bool> first: v.card == 1 || v.card == 2; property <bool> last: v.card == 1 || v.card == 4;
+                                property <length> gap: first ? 10px : 0px; property <length> room: first && v.variant != "titolo" ? 4px : 0px;
+                                height: v.fresh || v.leaving ? 0px : v.variant == "errore" ? er.preferred-height : (v.variant == "titolo" ? 46px : 39px) + gap + room + (v.card == 4 ? 4px : 0px);
                                 opacity: v.fresh || v.leaving ? 0 : 1; clip: true;
                                 animate height, opacity { duration: 180ms; easing: ease-out; }
-                                if v.card > 0: Rectangle { y: gap; height: parent.height - gap; background: v.tint.with-alpha(C.dark ? 13% : 8%);
-                                    border-top-left-radius: v.card < 3 ? 18px : 0px; border-top-right-radius: self.border-top-left-radius; border-bottom-left-radius: v.card == 1 || v.card == 4 ? 18px : 0px; border-bottom-right-radius: self.border-bottom-left-radius; }
-                                if v.variant == "titolo": Rectangle { y: gap; height: 42px;
-                                    HorizontalLayout { padding-left: 13px; padding-right: 10px; spacing: 11px;
-                                        VerticalLayout { alignment: center; Glyph { label: v.glyph; measure: 18px; tint: v.tint; } }
-                                        Text { text: v.label; font-size: 14px; font-weight: 700; color: v.tint; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-                                        if v.number > 0 && !v.opened: Text { text: v.number; font-size: 12.5px; font-weight: 600; color: v.tint; vertical-alignment: center; }
-                                        VerticalLayout { alignment: center; Glyph { label: v.opened ? "i_down" : "i_right"; measure: 16px; tint: v.tint; } } }
-                                    TouchArea { mouse-cursor: pointer; clicked => { go(v); }
+                                // As on the site: on dark a clean grey with a thin edge in the mailbox's colour, on light a hint of that colour; what isn't a mailbox has none.
+                                if v.card > 0: Rectangle { property <bool> own: v.tint.alpha > 0; property <length> edge: own && C.dark ? 1px : 0px;
+                                    y: gap; height: parent.height - gap; background: own ? v.tint.mix(C.box, C.dark ? 0.55 : 0.1) : C.box;
+                                    border-top-left-radius: first ? 22px : 0px; border-top-right-radius: self.border-top-left-radius; border-bottom-left-radius: last ? 22px : 0px; border-bottom-right-radius: self.border-bottom-left-radius;
+                                    if edge > 0px: Rectangle { x: edge; y: first ? edge : 0px; width: parent.width - 2 * edge; height: parent.height - (first ? edge : 0px) - (last ? edge : 0px); background: C.box;
+                                        border-top-left-radius: first ? 21px : 0px; border-top-right-radius: self.border-top-left-radius; border-bottom-left-radius: last ? 21px : 0px; border-bottom-right-radius: self.border-bottom-left-radius; } }
+                                if v.variant == "titolo": Rectangle { y: gap; height: 46px;
+                                    Rectangle { x: 4px; y: 4px; width: parent.width - 8px; height: 38px; border-radius: 19px; background: ht.has-hover ? C.above : transparent; }
+                                    HorizontalLayout { padding-left: 16px; padding-right: 14px; spacing: 11px;
+                                        VerticalLayout { alignment: center; Glyph { label: v.glyph; measure: 18px; tint: v.tint.alpha > 0 && C.dark ? v.tint.mix(white, 0.65) : C.text2; } }
+                                        Text { text: v.label; font-size: 14px; font-weight: 700; color: C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                                        if v.number > 0 && !v.opened: Text { text: v.number; font-size: 12.5px; font-weight: 600; color: C.muted; vertical-alignment: center; }
+                                        VerticalLayout { alignment: center; Glyph { label: v.opened ? "i_down" : "i_right"; measure: 16px; tint: C.muted; } } }
+                                    ht := TouchArea { mouse-cursor: pointer; clicked => { go(v); }
                                         pointer-event(e) => { if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) { folder-context(v, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } } } }
                                 er := Text { visible: v.variant == "errore"; x: 13px; y: 0; width: parent.width - 26px; text: self.visible ? v.label : ""; font-size: 12.5px; color: C.danger; wrap: word-wrap; }
-                                if v.variant != "titolo" && v.variant != "errore": MenuEntry { x: v.card > 0 ? 4px : 0px; y: 0; width: parent.width - 2 * self.x; glyph: v.glyph; label: v.label; number: v.number; chosen: v.chosen; red: v.red; own: v.tint; indent: v.indent * 14px; run => { go(v); } right(x, y) => { folder-context(v, x, y); } }
+                                if v.variant != "titolo" && v.variant != "errore": MenuEntry { x: v.card > 0 ? 4px : 0px; y: gap + room; width: parent.width - 2 * self.x; glyph: v.glyph; label: v.label; number: v.number; chosen: v.chosen; red: v.red; indent: v.indent * 14px; run => { go(v); } right(x, y) => { folder-context(v, x, y); } }
                             } } }
                     HorizontalLayout { height: 38px; padding-left: 8px;
                         Text { text: user-name; font-size: 13px; color: C.text2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }

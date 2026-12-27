@@ -68,8 +68,7 @@ export component Avatar inherits Rectangle {
 /** An entry of the menu on the left. */
 export component MenuEntry inherits Rectangle {
     in property <string> glyph; in property <string> label; in property <int> number; in property <bool> chosen; in property <bool> red; in property <length> indent; in property <color> tint: C.text2;
-    // The colour of its mailbox; without one, the chosen one.
-    in property <color> own; property <color> lit: own.alpha > 0 ? own : C.accent;
+    property <color> lit: C.accent;
     callback run(); callback right(length, length);
     height: 38px; border-radius: 19px; background: chosen ? lit.with-alpha(C.dark ? 26% : 16%) : t.has-hover ? C.above : transparent;
     animate background { duration: 120ms; }

@@ -19,6 +19,8 @@ pub struct Pixel { pub captions: Vec<String>, pub question: String, pub choices:
 #[derive(Clone, Default)]
 pub struct Header {
     pub word: String, pub subject: String, pub people: Vec<Person>, pub which: usize, pub notes: Vec<Note>, pub attachments: Vec<Attachment>, pub pixel: Option<Pixel>, pub menu: Vec<Entry>, pub to_all: bool,
+    /// Next to the sender, whether there is a pixel or not: drawing, what it says and its colour.
+    pub shield: Option<(&'static str, String, Color)>,
     /// Everybody behind the names, row by row (From, To, Cc, Bcc): name and address. And when, in full.
     pub addresses: Vec<(String, Vec<(String, String)>)>, pub when: String,
     /// The invoice open over the message, as the server divided it.
@@ -44,9 +46,10 @@ impl Header {
         let face = match p.photo.as_deref().and_then(picture) { Some(u) => format!("<img class=\"face\" alt=\"\" src=\"{u}\">"), None => format!("<span class=\"face\" style=\"background:{}\">{}</span>", css(p.tint), esc(&p.initials)) };
         let pixel = match &self.pixel { Some(x) if chosen => popup("i px", "m wide", &tr!("Pixel di tracciamento"), "i_pixel", &format!("<b>{}</b>{}{}{}", esc(&tr!("Pixel di tracciamento")),
             x.captions.iter().map(|c| format!("<span class=\"t\">{}</span>", esc(c))).collect::<String>(), if x.question.is_empty() { String::new() } else { format!("<span class=\"t q\">{}</span>", esc(&x.question)) }, self.entries(&x.choices))), _ => String::new() };
+        let shield = match &self.shield { Some((i, t, tint)) if chosen => self.link("i px", "controlla", t, &format!("<span style=\"color:{}\">{}</span>", css(*tint), glyph(i))), _ => String::new() };
         let names = |below: &str, more: &str| format!("<b>{}</b><small><span>{}</span>{more}</small>", esc(&p.who), esc(below));
         let who = if chosen && !self.addresses.is_empty() { format!("<details class=\"z\"><summary title=\"{}\">{}</summary>{}</details>", esc(&tr!("Mostra dettagli")), names(&p.to, &glyph("i_down")), self.everybody()) } else { names(if chosen { &p.to } else { &p.preview }, "") };
-        format!("{face}<div class=\"n\">{who}</div>{pixel}<span class=\"d\">{}</span>", esc(&p.date))
+        format!("{face}<div class=\"n\">{who}</div>{shield}{pixel}<span class=\"d\">{}</span>", esc(&p.date))
     }
     /// The addresses behind the names; a click copies one.
     fn everybody(&self) -> String {
@@ -222,6 +225,14 @@ mod tests {
         h.pixel = Some(Pixel { captions: vec!["Mailchimp".into()], question: "?".into(), choices: vec![Entry { id: "pixel/once".into(), ..Default::default() }] });
         let t = h.html();
         assert!(t.contains("class=\"i px\"") && t.contains("Mailchimp") && t.contains("posta:w0/pixel/once"));
+    }
+    #[test]
+    fn the_shield_is_always_there() {
+        let mut h = sample();
+        h.shield = Some(("i_shield", "Non ho trovato niente di sospetto".into(), Color::from_rgb_u8(1, 2, 3)));
+        let t = h.html();
+        assert_eq!(t.matches("posta:w0/controlla").count(), 1, "one, on the open message, without a pixel too");
+        assert!(t.contains("color:rgba(1,2,3,1.000)") && t.contains("title=\"Non ho trovato"));
     }
     #[test]
     fn who_may_know() {

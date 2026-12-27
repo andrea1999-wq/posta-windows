@@ -9,7 +9,10 @@ openbox 2> /dev/null & o=$!
 sleep 1
 POSTA_PC_DATI=$PWD/$F/dati POSTA_PC_SEGNI=$PWD/$F/segni POSTA_PC_PASSI=$(cat tests/steps.txt) timeout 300 "${PROGRAMMA:-target/debug/PostaPC}" > $F/detto.txt 2> $F/errori.txt & p=$!
 while kill -0 $p 2> /dev/null; do
-  if [ -e $F/segni/mouse ]; then xdotool mousemove $(cat $F/segni/mouse) click 1; rm -f $F/segni/mouse; fi
+  if [ -e $F/segni/mouse ]; then read -r mx my how < $F/segni/mouse; rm -f $F/segni/mouse
+    # "rotella": the wheel with Ctrl held, which is also what the pinch of a touchpad looks like.
+    if [ "$how" = rotella ]; then xdotool mousemove "$mx" "$my" keydown ctrl click --repeat 2 --delay 60 4 keyup ctrl; else xdotool mousemove "$mx" "$my" click 1; fi
+  fi
   for f in $F/segni/*.vai; do [ -e "$f" ] || continue; import -window root "$F/$(basename "$f" .vai).png"; ps -o rss= -C PostaPC >> $F/memoria.txt; rm -f "$f"; done
   sleep 0.2
 done

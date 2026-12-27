@@ -189,6 +189,15 @@ pub fn from_read(r: &MailRef, v: &Value) -> Message {
     Message { mail_ref: r.clone(), ..serde_json::from_value(v).unwrap_or_default() }
 }
 
+/// As `ICONE` in webui/web/src/components/Topics.tsx.
+pub fn topic_icon(id: &str) -> &'static str {
+    match id {
+        "work" => "i_work", "orders" => "i_parcel", "market" => "i_shop", "bank" => "i_bank", "bills" => "i_receipt", "payslip" => "i_euro", "security" => "i_shield",
+        "social" => "i_people", "promo" => "i_megaphone", "travel" => "i_plane", "events" => "i_calendar_now", "paperwork" => "i_text", "tech" => "i_computer", "games" => "i_game",
+        _ => "i_categories",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -45,10 +45,12 @@ impl Theme {
         c.set_accent(rgb(acc)); c.set_full(rgb(full)); c.set_active(rgb(acc).with_alpha(if self.dark { 0.18 } else { 0.11 }));
         c.set_veil(if self.dark { Color::from_argb_u8(56, 140, 145, 165) } else { Color::from_argb_u8(33, 116, 120, 136) });
         c.set_above(if self.dark { Color::from_argb_u8(13, 255, 255, 255) } else { Color::from_argb_u8(11, 24, 28, 45) });
+        c.set_box(if self.dark { mix(self.color(5), self.color(1), 0.09) } else { self.color(1) });
         c.set_danger(self.color(10)); c.set_successo(self.color(11)); c.set_star(self.color(12)); c.set_notification(self.color(13)); c.set_newsletter(self.color(14));
     }
     pub fn sheet(&self) -> document::Colors { let h = |n: usize| format!("#{:06x}", self.tints[n]); document::Colors { bottom: h(15), caption: h(5), link: h(16), border: h(4) } }
 }
+fn mix(a: Color, b: Color, k: f32) -> Color { let m = |a: u8, b: u8| (a as f32 * k + b as f32 * (1.0 - k)).round() as u8; Color::from_rgb_u8(m(a.red(), b.red()), m(a.green(), b.green()), m(a.blue(), b.blue())) }
 pub fn rgb(x: u32) -> Color { Color::from_rgb_u8((x >> 16) as u8, (x >> 8) as u8, x as u8) }
 /// How far apart two colours are to the eye, from 1 to 21.
 fn contrast(a: u32, b: u32) -> f64 {
@@ -61,8 +63,6 @@ fn legible(c: u32, on: u32) -> u32 {
     let goal = if contrast(on, 0xffffff) > contrast(on, 0) { 255.0 } else { 0.0 };
     (0..=20).map(|n| [16, 8, 0].iter().fold(0, |o, s| { let x = (c >> s & 0xff) as f64; o | ((x + (goal - x) * n as f64 / 20.0).round() as u32) << s })).find(|x| contrast(*x, on) >= 4.5).unwrap_or(goal as u32 * 0x010101)
 }
-/// The colour of a mailbox, for texts and icons on `on`.
-pub fn readable(s: &str, on: u32) -> Color { rgb(legible(hex(s), on)) }
 /// The accent colour chosen in Windows.
 #[cfg(windows)]
 pub fn pc_accent() -> Option<u32> {

@@ -70,7 +70,9 @@ impl Page {
         if v.is_none() {
             if !is_visible || place.2 < 10.0 || self.html.borrow().is_none() { return }
             let html = self.html.borrow_mut().take().unwrap_or_default();
-            let done_one = WebViewBuilder::new().with_bounds(spot(place)).with_initialization_script(include_str!("pinch.js")).with_incognito(true).with_focused(false).with_devtools(false).with_hotkeys_zoom(false).with_html(html)
+            let done_one = WebViewBuilder::new().with_bounds(spot(place)).with_initialization_script(include_str!("pinch.js")).with_incognito(true).with_focused(false).with_devtools(false)
+                // On: turned off, WebView2 throws the pinch of the touchpad away before the page sees it. `pinch.js` stops the zoom of the whole page.
+                .with_hotkeys_zoom(true).with_html(html)
                 .with_navigation_handler(move |u| { let our = u.starts_with("about:") || u.starts_with("data:"); if !our { outside(u) } our })
                 .with_new_window_req_handler(move |u, _| { outside(u); NewWindowResponse::Deny })
                 .with_download_started_handler(|_, _| false)
@@ -87,11 +89,13 @@ impl Page {
         let c = self.hits.get();
         if is_visible && (c > 0 || place != self.place.get()) { move_to(x, place); self.place.set(place); self.hits.set(c.saturating_sub(1)) }
     }
-    /// The header drawn again without moving the message: from outside a script still runs in WebView2, not in WebKit. False: the page has to be shown again.
-    pub fn renew(&self, header: &str) -> bool {
+    /// The header drawn again without moving the message. The addresses stay open if they were; with `keep` the menus too.
+    /// False: there is no page yet, it has to be shown whole.
+    pub fn renew(&self, header: &str, keep: bool) -> bool {
         let v = self.view.borrow();
-        let Some(v) = v.as_ref().filter(|_| cfg!(windows)) else { return false };
-        v.evaluate_script(&format!("document.querySelector('posta-header').shadowRoot.innerHTML={}", serde_json::Value::from(header))).is_ok()
+        let Some(v) = v.as_ref() else { return false };
+        let which = if keep { "details" } else { ".z" };
+        v.evaluate_script(&format!("(()=>{{const r=document.querySelector('posta-header')?.shadowRoot;if(!r)return;const l=()=>[...r.querySelectorAll('{which}')],o=l().map(d=>d.open);r.innerHTML={};l().forEach((d,n)=>{{d.open=!!o[n]}})}})()", serde_json::Value::from(header))).is_ok()
     }
     pub fn pressed(&self) { if let Some(v) = self.view.borrow().as_ref() { let _ = v.focus_parent(); } }
     pub fn print_out(&self) { if let Some(v) = self.view.borrow().as_ref() { let _ = v.print(); } }

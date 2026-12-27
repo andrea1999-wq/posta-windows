@@ -203,10 +203,9 @@ impl App {
         if !p.mailboxes.is_empty() { common.push(other("i_subscriptions", tr!("Iscrizioni"), "iscrizioni")); common.push(other("i_pixel", tr!("Pixel di lettura"), "pixel")) }
         if !p.outbox.is_empty() { common.push(FolderEntry { number: p.outbox.len() as i32, red: p.outbox.iter().any(|x| x["state"] == "failed"), ..other("i_clock", tr!("Posta in uscita"), "uscita") }) }
         let shut = self.shut.borrow();
-        let on = self.theme().tints[1];
         let heading = |id: &str, glyph: &str, label: &str, number: i64, opened: bool| FolderEntry { variant: "titolo".into(), id: id.into(), glyph: glyph.into(), label: label.into(), number: number as i32, opened, ..Default::default() };
         let mut boxes = vec![];
-        // Every mailbox in a card of its own colour.
+        // Every mailbox in a card of its own colour; the rest in cards without one.
         let card = |mut l: Vec<FolderEntry>, tint: Color| {
             let last = l.len() - 1;
             for (n, x) in l.iter_mut().enumerate() { x.tint = tint; x.card = if last == 0 { 1 } else if n == 0 { 2 } else if n == last { 4 } else { 3 } }
@@ -217,7 +216,7 @@ impl App {
             let mut l = vec![heading(&c.id, &c.logo, c.view(), c.for_usage("inbox").map_or(0, |f| f.unread_count()), opened)];
             if let Some(e) = &c.error { l.push(FolderEntry { variant: "errore".into(), id: c.id.as_str().into(), label: e.into(), ..Default::default() }) }
             if opened { for f in c.sorted() { l.push(FolderEntry { indent: if f.usage().is_empty() { f.inner() as i32 } else { 0 }, ..entry(icon_usage(f.usage()), f.label(), f.unread_count(), &c.id, &f.path) }) } }
-            boxes.append(&mut card(l, themes::readable(&c.color, on)));
+            boxes.append(&mut card(l, themes::from_text(&c.color)));
         }
         // Next to the shared entries, wherever they are: they are about every mailbox too.
         let mut topics = vec![];
@@ -225,10 +224,11 @@ impl App {
         if !themes_shown.is_empty() {
             let opened = *shut.get(state::TOPIC).unwrap_or(&true);
             let mut l = vec![heading(state::TOPIC, "i_categories", &tr!("Categorie"), 0, opened)];
-            if opened { for t in themes_shown { l.push(entry("i_categories", t["name"].as_str().unwrap_or("").into(), t["unread"].as_i64().unwrap_or(0), "", &format!("{}{}", state::TOPIC, t["id"].as_str().unwrap_or("")))) } }
-            topics = card(l, self.f.global::<C>().get_newsletter());
+            if opened { for t in themes_shown { l.push(entry(state::topic_icon(t["id"].as_str().unwrap_or("")), t["name"].as_str().unwrap_or("").into(), t["unread"].as_i64().unwrap_or(0), "", &format!("{}{}", state::TOPIC, t["id"].as_str().unwrap_or("")))) } }
+            topics = card(l, Color::default());
         }
         drop(shut);
+        if !common.is_empty() { common = card(common, Color::default()) }
         let below = self.store.load().menu_below;
         let l: Vec<FolderEntry> = if below { boxes.into_iter().chain(topics).chain(common).collect() } else { common.into_iter().chain(topics).chain(boxes).collect() };
         if motion::sync(&self.folders_shown, l, 60) { motion::settle(&self.folders_shown) }
@@ -422,7 +422,6 @@ impl App {
         v.push(entry("sposta", "i_move", tr!("Sposta in…")));
         if !my_ones { v.push(entry("gruppo", "i_group", tr!("Gruppo del mittente"))); if !self.p.borrow().topics.is_empty() { v.push(entry("categoria", "i_categories", tr!("Categoria"))) } v.push(if usage == "junk" { entry("nospam", "i_shield", tr!("Non è spam")) } else { entry("spam", "i_spam", tr!("È spam")) }) }
         if read {
-            v.push(entry("controlla", "i_shield_empty", tr!("Controlla se ci sono virus o truffe")));
             if self.theme().dark { v.push(entry("sfondo", "i_sun", tr!("Sfondo bianco o scuro"))) }
             v.push(entry("stampa", "i_print", tr!("Stampa")));
         }
@@ -436,7 +435,11 @@ impl App {
         match id {
             "altro" => { let v = self.message_entries(&r, true); self.open_menu(x, y, v, move |a, id| a.open_command(id, x, y)) }
             "chiudi" => { self.close_reading(); self.draw() }
-            "controlla" => self.check(true),
+            "controlla" => {
+                // Shown already: it closes.
+                let shown = { let mut l = self.notes.borrow_mut(); let n = l.len(); l.retain(|n| n.id != "esito"); l.len() < n };
+                if shown { self.renew_header(true) } else { self.check(true) }
+            }
             "sfondo" => { self.white.set(!self.white.get()); self.draw_text() }
             // The header may have been drawn before the star changed.
             "stella" | "nostella" => self.command(if r.star() { "nostella" } else { "stella" }, vec![r], x, y),
@@ -499,7 +502,7 @@ impl App {
             "categoria" => {
                 let mail_ref = state::all(&l);
                 let now = l.first().and_then(|r| r.lead.topic.clone()).unwrap_or_default();
-                let mut v: Vec<PopupEntry> = self.p.borrow().topics.iter().filter_map(|t| Some(PopupEntry { tick: t["id"] == now.as_str(), ..entry(t["id"].as_str()?, "i_categories", t["name"].as_str()?.into()) })).collect();
+                let mut v: Vec<PopupEntry> = self.p.borrow().topics.iter().filter_map(|t| Some(PopupEntry { tick: t["id"] == now.as_str(), ..entry(t["id"].as_str()?, state::topic_icon(t["id"].as_str()?), t["name"].as_str()?.into()) })).collect();
                 v.push(PopupEntry { tick: now.is_empty(), ..entry("", "i_close", tr!("Nessuna")) });
                 self.open_menu(x, y, v, move |a, id| a.category(mail_ref, id.into(), false));
             }
@@ -613,7 +616,7 @@ impl App {
         let with_photo = p.preference("contactPhotos") != false;
         header::Header {
             word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
-            addresses: addresses(d), when: d["date"].as_str().and_then(dates::instant).map(dates::whole_one).unwrap_or_default(),
+            shield: Some(self.shield(self.current().and_then(|m| self.checker.borrow().get(&m).cloned()).as_ref())), addresses: addresses(d), when: d["date"].as_str().and_then(dates::instant).map(dates::whole_one).unwrap_or_default(),
             people: r.thread.iter().zip(self.f.get_thread().iter()).map(|(m, x)| { let f = m.from.first().cloned().unwrap_or_default();
                 header::Person { who: x.who.into(), to: x.a.into(), date: dates::instant(&m.date).map_or_else(|| x.data.to_string(), |t| dates::short(t, now)), preview: m.snippet.clone(), initials: x.initials.into(), tint: x.tint, photo: if with_photo && f.photo.as_deref() != Some("") { self.stash.load(&format!("foto {} {}", f.address.to_lowercase(), f.photo.as_deref().unwrap_or("")), 30 * stash::DAY) } else { None } } }).collect(),
             attachments: d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(position, a)| header::Attachment { position, label: a["filename"].as_str().unwrap_or("").into(), weight: file::weight(a["size"].as_i64().unwrap_or(0)), glyph: file::glyph(a["mimeType"].as_str().unwrap_or("")).into(), invoice: a["invoice"] == true }).collect(),
@@ -621,9 +624,10 @@ impl App {
             tints: [c.get_surface(), c.get_caption(), c.get_muted(), c.get_border(), c.get_accent(), c.get_full(), c.get_danger(), c.get_veil()], zoom: self.scale.get(),
         }
     }
-    fn renew_header(&self, or_all: bool) {
+    fn renew_header(&self, or_all: bool) { self.renew_open(or_all, false) }
+    fn renew_open(&self, or_all: bool, keep: bool) {
         let h = match self.read.borrow().as_ref() { Some(d) => self.header(d).inner(), None => return };
-        if !self.page.renew(&h) && or_all { self.draw_text() }
+        if !self.page.renew(&h, keep) && or_all { self.draw_text() }
     }
     /// The text in the web view, with the theme's colours.
     fn draw_text(&self) {
@@ -661,18 +665,29 @@ impl App {
         let own = self.read.borrow().as_ref().is_some_and(|d| d["from"].as_array().into_iter().flatten().any(|x| self.p.borrow().own(x["address"].as_str().unwrap_or(""))));
         if own && !asked_for { return }
         if let Some(v) = self.checker.borrow().get(&mail_ref).cloned() { if asked_for || v["verdict"] == "danger" { self.outcome(&v) } return }
+        if asked_for { self.of(&tr!("Controllo allegati, mittente e collegamenti…")) }
         let (api, body) = (self.api.clone(), { let mut v = json!(mail_ref); v["once"] = true.into(); v });
         self.run(async move { api.submit("POST", "api/message/check", body).await }, move |a, r| match r {
-            Ok(v) => { a.checker.borrow_mut().insert(mail_ref.clone(), v.clone()); if a.current() == Some(mail_ref) && (asked_for || v["verdict"] == "danger") { a.outcome(&v) } }
+            // The shield takes its colour; whatever is open in the header stays open.
+            Ok(v) => { a.checker.borrow_mut().insert(mail_ref.clone(), v.clone()); if a.current() == Some(mail_ref) { if asked_for || v["verdict"] == "danger" { a.outcome(&v) } else { a.renew_open(true, true) } } }
             Err(e) => if asked_for { a.of(&tr!("Controllo non riuscito: {0}", e.explain())) },
         });
     }
     fn outcome(&self, v: &Value) {
-        let c = self.f.global::<C>();
-        let (i, t, tint) = match v["verdict"].as_str() { Some("ok") => ("i_shield", tr!("Non ho trovato niente di sospetto"), c.get_successo()), Some("danger") => ("i_shield_off", tr!("Questo messaggio è pericoloso"), c.get_danger()), _ => ("i_shield_warning", tr!("Fai attenzione"), c.get_notification()) };
+        let (i, t, tint) = self.shield(Some(v));
         let mut rows = vec![t]; rows.extend(v["notes"].as_array().into_iter().flatten().filter_map(|n| n["text"].as_str()).map(|x| format!("• {x}")));
         { let mut l = self.notes.borrow_mut(); l.retain(|n| n.id != "esito"); l.insert(0, header::Note { id: "esito".into(), glyph: i.into(), caption: rows.join("\n"), tint, ..Default::default() }) }
-        self.draw_text();
+        self.renew_header(true);
+    }
+    /// How the shield looks: green, orange or red, as on the site; empty until the check is over.
+    fn shield(&self, v: Option<&Value>) -> (&'static str, String, Color) {
+        let c = self.f.global::<C>();
+        match v.map(|v| v["verdict"].as_str().unwrap_or("")) {
+            None => ("i_shield_empty", tr!("Controlla se ci sono virus o truffe"), c.get_text2()),
+            Some("ok") => ("i_shield", tr!("Non ho trovato niente di sospetto"), c.get_successo()),
+            Some("danger") => ("i_shield_off", tr!("Questo messaggio è pericoloso"), c.get_danger()),
+            _ => ("i_shield_warning", tr!("Fai attenzione"), c.get_notification()),
+        }
     }
     fn about(&self, n: usize) -> Option<(MailRef, String, String)> {
         let (d, mail_ref) = (self.read.borrow(), self.current()?);
