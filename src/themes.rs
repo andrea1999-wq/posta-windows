@@ -73,7 +73,7 @@ pub fn pc_accent() -> Option<u32> {
 pub fn pc_accent() -> Option<u32> { None }
 /// "#rrggbb" of a mailbox; blue if it isn't one.
 pub fn from_text(s: &str) -> Color { rgb(hex(s)) }
-fn hex(s: &str) -> u32 { (s.strip_prefix('#').filter(|h| h.len() == 6).and_then(|h| u32::from_str_radix(h, 16).ok()).unwrap_or(TINTS[0].1) }
+fn hex(s: &str) -> u32 { s.strip_prefix('#').filter(|h| h.len() == 6).and_then(|h| u32::from_str_radix(h, 16).ok()).unwrap_or(TINTS[0].1) }
 
 pub fn glyph(n: &str) -> Image {
     thread_local!(static DONE: RefCell<HashMap<String, Image>> = Default::default());
