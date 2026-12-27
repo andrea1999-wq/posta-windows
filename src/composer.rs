@@ -218,7 +218,7 @@ pub fn follow(a: &Rc<App>) {
 fn create(a: &Rc<App>, round: u64, place: Spot, html: &str) -> wry::Result<WebView> {
     let i = a.store.load();
     let t = a.theme();
-    let page = document::document(html, "body>p{margin:0 0 .35em}", if t.dark { Way::Dark } else { Way::Light }, false, &t.sheet(), i.zoom as f32 / 100.0);
+    let page = document::document(html, "body>p{margin:0 0 .35em}", if t.dark { Way::Dark } else { Way::Light }, false, &t.sheet(), i.text_zoom());
     WebViewBuilder::new().with_bounds(spot(place)).with_incognito(true).with_devtools(false).with_focused(false).with_hotkeys_zoom(false).with_back_forward_navigation_gestures(false).with_html(page)
         .with_initialization_script(include_str!("editor.js"))
         .with_ipc_handler(move |r| { let t = r.into_body(); then(move |a| arrived(a, round, &t)) })

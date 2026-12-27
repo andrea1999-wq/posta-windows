@@ -24,6 +24,16 @@ pub fn walk(a: &Rc<App>) {
         then(|_| { let _ = slint::quit_event_loop(); });
     });
 }
+/// Where a button of the page is on the screen, left in a file for whoever has the mouse.
+fn click(a: &Rc<App>, what_is: &str) {
+    use slint::winit_030::WinitWindowAccessor;
+    let f = &a.f;
+    let (x, y, w, h) = (f.get_mail_x(), f.get_mail_y(), f.get_mail_w(), f.get_mail_h());
+    let (x, y) = match what_is { "indietro" => (x + 32.0, y + 32.0), "altro" => (x + w - 36.0, y + 32.0), "voce" => (x + w - 150.0, y + 80.0), "rispondi" => (x + w - 60.0, y + h - 37.0), _ => (x + w / 2.0, y + h / 2.0) };
+    let k = f.window().scale_factor();
+    let Some(Ok(p)) = f.window().with_winit_window(|w| w.inner_position()) else { return };
+    let _ = std::fs::write(std::path::PathBuf::from(std::env::var("POSTA_PC_SEGNI").unwrap_or(".".into())).join("mouse"), format!("{} {}", p.x + (x * k) as i32, p.y + (y * k) as i32));
+}
 fn run(a: &Rc<App>, c: &str, arg: &str) {
     let f = &a.f;
     match c {
@@ -35,6 +45,9 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "ricerca" => { f.invoke_focus_search(); f.set_search(arg.into()); f.invoke_searching(arg.into()) }
         "cerca" => f.invoke_search_now(arg.into()),
         "tutto" => f.invoke_close_search(),
+        // The mouse, really: on what the page draws, with `xdotool` in `screenshots.sh`.
+        "clicca" => click(a, arg),
+        "misura" => { let (k, v) = arg.split_once(' ').unwrap_or((arg, "")); let n: u32 = v.parse().unwrap_or(0); a.store.change(|i| match k { "interfaccia" => i.interface = n, "righe" => i.preview_lines = n, "colonne" => i.two_columns = n == 2, _ => i.menu_below = n == 1 }); a.arrange(); a.colors(); a.draw() }
         "tema" => a.preference("theme", arg.into()),
         "lingua" => a.preference("language", arg.into()),
         "rispondi" => f.invoke_command("rispondi".into(), 0.0, 0.0),

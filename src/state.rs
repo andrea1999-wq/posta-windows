@@ -19,7 +19,7 @@ impl Folder {
 }
 #[derive(Clone, Default, Debug, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Mailbox { pub id: String, pub name: String, #[serde(rename = "displayName")] pub display_name: String, pub email: String, pub color: String, #[serde(skip)] pub folders: Vec<Folder>, #[serde(skip)] pub error: Option<String> }
+pub struct Mailbox { pub id: String, pub name: String, #[serde(rename = "displayName")] pub display_name: String, pub email: String, pub color: String, pub imap: Value, pub oauth: Option<String>, /** The picture of its service. */ #[serde(skip)] pub logo: String, #[serde(skip)] pub folders: Vec<Folder>, #[serde(skip)] pub error: Option<String> }
 impl Mailbox {
     pub fn view(&self) -> &str { if self.name.trim().is_empty() { &self.email } else { &self.name } }
     pub fn for_usage(&self, usage: &str) -> Option<&Folder> { self.folders.iter().find(|c| c.usage() == usage) }
@@ -92,6 +92,9 @@ impl Mail {
     pub fn unread_count(&self) -> i64 { self.mailboxes.iter().filter_map(|c| c.for_usage("inbox")).map(|f| f.unread_count()).sum() }
     pub fn rows(&self) -> Vec<Row> { group_up(self.mails.clone(), self.rest.clone(), self.place.together(self)) }
     pub fn go(&mut self, d: Where) { self.place = d; self.mails.clear(); self.rest.clear(); self.caret = None; self.arrival = false; self.keep.clear(); self.round += 1 }
+
+    /// The inbox divided into groups, unless one is searching or wants only the unread ones.
+    pub fn smart(&self) -> bool { self.preference("smartInbox") == true && self.place.mail_folder == "INBOX" && self.place.search.is_empty() && !self.place.unread_only }
 
     /// The first page. What was loaded further down stays, if it still follows on from the new one.
     pub fn first_page(&mut self, p: Page) {

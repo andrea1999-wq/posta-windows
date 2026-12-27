@@ -19,7 +19,10 @@ fn without_dark(css: &str) -> String {
 /// A sheet can't close its own element and go on as HTML.
 fn closed(css: &str) -> String { css.replace("</", "<\\/") }
 
-pub fn document(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: f32) -> String {
+pub fn document(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: f32) -> String { build(html, css, way, drawn, c, zoom, None) }
+/// The same under a header of ours, which the message can't cover: it stays in a box of its own, painted below.
+pub fn reading(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: f32, header: &str) -> String { build(html, css, way, drawn, c, zoom, Some(header)) }
+fn build(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: f32, header: Option<&str>) -> String {
     let dark = way == Way::Dark;
     let fit = dark && drawn;
     let t = Tints { bottom: c.bottom.clone(), caption: c.caption.clone() };
@@ -33,7 +36,12 @@ pub fn document(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: 
     let mut after = if !dark { String::new() }
         else if fit { format!("html,body{{background:{};color:{};color-scheme:dark}}", c.bottom, c.caption) }
         else { format!("html,body{{background:{};color:{};color-scheme:dark}}body *{{color:inherit!important;background-color:transparent!important;border-color:{}!important}}a,a *{{color:{}!important}}", c.bottom, c.caption, c.border, c.link) };
-    if zoom != 1.0 { after += &format!("body{{zoom:{zoom}}}") }
+    let body = match header {
+        // The room at the end is for the buttons that float over it.
+        Some(h) => { after += "html,body{margin:0!important;padding:0!important;transform:none!important;filter:none!important;perspective:none!important}"; format!("{h}<div style=\"position:relative!important;z-index:0!important;contain:layout!important;padding:18px 24px 84px!important;zoom:{zoom}\">{body}</div>") }
+        None => body,
+    };
+    if zoom != 1.0 && header.is_none() { after += &format!("body{{zoom:{zoom}}}") }
     format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"{RULES}\"><meta name=\"referrer\" content=\"no-referrer\"><style>{base}{before}</style><style>{}</style><style>{after}</style></head><body>{body}</body></html>", closed(&his))
 }
 
@@ -60,6 +68,12 @@ mod tests {
         assert!(d.contains("@media (max-width: 0px)") && !d.contains("light dark") && d.contains("color:#000"));
         assert!(document("<p style=\"color:#000\">x</p>", "", Way::Dark, true, &c(), 1.2).contains("<p style=\"color:#f3f4f8\">x</p>"));
         assert!(document("x", "", Way::Dark, false, &c(), 1.2).contains("body{zoom:1.2}"));
+    }
+    #[test]
+    fn under_the_header() {
+        let d = reading("<p>x</p>", "body{padding:9px}", Way::Light, true, &c(), 1.2, "<posta-header></posta-header>");
+        let (h, m) = (d.find("<posta-header>").unwrap(), d.find("<p>x</p>").unwrap());
+        assert!(h < m && d[h..m].contains("contain:layout!important") && d[h..m].contains("zoom:1.2") && !d.contains("body{zoom"));
     }
     #[test]
     fn plain_text() { assert_eq!(from_text("vedi https://example.com/a?b=1&c. <b>"), "<pre style=\"font:inherit;margin:0\">vedi <a href=\"https://example.com/a?b=1&amp;c\">https://example.com/a?b=1&amp;c</a>. &lt;b&gt;</pre>") }

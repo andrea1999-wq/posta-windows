@@ -27,7 +27,7 @@ static SEARCH: LazyLock<Vec<Regex>> = LazyLock::new(|| ALL.iter().map(|f| {
     // No look-ahead here: what follows a fixed value is caught and put back.
     Regex::new(&match v { Some(v) => format!(r"(?i)(^|\s)(?:{k})\s*:\s*({v})(\s|$)"), None => format!(r#"(?i)(^|\s)(?:{k})\s*:\s*("[^"]*"?|[^\s"]+)()"#) }).expect("filtro")
 }).collect());
-static PERSON: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r#"(?i)(^|\s)({DA}|{A}|cc)(\s*:\s*)"?([^\s":]*)$"#)).expect("persona"));
+static PERSON: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r#"(?i)(^|\s)({FROM}|{A}|cc)(\s*:\s*)"?([^\s":]*)$"#)).expect("persona"));
 
 impl Filter {
     fn search(self) -> &'static Regex { &SEARCH[self as usize] }

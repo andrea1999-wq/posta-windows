@@ -20,7 +20,15 @@ pub struct Settings {
     #[serde(rename = "lingua")] pub language: Option<String>,
     #[serde(rename = "tema")] pub theme: String,
     #[serde(rename = "tinta")] pub tint: String,
-    /// Size of the whole interface, in percent.
+    /// The colour of Windows in place of the one chosen in Posta; off until asked for.
+    #[serde(rename = "tinta_pc")] pub pc_tint: bool,
+    /// Icons, spaces and texts together, in percent.
+    #[serde(rename = "interfaccia")] pub interface: u32,
+    /// How many lines of each message the list shows.
+    #[serde(rename = "righe")] pub preview_lines: u32,
+    /// The open message takes the place of the list.
+    #[serde(rename = "due_colonne")] pub two_columns: bool,
+    /// Size of the text of the messages, in percent.
     #[serde(rename = "scala")] pub zoom: u32,
     #[serde(rename = "menu_sotto")] pub menu_below: bool,
     #[serde(rename = "menu_largo")] pub menu_width: f32,
@@ -36,10 +44,13 @@ pub struct Settings {
 }
 impl Default for Settings {
     fn default() -> Self {
-        Settings { addr: String::new(), key: None, notices: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
+        Settings { addr: String::new(), key: None, notices: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
     }
 }
-impl Settings { pub fn url(&self) -> Option<reqwest::Url> { net::addr(&self.addr).ok() } }
+impl Settings {
+    pub fn text_zoom(&self) -> f32 { (self.zoom * self.interface) as f32 / 10000.0 }
+    pub fn url(&self) -> Option<reqwest::Url> { net::addr(&self.addr).ok() }
+}
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -51,7 +62,7 @@ impl Store {
         reserved(&dir);
         let mut i: Settings = std::fs::read(dir.join("impostazioni.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         i.key = i.key.filter(|k| net::valid_key(k));
-        i.zoom = i.zoom.clamp(80, 130);
+        i.zoom = i.zoom.clamp(80, 130); i.interface = i.interface.clamp(80, 130); i.preview_lines = i.preview_lines.min(5);
         let s = std::fs::read(dir.join("accesso")).ok().and_then(|b| reopen(&b)).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Store { dir, i: Mutex::new(i), s: Mutex::new(s) }
     }
@@ -127,11 +138,12 @@ mod tests {
     fn they_stay_and_sign_in_is_apart() {
         let dir = test_folder("dati");
         let d = Store::open(dir.clone());
-        d.change(|i| { i.addr = "https://posta.example.com/".into(); i.zoom = 500 });
+        d.change(|i| { i.addr = "https://posta.example.com/".into(); i.zoom = 500; i.interface = 10; i.preview_lines = 9 });
         d.enter(Some("__Host-posta=segreto".into()));
         let k = d.stash_key();
         let d = Store::open(dir.clone());
         assert_eq!((d.load().zoom, d.load().url().unwrap().as_str().to_string()), (130, "https://posta.example.com/".into()));
+        assert_eq!((d.load().interface, d.load().preview_lines, d.load().text_zoom(), d.load().pc_tint), (80, 5, 1.04, false));
         assert_eq!((d.sign_in().as_deref(), d.stash_key()), (Some("__Host-posta=segreto"), k));
         assert!(!std::fs::read_to_string(dir.join("impostazioni.json")).unwrap().contains("segreto"));
         d.expired("altro"); assert!(d.sign_in().is_some());

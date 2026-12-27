@@ -58,22 +58,26 @@ export component Avatar inherits Rectangle {
 /** An entry of the menu on the left. */
 export component MenuEntry inherits Rectangle {
     in property <string> glyph; in property <string> label; in property <int> number; in property <bool> chosen; in property <bool> red; in property <length> indent; in property <color> tint: C.text2;
+    // The colour of its mailbox; without one, the chosen one.
+    in property <color> own; property <color> lit: own.alpha > 0 ? own : C.accent;
     callback run(); callback right(length, length);
-    height: 38px; border-radius: 19px; background: chosen ? C.active : t.has-hover ? C.above : transparent;
+    height: 38px; border-radius: 19px; background: chosen ? lit.with-alpha(C.dark ? 26% : 16%) : t.has-hover ? C.above : transparent;
+    animate background { duration: 120ms; }
     accessible-role: button; accessible-label: number > 0 ? label + ", " + number : label; accessible-action-default => { run(); }
     t := TouchArea { mouse-cursor: pointer; clicked => { run(); }
         pointer-event(e) => { if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) { right(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } } }
     HorizontalLayout {
         padding-left: 12px + indent; padding-right: 14px; spacing: 12px;
-        VerticalLayout { alignment: center; Glyph { label: glyph; measure: 18px; tint: chosen ? C.accent : red ? C.danger : root.tint; } }
-        Text { text: label; font-size: 14px; font-weight: chosen || number > 0 ? 600 : 400; color: chosen ? C.accent : red ? C.danger : C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-        if number > 0: Text { text: number; font-size: 12.5px; font-weight: 600; color: chosen ? C.accent : C.text2; vertical-alignment: center; }
+        VerticalLayout { alignment: center; Glyph { label: glyph; measure: 18px; tint: chosen ? lit : red ? C.danger : root.tint; } }
+        Text { text: label; font-size: 14px; font-weight: chosen || number > 0 ? 600 : 400; color: chosen ? lit : red ? C.danger : C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        if number > 0: Text { text: number; font-size: 12.5px; font-weight: 600; color: chosen ? lit : C.text2; vertical-alignment: center; }
     }
 }
 /** Between two columns: dragged, it changes their width. */
 export component Splitter inherits Rectangle {
     in-out property <length> wide; in property <length> minimum; in property <length> maximum; callback finished();
-    width: 7px;
+    in property <bool> gone;
+    width: gone ? 0 : 7px; visible: !gone;
     t := TouchArea { mouse-cursor: ew-resize; moved => { wide = max(minimum, min(maximum, wide + self.mouse-x - self.pressed-x)); } pointer-event(e) => { if (e.kind == PointerEventKind.up) { finished(); } } }
     Rectangle { width: t.has-hover || t.pressed ? 3px : 1px; background: t.has-hover || t.pressed ? C.accent : C.border; }
 }

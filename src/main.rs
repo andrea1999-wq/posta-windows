@@ -1,6 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #[macro_use]
 mod language;
+mod header;
+mod motion;
+mod smart;
 mod update;
 mod more;
 mod api;

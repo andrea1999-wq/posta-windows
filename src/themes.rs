@@ -33,10 +33,11 @@ pub fn theme(id: &str, pc_dark: bool) -> &'static Theme { THEMES.iter().find(|t|
 impl Theme {
     fn color(&self, n: usize) -> Color { rgb(self.tints[n]) }
     /// Text and icons, then the background of buttons: the chosen colour, or the theme's own.
-    fn accent(&self, tint: &str) -> (u32, u32) { match TINTS.iter().skip(1).find(|t| t.0 == tint) { Some(t) => (if self.dark { t.2 } else { t.1 }, t.1), None => (self.tints[8], self.tints[9]) } }
-    pub fn apply(&self, f: &MainWindow, tint: &str) {
+    pub fn accent(&self, tint: &str) -> (u32, u32) { match TINTS.iter().skip(1).find(|t| t.0 == tint) { Some(t) => (if self.dark { t.2 } else { t.1 }, t.1), None => (self.tints[8], self.tints[9]) } }
+    /// From any colour: made as light or as dark as it takes to be read.
+    pub fn accent_from(&self, c: u32) -> (u32, u32) { (legible(c, self.tints[1]), legible(c, 0xffffff)) }
+    pub fn apply(&self, f: &MainWindow, (acc, full): (u32, u32)) {
         let c = f.global::<C>();
-        let (acc, full) = self.accent(tint);
         c.set_dark(self.dark);
         c.set_bottom(self.color(0)); c.set_surface(self.color(1)); c.set_surface2(self.color(2)); c.set_border(self.color(3)); c.set_strong_border(self.color(4));
         c.set_caption(self.color(5)); c.set_text2(self.color(6)); c.set_muted(self.color(7));
@@ -48,8 +49,31 @@ impl Theme {
     pub fn sheet(&self) -> document::Colors { let h = |n: usize| format!("#{:06x}", self.tints[n]); document::Colors { bottom: h(15), caption: h(5), link: h(16), border: h(4) } }
 }
 pub fn rgb(x: u32) -> Color { Color::from_rgb_u8((x >> 16) as u8, (x >> 8) as u8, x as u8) }
+/// How far apart two colours are to the eye, from 1 to 21.
+fn contrast(a: u32, b: u32) -> f64 {
+    let light = |c: u32| { let k = |s: u32| { let x = (c >> s & 0xff) as f64 / 255.0; if x <= 0.04045 { x / 12.92 } else { ((x + 0.055) / 1.055).powf(2.4) } }; 0.2126 * k(16) + 0.7152 * k(8) + 0.0722 * k(0) + 0.05 };
+    let (a, b) = (light(a), light(b));
+    a.max(b) / a.min(b)
+}
+/// The same hue, moved towards white or black until it can be read on `on`.
+fn legible(c: u32, on: u32) -> u32 {
+    let goal = if contrast(on, 0xffffff) > contrast(on, 0) { 255.0 } else { 0.0 };
+    (0..=20).map(|n| [16, 8, 0].iter().fold(0, |o, s| { let x = (c >> s & 0xff) as f64; o | ((x + (goal - x) * n as f64 / 20.0).round() as u32) << s })).find(|x| contrast(*x, on) >= 4.5).unwrap_or(goal as u32 * 0x010101)
+}
+/// The colour of a mailbox, for texts and icons on `on`.
+pub fn readable(s: &str, on: u32) -> Color { rgb(legible(hex(s), on)) }
+/// The accent colour chosen in Windows.
+#[cfg(windows)]
+pub fn pc_accent() -> Option<u32> {
+    // Written the other way round: blue, green, red.
+    let c = windows_registry::CURRENT_USER.open(r"Software\Microsoft\Windows\DWM").and_then(|k| k.get_u32("AccentColor")).ok()?;
+    Some((c & 0xff) << 16 | c & 0xff00 | c >> 16 & 0xff)
+}
+#[cfg(not(windows))]
+pub fn pc_accent() -> Option<u32> { None }
 /// "#rrggbb" of a mailbox; blue if it isn't one.
-pub fn from_text(s: &str) -> Color { rgb(s.strip_prefix('#').filter(|h| h.len() == 6).and_then(|h| u32::from_str_radix(h, 16).ok()).unwrap_or(TINTS[0].1)) }
+pub fn from_text(s: &str) -> Color { rgb(hex(s)) }
+fn hex(s: &str) -> u32 { (s.strip_prefix('#').filter(|h| h.len() == 6).and_then(|h| u32::from_str_radix(h, 16).ok()).unwrap_or(TINTS[0].1) }
 
 pub fn glyph(n: &str) -> Image {
     thread_local!(static DONE: RefCell<HashMap<String, Image>> = Default::default());
@@ -76,6 +100,16 @@ mod tests {
         assert_eq!(theme("dark", true).accent("green"), (0x5fd38a, 0x157a3c));
         assert_eq!(theme("sepia", false).accent("blue"), (0x8a5a1c, 0x8a5a1c));
         assert_eq!((initials("Ada Lovelace"), initials("info@example.com"), initials("")), ("AL".into(), "IE".into(), "?".into()));
+    }
+    #[test]
+    fn colours_that_can_be_read() {
+        for t in THEMES { for c in [0x000000, 0xffffff, 0xffb900, 0x0078d4, 0x107c10, 0x7a7574] {
+            let (acc, full) = t.accent_from(c);
+            assert!(contrast(acc, t.tints[1]) >= 4.5 && contrast(full, 0xffffff) >= 4.5, "{} {c:06x}", t.id);
+        } }
+        // Already good: it stays as it is.
+        assert_eq!(theme("light", false).accent_from(0x0a5fe0), (0x0a5fe0, 0x0a5fe0));
+        assert!((contrast(0, 0xffffff) - 21.0).abs() < 0.01);
     }
     #[test]
     fn every_icon_draws() { for f in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/ui/icons")).unwrap() { let n = f.unwrap().path().file_stem().unwrap().to_str().unwrap().to_string(); assert!(Image::load_from_svg_data(svg(&n).unwrap()).is_ok(), "{n}") } }

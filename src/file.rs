@@ -82,7 +82,7 @@ fn to_open_at(u: &str) -> bool { reqwest::Url::parse(u).is_ok_and(|u| matches!(u
 /// Addresses only: nothing that starts a program.
 pub fn outside(u: &str) { if to_open_at(u) { system(reqwest::Url::parse(u).unwrap().as_str().as_ref()) } }
 /// A link touched in a message.
-pub fn outside_page(u: String) { if u.get(..7).is_some_and(|x| x.eq_ignore_ascii_case("mailto:")) { then(move |a| crate::composer::to_whom(a, &u)) } else { outside(&u) } }
+pub fn outside_page(u: String) { if u.starts_with("posta:") { then(move |a| a.header_command(&u)) } else if u.get(..7).is_some_and(|x| x.eq_ignore_ascii_case("mailto:")) { then(move |a| crate::composer::to_whom(a, &u)) } else { outside(&u) } }
 
 #[cfg(test)]
 mod tests {

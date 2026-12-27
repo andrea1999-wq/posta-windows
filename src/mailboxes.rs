@@ -104,6 +104,11 @@ fn addr(a: &Rc<App>) {
     c.entry(Entry::of(tr!("Scrivo i server a mano")).glyph("i_write").tap(hand));
     c.show(a, "casella");
 }
+/// From the address, or from its server when the domain is the user's own.
+pub fn logo(l: &[providers::Provider], c: &crate::state::Mailbox) -> &'static str {
+    if let Some(f) = providers::of(l, &c.email).or_else(|| providers::del_server(l, c.imap["host"].as_str().unwrap_or(""))) { return brand(f.id) }
+    match c.oauth.as_deref() { Some("google") => "m_gmail", Some("microsoft") => "m_microsoft", _ => "i_mailboxes" }
+}
 fn brand(id: &str) -> &'static str { match id { "gmail" => "m_gmail", "outlook" => "m_outlook", "m365" => "m_microsoft", "icloud" => "m_icloud", "yahoo" => "m_yahoo", "libero" => "m_libero", "aruba" => "m_aruba", "infomaniak" => "m_infomaniak", "gmx" => "m_gmx", "webde" => "m_webde", "ovh" => "m_ovh", "aol" => "m_aol", "arubapec" => "m_arubapec", "fastmail" => "m_fastmail", "freenet" => "m_freenet", "ionos" | "ionosde" => "m_ionos", "mailbox" => "m_mailbox", "posteo" => "m_posteo", "proton" => "m_proton", "strato" => "m_strato", "tonline" => "m_tonline", "tim" => "m_tim", "tiscali" => "m_tiscali", "virgilio" => "m_virgilio", "zoho" | "zohocom" => "m_zoho", _ => "i_mailboxes" } }
 fn uses(a: &Rc<App>, id: &'static str) {
     let mut x = collect(a);
@@ -242,6 +247,12 @@ mod tests {
     fn what_is_sent() {
         let j = to_send(&x(), false); assert!(j.get("id").is_none() && j["smtp"]["password"] == "p");
         assert_eq!(to_send(&x(), true)["smtp"]["password"], "");
+    }
+    #[test]
+    fn logos() {
+        let l = providers::all(&[]);
+        let of = |email: &str, host: &str, oauth: Option<&str>| logo(&l, &crate::state::Mailbox { email: email.into(), imap: json!({"host": host}), oauth: oauth.map(Into::into), ..Default::default() });
+        assert_eq!((of("a@gmail.com", "", None), of("a@mio.example", "imap.gmail.com", None), of("a@mio.example", "", Some("microsoft")), of("a@mio.example", "imap.mio.example", None)), ("m_gmail", "m_gmail", "m_microsoft", "i_mailboxes"));
     }
     #[test]
     fn every_brand_has_its_picture() { for f in providers::all(&[]) { let i = brand(f.id); assert!(themes::svg(i).is_some(), "{}", f.id) } }

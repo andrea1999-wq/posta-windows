@@ -4,7 +4,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use std::{collections::{HashMap, HashSet}, sync::LazyLock};
 
 /// `null` like a missing one.
-fn placeholder<'de, D: Deserializer<'de>, T: Default + Deserialize<'de>>(d: D) -> Result<T, D::Error> { Ok(Option::<T>::deserialize(d)?.unwrap_or_default()) }
+fn or_default<'de, D: Deserializer<'de>, T: Default + Deserialize<'de>>(d: D) -> Result<T, D::Error> { Ok(Option::<T>::deserialize(d)?.unwrap_or_default()) }
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -20,10 +20,10 @@ pub struct MailRef { pub account_id: String, pub folder: String, pub uid: i64, p
 #[serde(rename_all = "camelCase", default)]
 pub struct Message {
     #[serde(flatten)] pub mail_ref: MailRef,
-    #[serde(deserialize_with = "vuoto")] pub message_id: String,
-    #[serde(deserialize_with = "vuoto")] pub in_reply_to: String,
-    #[serde(deserialize_with = "vuoto")] pub references: Vec<String>,
-    #[serde(deserialize_with = "vuoto")] pub subject: String,
+    #[serde(deserialize_with = "or_default")] pub message_id: String,
+    #[serde(deserialize_with = "or_default")] pub in_reply_to: String,
+    #[serde(deserialize_with = "or_default")] pub references: Vec<String>,
+    #[serde(deserialize_with = "or_default")] pub subject: String,
     pub from: Vec<Person>, pub to: Vec<Person>,
     pub date: String, pub snippet: String,
     pub seen: bool, pub flagged: bool, pub answered: bool, pub draft: bool, pub has_attachments: bool,

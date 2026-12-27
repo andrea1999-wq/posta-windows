@@ -1,6 +1,6 @@
 //! The window and what happens in it. Everything here runs on the window's thread; the network runs elsewhere and comes back
 //! with `fai`. The rules on the mail are in `state.rs`, without windows.
-use crate::{Attachment, Notice, C, MainWindow, I, Note, ListRow, Suggestion, T, FolderEntry, ThreadEntry, PopupEntry, api::{Api, Body, Error, Outcome, q}, conversations::{Person, Row, MailRef, attendees}, store::Store, document::{self, Way}, file, filters::{self, Filter}, language, page::Page, net, stash::{self, Stash}, state::{self, Where, Mail}, dates, themes};
+use crate::{Notice, C, MainWindow, I, ListRow, Suggestion, T, FolderEntry, ThreadEntry, PopupEntry, api::{Api, Body, Error, Outcome, q}, conversations::{Person, Row, MailRef, attendees}, store::Store, document::{self, Way}, header, motion::{self, Moving}, smart, file, filters::{self, Filter}, language, page::Page, net, stash::{self, Stash}, state::{self, Where, Mail}, dates, themes};
 use serde_json::{Value, json};
 use slint::{Color, ComponentHandle, Image, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{cell::{Cell, OnceCell, RefCell}, collections::{HashMap, HashSet}, future::Future, rc::Rc, sync::Arc, time::{Duration, Instant}};
@@ -16,6 +16,7 @@ pub struct App {
     pub opened: RefCell<Option<Row>>, pub read: RefCell<Option<Value>>, white: Cell<bool>, checker: RefCell<HashMap<MailRef, Value>>,
     pub page: Page, photo: RefCell<HashMap<String, Option<Image>>>, gates: Arc<tokio::sync::Semaphore>,
     menu: RefCell<Option<Chosen>>, question: RefCell<Option<Run>>, notice: RefCell<Option<Run>>, notice_timer: Timer, search_timer: Timer, lookup: Cell<u64>,
+    folders_shown: Rc<VecModel<FolderEntry>>, groups: RefCell<Vec<(usize, &'static str)>>, notes: RefCell<Vec<header::Note>>, word: String, scale: Cell<f32>, pc_tint: Cell<Option<u32>>,
     certificate: RefCell<Option<(String, String)>>, move_step: Cell<Option<Instant>>,
 }
 thread_local!(static APP: OnceCell<Rc<App>> = const { OnceCell::new() });
@@ -37,12 +38,19 @@ impl App {
         let stash = Arc::new(Stash::new(store.dir.join("scorta"), store.stash_key()));
         let model = Rc::new(VecModel::default());
         f.set_rows(model.clone().into());
+        let folders_shown = Rc::new(VecModel::default());
+        f.set_folders(folders_shown.clone().into());
+        // Only the links of our own header know it: see `header.rs`.
+        let mut k = [0u8; 16];
+        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut k)?;
+        let word: String = k.iter().map(|b| format!("{b:02x}")).collect();
         f.set_menu_width(i.menu_width); f.set_list_width(i.list_width);
         f.window().set_size(slint::LogicalSize::new(i.window.0 as f32, i.window.1 as f32));
         f.global::<I>().on_of(|n| themes::glyph(&n));
         f.global::<T>().on_translate(|k, _| language::compose(&k, &[]).into());
-        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), white: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None) });
+        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), white: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None) });
         APP.with(|x| { let _ = x.set(a.clone()); });
+        a.arrange();
         a.colors();
         a.link_up();
         Ok(a)
@@ -78,7 +86,23 @@ impl App {
 
     // ---- look ----
     pub fn theme(&self) -> &'static themes::Theme { let s = self.f.get_pc_dark(); themes::theme(&self.store.load().theme, s) }
-    pub fn colors(&self) { let i = self.store.load(); self.theme().apply(&self.f, &i.tint); self.bar(); if self.opened.borrow().is_some() { self.draw_text() } }
+    /// How the window is laid out: chosen on this computer.
+    pub fn arrange(&self) {
+        let i = self.store.load();
+        self.f.set_preview_lines(i.preview_lines as i32); self.f.set_two_chosen(i.two_columns); self.f.set_menu_width(i.menu_width); self.f.set_list_width(i.list_width);
+        self.scale.set(i.interface as f32 / 100.0);
+    }
+    /// Icons, spaces and texts together: on top of what the screen asks for.
+    fn follow_scale(&self) {
+        use slint::{platform::WindowEvent, winit_030::WinitWindowAccessor};
+        let w = self.f.window();
+        let Some(k) = w.with_winit_window(|w| w.scale_factor() as f32).map(|k| k * self.scale.get()) else { return };
+        if (w.scale_factor() - k).abs() < 0.001 { return }
+        let size = w.size();
+        w.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: k });
+        w.dispatch_event(WindowEvent::Resized { size: size.to_logical(k) });
+    }
+    pub fn colors(&self) { let i = self.store.load(); let t = self.theme(); self.pc_tint.set(i.pc_tint.then(themes::pc_accent).flatten()); t.apply(&self.f, self.pc_tint.get().map_or_else(|| t.accent(&i.tint), |c| t.accent_from(c))); self.bar(); self.draw_folders(); if self.opened.borrow().is_some() { self.draw_text() } }
     /// What the user chose in Posta, on any device, applies here too.
     fn follow(self: &Rc<Self>) {
         let (theme, tint, l) = { let p = self.p.borrow(); let s = |k: &str| p.preference(k).as_str().map(String::from); (s("theme").unwrap_or("system".into()), s("accent").unwrap_or("blue".into()), s("language")) };
@@ -112,7 +136,7 @@ impl App {
         self.empty_out();
         self.f.set_screen("accesso".into());
     }
-    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.photo.borrow_mut().clear(); self.model.set_vec(vec![]); self.f.set_folders(model(vec![])); }
+    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.photo.borrow_mut().clear(); self.model.set_vec(vec![]); self.folders_shown.set_vec(vec![]); }
     fn io(self: &Rc<Self>) {
         let api = self.api.clone();
         let s = self.stash.clone();
@@ -137,6 +161,8 @@ impl App {
         let mut l: Vec<state::Mailbox> = serde_json::from_value(v.clone()).unwrap_or_default();
         let mut p = self.p.borrow_mut();
         for c in &mut l { if let Some(x) = p.mailboxes.iter_mut().find(|x| x.id == c.id) { c.folders = std::mem::take(&mut x.folders) } }
+        let known = crate::providers::all(&[]);
+        for c in &mut l { c.logo = crate::mailboxes::logo(&known, c).into() }
         p.mailboxes = l;
     }
     fn put_folders(&self, v: &Value) {
@@ -147,34 +173,46 @@ impl App {
     fn draw_folders(&self) {
         let p = self.p.borrow();
         let (d, many) = (&p.place, p.mailboxes.len() > 1);
-        let mut l = vec![];
         let entry = |glyph: &str, label: String, number: i64, mailbox: &str, mail_folder: &str| FolderEntry { variant: "posta".into(), id: mailbox.into(), mail_folder: mail_folder.into(), glyph: glyph.into(), label: label.into(), number: number as i32, chosen: d.mailbox.as_deref().unwrap_or("") == mailbox && d.mail_folder == mail_folder, opened: true, ..Default::default() };
-        if many { l.push(entry("i_all", tr!("Tutte le caselle"), p.unread_count(), "", "INBOX")) }
-        if !p.mailboxes.is_empty() { l.push(entry(if p.stars > 0 { "i_star_full" } else { "i_star" }, tr!("Contrassegnate"), p.stars, "", state::STARS)) }
+        let mut common = vec![];
+        if many { common.push(entry("i_all", tr!("Tutte le caselle"), p.unread_count(), "", "INBOX")) }
+        if !p.mailboxes.is_empty() { common.push(entry(if p.stars > 0 { "i_star_full" } else { "i_star" }, tr!("Contrassegnate"), p.stars, "", state::STARS)) }
         if many {
-            l.push(entry("i_send", tr!("Tutti gli inviati"), 0, "", state::SENT)); l.push(entry("i_drafts", tr!("Tutte le bozze"), 0, "", state::DRAFTS));
-            l.push(entry("i_spam", tr!("Tutto lo spam"), p.mailboxes.iter().filter_map(|c| c.for_usage("junk")).map(|f| f.unread_count()).sum(), "", state::SPAM)); l.push(entry("i_delete", tr!("Tutto il cestino"), 0, "", state::TRASH));
+            common.push(entry("i_send", tr!("Tutti gli inviati"), 0, "", state::SENT)); common.push(entry("i_drafts", tr!("Tutte le bozze"), 0, "", state::DRAFTS));
+            common.push(entry("i_spam", tr!("Tutto lo spam"), p.mailboxes.iter().filter_map(|c| c.for_usage("junk")).map(|f| f.unread_count()).sum(), "", state::SPAM)); common.push(entry("i_delete", tr!("Tutto il cestino"), 0, "", state::TRASH));
         }
         let other = |glyph: &str, label: String, variant: &str| FolderEntry { variant: variant.into(), glyph: glyph.into(), label: label.into(), opened: true, ..Default::default() };
-        l.push(other("i_calendar", tr!("Calendario"), "calendario"));
-        if !p.mailboxes.is_empty() { l.push(other("i_subscriptions", tr!("Iscrizioni"), "iscrizioni")); l.push(other("i_pixel", tr!("Pixel di lettura"), "pixel")) }
-        if !p.outbox.is_empty() { l.push(FolderEntry { number: p.outbox.len() as i32, red: p.outbox.iter().any(|x| x["state"] == "failed"), ..other("i_clock", tr!("Posta in uscita"), "uscita") }) }
+        common.push(other("i_calendar", tr!("Calendario"), "calendario"));
+        if !p.mailboxes.is_empty() { common.push(other("i_subscriptions", tr!("Iscrizioni"), "iscrizioni")); common.push(other("i_pixel", tr!("Pixel di lettura"), "pixel")) }
+        if !p.outbox.is_empty() { common.push(FolderEntry { number: p.outbox.len() as i32, red: p.outbox.iter().any(|x| x["state"] == "failed"), ..other("i_clock", tr!("Posta in uscita"), "uscita") }) }
         let shut = self.shut.borrow();
-        let heading = |id: &str, label: &str, number: i64, tint: Color, opened: bool| FolderEntry { variant: "titolo".into(), id: id.into(), label: label.into(), number: number as i32, tint, opened, ..Default::default() };
+        let on = self.theme().tints[1];
+        let heading = |id: &str, glyph: &str, label: &str, number: i64, opened: bool| FolderEntry { variant: "titolo".into(), id: id.into(), glyph: glyph.into(), label: label.into(), number: number as i32, opened, ..Default::default() };
+        let mut boxes = vec![];
+        // Every mailbox in a card of its own colour.
+        let mut card = |mut l: Vec<FolderEntry>, tint: Color| {
+            let last = l.len() - 1;
+            for (n, x) in l.iter_mut().enumerate() { x.tint = tint; x.card = if last == 0 { 1 } else if n == 0 { 2 } else if n == last { 4 } else { 3 } }
+            boxes.append(&mut l);
+        };
+        for c in &p.mailboxes {
+            let opened = *shut.get(&c.id).unwrap_or(&(!many || d.mailbox.as_ref() == Some(&c.id)));
+            let mut l = vec![heading(&c.id, &c.logo, c.view(), c.for_usage("inbox").map_or(0, |f| f.unread_count()), opened)];
+            if let Some(e) = &c.error { l.push(FolderEntry { variant: "errore".into(), id: c.id.as_str().into(), label: e.into(), ..Default::default() }) }
+            if opened { for f in c.sorted() { l.push(FolderEntry { indent: if f.usage().is_empty() { f.inner() as i32 } else { 0 }, ..entry(icon_usage(f.usage()), f.label(), f.unread_count(), &c.id, &f.path) }) } }
+            card(l, themes::readable(&c.color, on));
+        }
         let themes_shown: Vec<&Value> = p.topics.iter().filter(|t| t["hidden"] != true).collect();
         if !themes_shown.is_empty() {
             let opened = *shut.get(state::TOPIC).unwrap_or(&true);
-            l.push(heading(state::TOPIC, &tr!("Categorie"), 0, self.f.global::<C>().get_newsletter(), opened));
+            let mut l = vec![heading(state::TOPIC, "i_categories", &tr!("Categorie"), 0, opened)];
             if opened { for t in themes_shown { l.push(entry("i_categories", t["name"].as_str().unwrap_or("").into(), t["unread"].as_i64().unwrap_or(0), "", &format!("{}{}", state::TOPIC, t["id"].as_str().unwrap_or("")))) } }
-        }
-        for c in &p.mailboxes {
-            let opened = *shut.get(&c.id).unwrap_or(&(!many || d.mailbox.as_ref() == Some(&c.id)));
-            l.push(heading(&c.id, c.view(), c.for_usage("inbox").map_or(0, |f| f.unread_count()), themes::from_text(&c.color), opened));
-            if let Some(e) = &c.error { l.push(FolderEntry { variant: "errore".into(), label: e.into(), ..Default::default() }) }
-            if opened { for f in c.sorted() { l.push(FolderEntry { indent: if f.usage().is_empty() { f.inner() as i32 } else { 0 }, ..entry(icon_usage(f.usage()), f.label(), f.unread_count(), &c.id, &f.path) }) } }
+            card(l, self.f.global::<C>().get_newsletter());
         }
         drop(shut);
-        self.f.set_folders(model(l));
+        let below = self.store.load().menu_below;
+        let l: Vec<FolderEntry> = if below { boxes.into_iter().chain(common).collect() } else { common.into_iter().chain(boxes).collect() };
+        if motion::sync(&self.folders_shown, l, 60) { motion::settle(&self.folders_shown) }
         let n = p.unread_count();
         self.f.set_heading(self.list_name(&p).into());
         self.f.set_many(many && d.mailbox.is_none());
@@ -237,29 +275,31 @@ impl App {
         });
     }
     pub fn draw(self: &Rc<Self>) {
-        let rows = self.p.borrow().rows();
+        let (rows, groups) = { let p = self.p.borrow(); if p.smart() { smart::divide(p.rows(), &p.keep) } else { (p.rows(), vec![]) } };
         let (new_ones, photo) = {
             let (p, marked, opened) = (self.p.borrow(), self.marked.borrow(), self.opened.borrow());
             let now = chrono::Local::now();
             let my_ones = matches!(p.place.usage(&p), "sent" | "drafts");
             let with_photo = p.preference("contactPhotos") != false;
             let mut photo = vec![];
-            let l: Vec<ListRow> = rows.iter().map(|r| {
+            let l: Vec<ListRow> = rows.iter().enumerate().map(|(n, r)| {
+                let group = groups.iter().position(|g| g.0 == n);
                 let m = &r.lead;
                 let who = if my_ones { m.to.first() } else { r.thread.last().and_then(|m| m.from.first()).or(m.from.first()) };
                 let (addr, view) = who.map_or(("", String::new()), |c| (c.address.as_str(), c.view().to_string()));
                 let label = if my_ones { let a = m.to.iter().map(|x| x.view()).collect::<Vec<_>>().join(", "); tr!("A: {0}", if a.is_empty() { tr!("(nessun destinatario)") } else { a }) } else { let x = attendees(&r.thread, |i| p.own(i)); if x.is_empty() { tr!("(mittente sconosciuto)") } else { x } };
                 let picture = if with_photo { who.and_then(|c| self.photo_of(c, &mut photo)) } else { None };
-                ListRow { key: format!("{:?}", m.mail_ref).into(), who: label.into(), subject_line: if m.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { caption(&m.subject) }, preview: caption(&m.snippet),
+                ListRow { key: row_key(r).into(), who: label.into(), subject_line: if m.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { caption(&m.subject) }, preview: caption(&m.snippet),
                     data: dates::short(m.snoozed_until.as_deref().and_then(dates::instant).or_else(|| dates::instant(&m.date)).unwrap_or(m.arrived), now).into(), how_many: r.thread.len() as i32, is_read: r.is_read(), star: r.star(), answer: r.answer(), attachments: r.attachments(), draft: m.draft, suspicious: m.spam.as_ref().is_some_and(|s| !s.is_empty()),
-                    initials: themes::initials(&view).into(), tint: themes::tint_of(addr), photo: picture.unwrap_or_default(), mailbox: p.mailboxes.iter().find(|c| c.id == m.mail_ref.account_id).map_or(NOTHING, |c| themes::from_text(&c.color)), chosen: opened.as_ref().is_some_and(|a| r.has(&a.lead.mail_ref)), marked_one: marked.contains(&m.mail_ref) }
+                    initials: themes::initials(&view).into(), tint: themes::tint_of(addr), photo: picture.unwrap_or_default(), mailbox: p.mailboxes.iter().find(|c| c.id == m.mail_ref.account_id).map_or(NOTHING, |c| themes::from_text(&c.color)), chosen: opened.as_ref().is_some_and(|a| r.has(&a.lead.mail_ref)), marked_one: marked.contains(&m.mail_ref),
+                    group: group.map_or("", |g| groups[g].1).into(), group_label: group.map(|g| smart::label(groups[g].1)).unwrap_or_default().into(), group_count: group.map_or(0, |g| groups.get(g + 1).map_or(rows.len(), |x| x.0) - groups[g].0) as i32, fresh: false, leaving: false }
             }).collect();
             let placeholder = if !p.arrival { String::new() } else if !p.place.search.is_empty() { tr!("Nessun messaggio trovato") } else if p.place.unread_only { tr!("Hai letto tutto") } else { tr!("Nessun messaggio") };
             self.f.set_placeholder(placeholder.into()); self.f.set_others(p.caret.is_some()); self.f.set_unread_only(p.place.unread_only); self.f.set_marked(marked.len() as i32);
             (l, photo)
         };
-        *self.rows.borrow_mut() = rows;
-        update(&self.model, new_ones);
+        *self.rows.borrow_mut() = rows; *self.groups.borrow_mut() = groups;
+        if motion::sync(&self.model, new_ones, 5) { motion::settle(&self.model) }
         self.draw_folders();
         for (e, v) in photo { self.ask_photos(e, v) }
     }
@@ -292,16 +332,18 @@ impl App {
     fn put_photo(&self, addr: &str, i: Image) {
         let p = self.p.borrow();
         let my_ones = matches!(p.place.usage(&p), "sent" | "drafts");
-        for (n, r) in self.rows.borrow().iter().enumerate() {
+        for r in self.rows.borrow().iter() {
             let who = if my_ones { r.lead.to.first() } else { r.thread.last().and_then(|m| m.from.first()) };
-            if who.is_some_and(|c| c.address.eq_ignore_ascii_case(addr)) && let Some(x) = self.model.row_data(n) { self.model.set_row_data(n, ListRow { photo: i.clone(), ..x }) }
+            if who.is_some_and(|c| c.address.eq_ignore_ascii_case(addr)) && let Some((n, x)) = self.model.iter().enumerate().find(|x| x.1.key == row_key(r).as_str()) { self.model.set_row_data(n, ListRow { photo: i.clone(), ..x }) }
         }
         let thread = self.f.get_thread();
         if let Some(r) = self.opened.borrow().as_ref() { for (n, m) in r.thread.iter().enumerate() { if m.from.first().is_some_and(|c| c.address.eq_ignore_ascii_case(addr)) && let Some(x) = thread.row_data(n) { thread.set_row_data(n, ThreadEntry { photo: i.clone(), ..x }) } } }
     }
 
     // ---- actions ----
-    pub fn row(&self, n: i32) -> Option<Row> { self.rows.borrow().get(n as usize).cloned() }
+    /// From the place on the screen, where the rows on their way out still count.
+    pub fn row(&self, n: i32) -> Option<Row> { let k = self.model.row_data(n as usize)?.key; self.rows.borrow().iter().find(|r| k == row_key(r).as_str()).cloned() }
+    fn group_rows(&self, id: &str) -> Vec<Row> { let (g, l) = (self.groups.borrow(), self.rows.borrow()); let Some(n) = g.iter().position(|x| x.1 == id) else { return vec![] }; l[g[n].0..g.get(n + 1).map_or(l.len(), |x| x.0)].to_vec() }
     fn choices(&self) -> Vec<Row> { let s = self.marked.borrow(); self.rows.borrow().iter().filter(|r| s.contains(&r.lead.mail_ref)).cloned().collect() }
     /// It shows at once; if the server says no, everything goes back.
     pub fn act(self: &Rc<Self>, mail_ref: Vec<MailRef>, action: Value, said: Option<String>) {
@@ -349,7 +391,7 @@ impl App {
         let entries = dates::redirects(chrono::Local::now()).into_iter().map(|(n, t)| PopupEntry { hint: dates::come_back(t).into(), ..entry(&t.to_string(), "i_alarm", n) }).collect();
         self.open_menu(x, y, entries, move |a, id| if let Ok(t) = id.parse::<i64>() { a.act(state::all(&l), json!({"type": "snooze", "until": dates::iso(t)}), Some(tr!("Posticipato a {0}", dates::come_back(t)))) });
     }
-    fn row_menu(self: &Rc<Self>, r: Row, x: f32, y: f32, read: bool) {
+    fn message_entries(&self, r: &Row, read: bool) -> Vec<PopupEntry> {
         let usage = self.p.borrow().usage(&r.lead.mail_ref.account_id, &r.lead.mail_ref.folder).to_string();
         let my_ones = matches!(usage.as_str(), "sent" | "drafts");
         let mut v = vec![];
@@ -360,9 +402,52 @@ impl App {
         v.push(if usage == "snoozed" { entry("riporta", "i_inbox", tr!("Riporta ora")) } else { entry("posticipa", "i_alarm", tr!("Posticipa")) });
         v.push(entry("sposta", "i_move", tr!("Sposta in…")));
         if !my_ones { v.push(entry("gruppo", "i_group", tr!("Gruppo del mittente"))); if !self.p.borrow().topics.is_empty() { v.push(entry("categoria", "i_categories", tr!("Categoria"))) } v.push(if usage == "junk" { entry("nospam", "i_shield", tr!("Non è spam")) } else { entry("spam", "i_spam", tr!("È spam")) }) }
-        if read { v.push(entry("stampa", "i_print", tr!("Stampa"))) }
+        if read {
+            v.push(entry("controlla", "i_shield_empty", tr!("Controlla se ci sono virus o truffe")));
+            if self.theme().dark { v.push(entry("sfondo", "i_sun", tr!("Sfondo bianco o scuro"))) }
+            v.push(entry("stampa", "i_print", tr!("Stampa")));
+        }
         v.push(PopupEntry { red: true, ..entry("elimina", "i_delete", tr!("Elimina")) });
-        self.open_menu(x, y, v, move |a, id| a.command(id, vec![r], x, y));
+        v
+    }
+    fn row_menu(self: &Rc<Self>, r: Row, x: f32, y: f32) { let v = self.message_entries(&r, false); self.open_menu(x, y, v, move |a, id| a.command(id, vec![r], x, y)) }
+    /// For the open message, from its header or from the keyboard.
+    pub fn open_command(self: &Rc<Self>, id: &str, x: f32, y: f32) {
+        let Some(r) = self.opened.borrow().clone() else { return };
+        match id {
+            "altro" => { let v = self.message_entries(&r, true); self.open_menu(x, y, v, move |a, id| a.open_command(id, x, y)) }
+            "chiudi" => { self.close_reading(); self.draw() }
+            "controlla" => self.check(true),
+            "sfondo" => { self.white.set(!self.white.get()); self.draw_text() }
+            // The header may have been drawn before the star changed.
+            "stella" | "nostella" => self.command(if r.star() { "nostella" } else { "stella" }, vec![r], x, y),
+            id => self.command(id, vec![r], x, y),
+        }
+    }
+    /// A link of the header, see `header.rs`.
+    pub fn header_command(self: &Rc<Self>, u: &str) {
+        let Some(c) = header::command(u, &self.word) else { return };
+        // The keyboard comes back here, and the menu in the page closes.
+        self.page.pressed();
+        let mut p = c.split('/');
+        let (what_is, which, how) = (p.next().unwrap_or(""), p.next().unwrap_or(""), p.next().unwrap_or(""));
+        match (what_is, which.parse::<i32>()) {
+            ("show", Ok(n)) => self.show(n, None),
+            ("file", Ok(n)) => self.attachment(n, how == "salva"),
+            ("note", _) => self.hint(which, how == "1"),
+            ("pixel", _) => self.pixel(which),
+            ("back", _) => self.open_command("chiudi", 0.0, 0.0),
+            _ => self.open_command(what_is, self.f.get_mail_x() + self.f.get_mail_w() - 276.0, self.f.get_mail_y() + 58.0),
+        }
+    }
+    /// Who may know that their messages are opened.
+    fn pixel(self: &Rc<Self>, which: &str) {
+        let n = self.f.get_which();
+        let d = self.read.borrow().clone().unwrap_or_default();
+        let after = move |a: &Rc<App>, _: Value| { a.stash.empty_out(); a.show(n, None) };
+        let who = match which { "sender" => &d["from"][0]["address"], "domain" => &d["senderDomain"]["domain"], "block" => &d["trackers"]["allowedBy"], _ => return self.show(n, Some("&remote=1&pixel=1")) };
+        let Some(who) = who.as_str() else { return };
+        if which == "block" { self.submit("DELETE", format!("api/pixel-allowed/{}", q(who)), Value::Null, after) } else { self.submit("POST", "api/pixel-allowed".into(), json!({"who": who}), after) }
     }
     pub fn command(self: &Rc<Self>, id: &str, l: Vec<Row>, x: f32, y: f32) {
         match id {
@@ -416,12 +501,14 @@ impl App {
     }
 
     // ---- reading ----
-    pub fn close_reading(&self) { *self.opened.borrow_mut() = None; *self.read.borrow_mut() = None; self.f.set_opened(false) }
+    pub fn close_reading(&self) { *self.opened.borrow_mut() = None; *self.read.borrow_mut() = None; self.notes.borrow_mut().clear(); self.f.set_opened(false) }
     /// The next one in its place, as when tidying up one after the other.
     fn after_open(self: &Rc<Self>) {
         let n = self.opened.borrow().as_ref().and_then(|a| self.rows.borrow().iter().position(|r| r.lead.mail_ref == a.lead.mail_ref));
         self.close_reading();
         self.move_step.set(None);
+        // With two columns the list comes back in its place.
+        if self.f.get_two() { return }
         let p = self.p.borrow().rows();
         let Some(r) = n.and_then(|n| p.get(n).or(p.last()).cloned()) else { return };
         self.open_row(r, false);
@@ -431,13 +518,12 @@ impl App {
         let Some(r) = a.as_mut() else { return };
         let p = self.p.borrow();
         for m in r.thread.iter_mut().chain(&mut r.members).chain([&mut r.lead]) { if let Some(x) = p.mails.iter().chain(&p.rest).find(|x| x.mail_ref == m.mail_ref) { *m = x.clone() } }
-        self.f.set_open_star(r.star());
     }
     pub fn open_row(self: &Rc<Self>, r: Row, mark: bool) {
         if r.lead.draft { return crate::composer::draft(self, &r.lead.mail_ref) }
         let n = r.thread.iter().position(|m| !m.seen).unwrap_or(r.thread.len() - 1);
         self.f.set_subject_line(if r.lead.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { caption(&r.lead.subject) });
-        self.f.set_open_star(r.star()); self.f.set_opened(true);
+        self.f.set_opened(true);
         let mut photo = vec![];
         { let p = self.p.borrow(); let now = chrono::Local::now();
           self.f.set_thread(model(r.thread.iter().map(|m| { let c = m.from.first().cloned().unwrap_or_default(); let a = m.to.iter().map(|x| if p.own(&x.address) { tr!("io") } else { x.view().to_string() }).collect::<Vec<_>>().join(", ");
@@ -452,7 +538,7 @@ impl App {
     /// `modo`: "&remote=1" with the pictures; None: as the settings say.
     fn show(self: &Rc<Self>, n: i32, way: Option<&'static str>) {
         let Some(m) = self.opened.borrow().as_ref().and_then(|r| r.thread.get(n as usize).cloned()) else { return };
-        self.f.set_which(n); self.f.set_reading(true); self.f.set_reading_error("".into()); self.f.set_attachments(model(vec![])); self.f.set_notes(model(vec![])); self.f.set_to_all(false); self.shield(&Value::Null);
+        self.f.set_which(n); self.f.set_reading(true); self.f.set_reading_error("".into()); self.notes.borrow_mut().clear();
         *self.read.borrow_mut() = None; self.white.set(false);
         let (api, s, mail_ref, k) = (self.api.clone(), self.stash.clone(), m.mail_ref.clone(), (way.is_none() && state::keepable(&m)).then(|| self.read_key(&m.mail_ref)));
         let r2 = mail_ref.clone();
@@ -471,19 +557,12 @@ impl App {
         });
     }
     pub fn current(&self) -> Option<MailRef> { self.opened.borrow().as_ref().and_then(|r| r.thread.get(self.f.get_which() as usize)).map(|m| m.mail_ref.clone()) }
-    fn draw_reading(&self) {
-        self.draw_text();
-        let l = self.read.borrow();
-        let Some(d) = l.as_ref() else { return };
-        let p = self.p.borrow();
+    fn draw_reading(&self) { let l = self.read.borrow().as_ref().map(|d| self.notes_for(d)).unwrap_or_default(); *self.notes.borrow_mut() = l; self.draw_text() }
+    /// What there is to say, or to decide, about the message.
+    fn notes_for(&self, d: &Value) -> Vec<header::Note> {
         let c = self.f.global::<C>();
-        self.f.set_attachments(model(d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(n, a)| Attachment { position: n as i32, label: a["filename"].as_str().unwrap_or("").into(), weight: file::weight(a["size"].as_i64().unwrap_or(0)).into(), glyph: file::glyph(a["mimeType"].as_str().unwrap_or("")).into() }).collect()));
-        let people = |k: &str| serde_json::from_value::<Vec<Person>>(d[k].clone()).unwrap_or_default();
-        let mut rest: Vec<String> = [people("from"), people("to"), people("cc")].concat().iter().filter(|x| !p.own(&x.address)).map(|x| x.address.to_lowercase()).collect();
-        rest.sort(); rest.dedup();
-        self.f.set_to_all(rest.len() > 1);
         let mut notes = vec![];
-        let hint = |id: &str, i: &str, t: String, tint: Color, action: String, other: String| Note { id: id.into(), glyph: i.into(), caption: t.into(), tint, action: action.into(), other: other.into() };
+        let hint = |id: &str, i: &str, t: String, tint: Color, action: String, other: String| header::Note { id: id.into(), glyph: i.into(), caption: t, tint, action, other };
         if let Some(t) = d["snoozedUntil"].as_str().and_then(dates::instant) { notes.push(hint("riporta", "i_alarm", tr!("Posticipato: torna nella posta in arrivo {0}.", dates::come_back(t)), c.get_accent(), tr!("Riporta ora"), String::new())) }
         if let Some(s) = d["spam"].as_array().filter(|s| !s.is_empty()) { notes.push(hint("spam", "i_shield_warning", s.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(" "), c.get_notification(), tr!("È spam"), tr!("Non è spam"))) }
         if let Some(k) = d["code"].as_str() { notes.push(hint("codice", "i_key", tr!("Codice: {0}", k), c.get_accent(), tr!("Copia"), String::new())) }
@@ -491,9 +570,25 @@ impl App {
             let domain = if d["allowlistSkipped"].is_null() { d["senderDomain"]["display"].as_str() } else { None };
             notes.push(hint("immagini", "i_no_images", tr!("Immagini esterne bloccate"), c.get_muted(), tr!("Mostra"), domain.map(|x| tr!("Sempre da {0}", x)).unwrap_or_default()));
         }
-        if let Some(t) = d["trackers"].as_object() { let who = t["names"].as_array().into_iter().flatten().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", "); notes.push(hint("pixel", "i_pixel", if t["blocked"] == true { tr!("Pixel di tracciamento bloccati: {0}", who) } else { tr!("Pixel di tracciamento: {0}", who) }, c.get_muted(), String::new(), String::new())) }
         if d["unsubscribe"].is_object() { notes.push(hint("disdici", "i_newsletter", tr!("È una newsletter."), c.get_newsletter(), tr!("Disiscriviti"), tr!("Non è una newsletter"))) }
-        self.f.set_notes(model(notes));
+        notes
+    }
+    fn header(&self, d: &Value) -> header::Header {
+        let (p, c, now) = (self.p.borrow(), self.f.global::<C>(), chrono::Local::now());
+        let opened = self.opened.borrow();
+        let Some(r) = opened.as_ref() else { return Default::default() };
+        let people = |k: &str| serde_json::from_value::<Vec<Person>>(d[k].clone()).unwrap_or_default();
+        let mut rest: Vec<String> = [people("from"), people("to"), people("cc")].concat().iter().filter(|x| !p.own(&x.address)).map(|x| x.address.to_lowercase()).collect();
+        rest.sort(); rest.dedup();
+        let with_photo = p.preference("contactPhotos") != false;
+        header::Header {
+            word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d),
+            people: r.thread.iter().zip(self.f.get_thread().iter()).map(|(m, x)| { let f = m.from.first().cloned().unwrap_or_default();
+                header::Person { who: x.who.into(), to: x.a.into(), date: dates::instant(&m.date).map_or_else(|| x.data.to_string(), |t| dates::short(t, now)), preview: m.snippet.clone(), initials: x.initials.into(), tint: x.tint, photo: if with_photo && f.photo.as_deref() != Some("") { self.stash.load(&format!("foto {} {}", f.address.to_lowercase(), f.photo.as_deref().unwrap_or("")), 30 * stash::DAY) } else { None } } }).collect(),
+            attachments: d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(position, a)| header::Attachment { position, label: a["filename"].as_str().unwrap_or("").into(), weight: file::weight(a["size"].as_i64().unwrap_or(0)), glyph: file::glyph(a["mimeType"].as_str().unwrap_or("")).into() }).collect(),
+            menu: self.message_entries(r, true).into_iter().map(|e| header::Entry { id: e.id.into(), glyph: e.glyph.into(), label: e.label.into(), red: e.red }).collect(),
+            tints: [c.get_surface(), c.get_caption(), c.get_muted(), c.get_border(), c.get_accent(), c.get_full(), c.get_danger(), c.get_veil()], zoom: self.scale.get(),
+        }
     }
     /// The text in the web view, with the theme's colours.
     fn draw_text(&self) {
@@ -502,7 +597,7 @@ impl App {
         let t = self.theme();
         let (html, drawn) = match d["html"].as_str() { Some(h) => (h.to_string(), d["htmlStyle"] == "designed"), None => (document::from_text(d["text"].as_str().unwrap_or("")), false) };
         let way = if t.dark && !self.white.get() { Way::Dark } else { Way::Light };
-        self.page.show(document::document(&html, d["css"].as_str().unwrap_or(""), way, drawn, &t.sheet(), self.store.load().zoom as f32 / 100.0));
+        self.page.show(document::reading(&html, d["css"].as_str().unwrap_or(""), way, drawn, &t.sheet(), self.store.load().text_zoom(), &self.header(d).html()));
     }
     fn hint(self: &Rc<Self>, id: &str, other: bool) {
         let (Some(mail_ref), Some(r)) = (self.current(), self.opened.borrow().clone()) else { return };
@@ -525,26 +620,24 @@ impl App {
             _ => {}
         }
     }
-    /// Viruses and signs of fraud: by itself it only colours the shield; touched, it says what it found.
+    /// Viruses and signs of fraud: by itself it speaks only of danger; asked, it says what it found.
     fn check(self: &Rc<Self>, asked_for: bool) {
         let Some(mail_ref) = self.current() else { return };
         let own = self.read.borrow().as_ref().is_some_and(|d| d["from"].as_array().into_iter().flatten().any(|x| self.p.borrow().own(x["address"].as_str().unwrap_or(""))));
         if own && !asked_for { return }
-        if let Some(v) = self.checker.borrow().get(&mail_ref).cloned() { self.shield(&v); if asked_for { self.outcome(&v) } return }
+        if let Some(v) = self.checker.borrow().get(&mail_ref).cloned() { if asked_for || v["verdict"] == "danger" { self.outcome(&v) } return }
         let (api, body) = (self.api.clone(), { let mut v = json!(mail_ref); v["once"] = true.into(); v });
         self.run(async move { api.submit("POST", "api/message/check", body).await }, move |a, r| match r {
-            Ok(v) => { a.checker.borrow_mut().insert(mail_ref.clone(), v.clone()); if a.current() == Some(mail_ref) { a.shield(&v); if asked_for || v["verdict"] == "danger" { a.outcome(&v) } } }
+            Ok(v) => { a.checker.borrow_mut().insert(mail_ref.clone(), v.clone()); if a.current() == Some(mail_ref) && (asked_for || v["verdict"] == "danger") { a.outcome(&v) } }
             Err(e) => if asked_for { a.of(&tr!("Controllo non riuscito: {0}", e.explain())) },
         });
     }
-    fn shield(&self, v: &Value) { let c = self.f.global::<C>(); let (i, t) = match v["verdict"].as_str() { Some("ok") => ("i_shield", c.get_successo()), Some("danger") => ("i_shield_off", c.get_danger()), Some(_) => ("i_shield_warning", c.get_notification()), None => ("i_shield_empty", c.get_text2()) }; self.f.set_shield(i.into()); self.f.set_shield_tint(t) }
     fn outcome(&self, v: &Value) {
         let c = self.f.global::<C>();
-        let (t, tint) = match v["verdict"].as_str() { Some("ok") => (tr!("Non ho trovato niente di sospetto"), c.get_successo()), Some("danger") => (tr!("Questo messaggio è pericoloso"), c.get_danger()), _ => (tr!("Fai attenzione"), c.get_notification()) };
+        let (i, t, tint) = match v["verdict"].as_str() { Some("ok") => ("i_shield", tr!("Non ho trovato niente di sospetto"), c.get_successo()), Some("danger") => ("i_shield_off", tr!("Questo messaggio è pericoloso"), c.get_danger()), _ => ("i_shield_warning", tr!("Fai attenzione"), c.get_notification()) };
         let mut rows = vec![t]; rows.extend(v["notes"].as_array().into_iter().flatten().filter_map(|n| n["text"].as_str()).map(|x| format!("• {x}")));
-        let mut l: Vec<Note> = self.f.get_notes().iter().filter(|n| n.id != "esito").collect();
-        l.insert(0, Note { id: "esito".into(), glyph: self.f.get_shield(), caption: rows.join("\n").into(), tint, action: "".into(), other: "".into() });
-        self.f.set_notes(model(l));
+        { let mut l = self.notes.borrow_mut(); l.retain(|n| n.id != "esito"); l.insert(0, header::Note { id: "esito".into(), glyph: i.into(), caption: rows.join("\n"), tint, ..Default::default() }) }
+        self.draw_text();
     }
     fn attachment(self: &Rc<Self>, n: i32, save: bool) {
         let Some(mail_ref) = self.current() else { return };
@@ -629,7 +722,7 @@ impl App {
         if self.f.get_composing() { if e(Key::Escape) { crate::composer::close(self); return true } return false }
         let rows = self.rows.borrow().len() as i32;
         let here = self.opened.borrow().as_ref().and_then(|a| self.rows.borrow().iter().position(|r| r.has(&a.lead.mail_ref))).map(|n| n as i32);
-        let move_it = |d: i32| if rows > 0 { let n = here.map_or(0, |q| (q + d).clamp(0, rows - 1)); if Some(n) != here && let Some(r) = self.row(n) { self.open_row(r, true); self.f.invoke_bring_a(n) } };
+        let move_it = |d: i32| if rows > 0 { let n = here.map_or(0, |q| (q + d).clamp(0, rows - 1)); if Some(n) != here && let Some(r) = self.row_at(n) { self.open_row(r, true); self.bring(n) } };
         let opened = self.opened.borrow().clone();
         let up = |id: &str| if let Some(r) = opened.clone() { self.command(id, vec![r], self.f.get_mail_x() + 180.0, 60.0) };
         if e(Key::DownArrow) || t == "j" { move_it(1) } else if e(Key::UpArrow) || t == "k" { move_it(-1) }
@@ -643,10 +736,17 @@ impl App {
         else if ctrl { return false }
         else if t == "r" { up("rispondi") } else if t == "a" || shift_key && t == "R" { up("tutti") } else if t == "f" { up("inoltra") }
         else if t == "e" { up("archivia") } else if t == "u" { up("nonletto") } else if t == "s" { if let Some(r) = &opened { self.command(if r.star() { "nostella" } else { "stella" }, vec![r.clone()], 0.0, 0.0) } }
-        else if t == "x" { if let Some(n) = here { self.mark(n) } } else { return false }
+        else if t == "x" { if let Some(r) = here.and_then(|n| self.row_at(n)) { self.mark(r) } } else { return false }
         true
     }
-    fn mark(self: &Rc<Self>, n: i32) { if let Some(r) = self.row(n) { let mut s = self.marked.borrow_mut(); if !s.remove(&r.lead.mail_ref) { s.insert(r.lead.mail_ref); } drop(s); self.draw() } }
+    fn mark(self: &Rc<Self>, r: Row) { { let mut s = self.marked.borrow_mut(); if !s.remove(&r.lead.mail_ref) { s.insert(r.lead.mail_ref); } } self.draw() }
+    fn row_at(&self, n: i32) -> Option<Row> { self.rows.borrow().get(n as usize).cloned() }
+    fn bring(&self, n: i32) {
+        let g = self.groups.borrow();
+        let (tall, head) = (self.f.get_row_tall(), 38.0);
+        let begins = g.iter().any(|x| x.0 == n as usize);
+        self.f.invoke_bring_a(n as f32 * tall + head * g.iter().filter(|x| x.0 < n as usize).count() as f32, tall + if begins { head } else { 0.0 });
+    }
     fn close_search(self: &Rc<Self>) { self.f.set_search_open(false); self.f.set_search("".into()); self.f.invoke_focus_list(); if !self.p.borrow().place.search.is_empty() { let d = Where { search: String::new(), ..self.p.borrow().place.clone() }; self.go(d) } }
     fn link_up(self: &Rc<Self>) {
         // A cycle would keep everything alive forever: callbacks look the app up instead of holding it.
@@ -661,12 +761,13 @@ impl App {
         f.on_go(|v| with(|a| { if crate::composer::is_open() { crate::composer::close(a) } a.entry_menu(v) }));
         f.on_folder_context(|v, x, y| with(|a| a.folder_menu(v, x, y)));
         f.on_footer(|q| with(|a| a.footer(&q)));
-        f.on_open(|n, plus| with(|a| if plus || !a.marked.borrow().is_empty() { a.mark(n) } else if let Some(r) = a.row(n) { if !a.p.borrow().place.search.is_empty() { let t = a.p.borrow().place.search.clone(); a.remember(&t) } a.open_row(r, true) }));
-        f.on_mark(|n| with(|a| a.mark(n)));
+        f.on_open(|n, plus| with(|a| if let Some(r) = a.row(n) { if plus || !a.marked.borrow().is_empty() { return a.mark(r) } if !a.p.borrow().place.search.is_empty() { let t = a.p.borrow().place.search.clone(); a.remember(&t) } a.open_row(r, true) }));
+        f.on_mark(|n| with(|a| if let Some(r) = a.row(n) { a.mark(r) }));
+        f.on_group_action(|id, q| with(|a| { let l = a.group_rows(&id); if q == "letto" { a.mark_read(&l, true) } else { a.archive(&l) } }));
         f.on_star(|n| with(|a| if let Some(r) = a.row(n) { let yes = !r.star(); a.stars(&[r], yes) }));
         f.on_archive(|n| with(|a| if let Some(r) = a.row(n) { a.archive(&[r]) }));
         f.on_delete(|n| with(|a| if let Some(r) = a.row(n) { a.delete(vec![r]) }));
-        f.on_row_context(|n, x, y| with(|a| if let Some(r) = a.row(n) { a.row_menu(r, x, y, false) }));
+        f.on_row_context(|n, x, y| with(|a| if let Some(r) = a.row(n) { a.row_menu(r, x, y) }));
         f.on_more_rows(|| with(|a| a.again()));
         f.on_reload(|| with(|a| { a.load(false, true); a.folders() }));
         f.on_only_unread(|| with(|a| { let d = a.p.borrow().place.clone(); a.go(Where { unread_only: !d.unread_only, ..d }) }));
@@ -680,9 +781,7 @@ impl App {
         f.on_filter(|id| with(|a| a.filter(&id)));
         f.on_close_search(|| with(|a| a.close_search()));
         f.on_show(|n| with(|a| a.show(n, None)));
-        f.on_command(|id, x, y| with(|a| { let Some(r) = a.opened.borrow().clone() else { return }; match id.as_str() { "altro" => a.row_menu(r, x, y, true), "controlla" => a.check(true), "sfondo" => { a.white.set(!a.white.get()); a.draw_text() } "stella" if r.star() => a.command("nostella", vec![r], x, y), id => a.command(id, vec![r], x, y) } }));
-        f.on_attachment(|n, q| with(|a| a.attachment(n, q == "salva")));
-        f.on_hint(|id, other| with(|a| a.hint(&id, other)));
+        f.on_command(|id, x, y| with(|a| a.open_command(&id, x, y)));
         f.on_chosen(|id| with(|a| { let s = a.menu.borrow_mut().take(); if let Some(s) = s { s(a, &id) } }));
         f.on_answer(|yes| with(|a| { let d = a.question.borrow_mut().take(); if yes && let Some(d) = d { d(a) } }));
         f.on_notice_tap(|| with(|a| { a.f.set_notice_open(false); let v = a.notice.borrow_mut().take(); if let Some(v) = v { v(a) } }));
@@ -769,7 +868,8 @@ impl App {
         thread_local!(static VIEW: Cell<bool> = const { Cell::new(false) });
         let before = !VIEW.replace(true);
         let _ = self.f.show();
-        self.bar();
+        // Windows may have changed its colour meanwhile.
+        if self.pc_tint.get().is_some_and(|c| themes::pc_accent().is_some_and(|n| n != c)) { self.colors() } else { self.bar() }
         if before { slint::Timer::single_shot(Duration::from_millis(60), || with(|a| { a.bar(); a.on_screen_area() })) }
         self.f.window().set_minimized(false);
         #[cfg(windows)]
@@ -778,7 +878,7 @@ impl App {
     }
     pub fn hide(&self) {
         let w = self.f.window();
-        if !w.is_maximized() && !w.is_minimized() { let s = w.size().to_logical(w.scale_factor()); self.store.change(|i| i.window = (s.width as u32, s.height as u32)) }
+        if !w.is_maximized() && !w.is_minimized() { let s = w.size().to_logical(w.scale_factor() / self.scale.get()); self.store.change(|i| i.window = (s.width as u32, s.height as u32)) }
         let _ = self.f.hide();
     }
     /// The mail goes off the screen, and out of the web view too.
@@ -804,7 +904,7 @@ impl App {
         });
     }
     /// At every turn of the window: the web view follows its place.
-    pub fn round(self: &Rc<Self>) { let f = &self.f; let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible(), file::outside_page); crate::composer::follow(self) }
+    pub fn round(self: &Rc<Self>) { self.follow_scale(); let f = &self.f; let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible(), file::outside_page); crate::composer::follow(self) }
 }
 /// Goes to the network's thread and back without being touched there.
 struct OnlyHere<T>(T);
@@ -831,12 +931,9 @@ pub async fn embed(api: &Api, mail_ref: &MailRef, v: &mut Value) {
     }
     v["html"] = html.into();
 }
-/// Only the rows that changed are touched, so the list stays where it is.
-fn update<T: Clone + PartialEq + 'static>(m: &VecModel<T>, l: Vec<T>) {
-    let before = m.row_count();
-    for (n, x) in l.iter().take(before).enumerate() { if m.row_data(n).as_ref() != Some(x) { m.set_row_data(n, x.clone()) } }
-    if l.len() > before { m.extend(l.into_iter().skip(before)) } else { while m.row_count() > l.len() { m.remove(m.row_count() - 1); } }
-}
+fn row_key(r: &Row) -> String { format!("{:?}", r.lead.mail_ref) }
+impl Moving for ListRow { fn key(&self) -> String { self.key.to_string() } fn fresh(&mut self) -> &mut bool { &mut self.fresh } fn leaving(&mut self) -> &mut bool { &mut self.leaving } }
+impl Moving for FolderEntry { fn key(&self) -> String { format!("{} {} {}", self.variant, self.id, self.mail_folder) } fn fresh(&mut self) -> &mut bool { &mut self.fresh } fn leaving(&mut self) -> &mut bool { &mut self.leaving } }
 
 #[cfg(test)]
 mod tests {

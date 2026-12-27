@@ -1,6 +1,6 @@
 //! Updates from the GitHub releases: if they can't be reached, nothing happens.
-//! Only what is signed with our key and is newer gets installed, and never while the window is being used. The repository can be
-//! private: then a token is needed, kept with the sign-in.
+//! Only what is signed with our key and is newer gets installed, and never while the window is being used. The repository is public;
+//! another one can be chosen, and a token given if that one is private.
 use crate::{app::then, store::Store, notifications, net};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use futures_util::StreamExt;
@@ -51,8 +51,7 @@ enum Failure { Missing(u16), More(String) }
 impl<E: std::fmt::Display> From<E> for Failure { fn from(e: E) -> Self { Failure::More(e.to_string()) } }
 impl Failure {
     fn explain(&self) -> String { match self {
-        Failure::Missing(401) => tr!("GitHub non accetta il token: è scaduto o sbagliato."),
-        Failure::Missing(_) => tr!("Non trovo aggiornamenti. Se la repo è privata serve il token: Impostazioni, Questo computer."),
+        Failure::Missing(_) => tr!("Qui non trovo aggiornamenti: controlla il nome della repo."),
         Failure::More(_) => tr!("Non riesco a cercare aggiornamenti: controlla il collegamento a Internet"),
     } }
 }
@@ -61,12 +60,14 @@ impl Source {
     async fn open(d: &Store) -> Result<Self, Failure> {
         let mut f = Source { http: net::download()?, repo: place(d), token: d.token(), file: vec![] };
         // A private repository answers only through the API.
-        if f.token.is_some() {
-            let b = f.take(&format!("https://api.github.com/repos/{}/releases/latest", f.repo), "application/vnd.github+json", 2 << 20, 25).await?;
-            let v: serde_json::Value = serde_json::from_slice(&b)?;
-            f.file = v["assets"].as_array().into_iter().flatten().filter_map(|a| Some((a["name"].as_str()?.into(), a["url"].as_str().filter(|u| u.starts_with("https://api.github.com/"))?.into()))).collect();
-        }
+        // A token that has expired must not get in the way of a public one.
+        if f.token.is_some() { match f.listed().await { Ok(l) => f.file = l, Err(Failure::Missing(_)) => f.token = None, Err(e) => return Err(e) } }
         Ok(f)
+    }
+    async fn listed(&self) -> Result<Vec<(String, String)>, Failure> {
+        let b = self.take(&format!("https://api.github.com/repos/{}/releases/latest", self.repo), "application/vnd.github+json", 2 << 20, 25).await?;
+        let v: serde_json::Value = serde_json::from_slice(&b)?;
+        Ok(v["assets"].as_array().into_iter().flatten().filter_map(|a| Some((a["name"].as_str()?.into(), a["url"].as_str().filter(|u| u.starts_with("https://api.github.com/"))?.into()))).collect())
     }
     async fn take(&self, u: &str, variant: &str, maximum: u64, time_of: u64) -> Result<Vec<u8>, Failure> {
         let mut r = self.http.get(u).timeout(Duration::from_secs(time_of)).header("accept", variant).header("user-agent", "PostaPC");

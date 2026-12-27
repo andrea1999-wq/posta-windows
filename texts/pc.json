@@ -267,10 +267,6 @@
     "It works: the latest version is {0}.",
     "Es klappt: Die neueste Version ist {0}."
   ],
-  "GitHub non accetta il token: è scaduto o sbagliato.": [
-    "GitHub doesn’t accept the token: it has expired or is wrong.",
-    "GitHub nimmt das Token nicht an: Es ist abgelaufen oder falsch."
-  ],
   "Gli aggiornamenti di questa repo non sono firmati con la chiave di questa app.": [
     "This repo’s updates aren’t signed with this app’s key.",
     "Die Updates dieses Repos sind nicht mit dem Schlüssel dieser App signiert."
@@ -350,18 +346,6 @@
   "Nessun messaggio trovato": [
     "No messages found",
     "Keine Nachrichten gefunden"
-  ],
-  "Non trovo aggiornamenti. Se la repo è privata serve il token: Impostazioni, Questo computer.": [
-    "I can’t find any updates. If the repo is private it needs the token: Settings, This computer.",
-    "Ich finde keine Updates. Ist das Repo privat, braucht es das Token: Einstellungen, Dieser Computer."
-  ],
-  "Pixel di tracciamento bloccati: {0}": [
-    "Tracking pixels blocked: {0}",
-    "Tracking-Pixel blockiert: {0}"
-  ],
-  "Pixel di tracciamento: {0}": [
-    "Tracking pixels: {0}",
-    "Tracking-Pixel: {0}"
   ],
   "Prima finisci il messaggio che stai scrivendo.": [
     "First finish the message you are writing.",
@@ -690,5 +674,33 @@
   "Categoria": [
     "Category",
     "Kategorie"
+  ],
+  "Al posto di quello scelto qui sopra, e lo segue quando lo cambi. Solo su questo computer.": [
+    "Instead of the one chosen above, and it follows it when you change it. On this computer only.",
+    "Statt der oben gewählten, und sie folgt ihr, wenn du sie änderst. Nur auf diesem Computer."
+  ],
+  "Usa il colore di Windows": [
+    "Use the Windows colour",
+    "Windows-Farbe verwenden"
+  ],
+  "Qui non trovo aggiornamenti: controlla il nome della repo.": [
+    "I can’t find updates here: check the name of the repository.",
+    "Hier finde ich keine Updates: Prüfe den Namen des Repositorys."
+  ],
+  "Con due colonne la mail aperta prende il posto dell'elenco: chiudendola torni lì. In una finestra stretta succede da sé.": [
+    "With two columns the open message takes the place of the list: close it to go back there. In a narrow window this happens by itself.",
+    "Mit zwei Spalten nimmt die geöffnete Mail den Platz der Liste ein: Schließt du sie, bist du wieder dort. In einem schmalen Fenster passiert das von selbst."
+  ],
+  "Colonne": [
+    "Columns",
+    "Spalten"
+  ],
+  "Altri {0} messaggi della conversazione": [
+    "{0} more messages in the conversation",
+    "{0} weitere Nachrichten der Unterhaltung"
+  ],
+  "Voci comuni del menu": [
+    "Shared menu entries",
+    "Gemeinsame Menüeinträge"
   ]
 }

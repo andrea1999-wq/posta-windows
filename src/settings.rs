@@ -35,15 +35,28 @@ fn between(a: &App, c: &mut Card, t: String, k: &'static str, entries: Vec<(Valu
     c.chosen(t, l, &key(&pref(a, k)), move |a, chosen| if let Some((v, _)) = entries.iter().find(|x| key(&x.0) == chosen) { a.set_preference(k, v.clone(), redraw) });
 }
 
+fn percent() -> Vec<(String, String)> { (80..=130).step_by(5).map(|x| (x.to_string(), format!("{x}%"))).collect() }
+/// Something of this computer only: kept, and shown at once.
+fn arrange(a: &Rc<App>, f: impl FnOnce(&mut crate::store::Settings)) { a.store.change(f); a.arrange(); a.colors(); look(a) }
 fn look(a: &Rc<App>) {
     let mut c = card(a, "aspetto");
     c.tab();
     between(a, &mut c, tr!("Tema"), "theme", std::iter::once("system").chain(themes::THEMES.iter().map(|t| t.id)).map(|id| (id.into(), themes::label(id))).collect(), look);
     c.heading(tr!("Colore"));
-    let now = pref(a, "accent");
-    c.tints(themes::TINTS.iter().map(|t| themes::rgb(t.1)).collect::<Vec<Color>>(), themes::TINTS.iter().position(|t| now == t.0), |a, n| a.set_preference("accent", themes::TINTS[n].0.into(), look));
+    let (now, i) = (pref(a, "accent"), a.store.load());
+    c.tints(themes::TINTS.iter().map(|t| themes::rgb(t.1)).collect::<Vec<Color>>(), themes::TINTS.iter().position(|t| now == t.0 && !i.pc_tint), |a, n| { a.store.change(|i| i.pc_tint = false); a.colors(); a.set_preference("accent", themes::TINTS[n].0.into(), look) });
+    if cfg!(windows) { c.yes(tr!("Usa il colore di Windows"), tr!("Al posto di quello scelto qui sopra, e lo segue quando lo cambi. Solo su questo computer."), i.pc_tint, |a, yes| { a.store.change(|i| i.pc_tint = yes); a.colors(); look(a) }); }
     between(a, &mut c, tr!("Lingua"), "language", vec![(Value::Null, tr!("Come il dispositivo")), ("it".into(), "Italiano".into()), ("en".into(), "English".into()), ("de".into(), "Deutsch".into())], look);
-    c.chosen(tr!("Dimensione del testo delle mail"), [80, 90, 100, 110, 120, 130].iter().map(|x| (x.to_string(), format!("{x}%"))).collect(), &a.store.load().zoom.to_string(), |a, k| { let x = k.parse().unwrap_or(100); a.store.change(|i| i.zoom = x); a.colors(); look(a) });
+    c.tab(); c.heading(tr!("Disposizione"));
+    c.chosen(tr!("Dimensione dell’interfaccia"), percent(), &i.interface.to_string(), |a, k| arrange(a, |i| i.interface = k.parse().unwrap_or(100)));
+    c.caption(tr!("Rimpicciolisce o ingrandisce tutto insieme: icone, spazi e testo. Solo su questo dispositivo."));
+    c.chosen(tr!("Dimensione del testo delle mail"), percent(), &i.zoom.to_string(), |a, k| arrange(a, |i| i.zoom = k.parse().unwrap_or(100)));
+    c.chosen(tr!("Righe di anteprima nell'elenco"), (0..=5).map(|n| (n.to_string(), if n == 0 { tr!("Nessuna") } else { n.to_string() })).collect(), &i.preview_lines.to_string(), |a, k| arrange(a, |i| i.preview_lines = k.parse().unwrap_or(1)));
+    c.chosen(tr!("Colonne"), vec![("3".into(), tr!("Tre colonne")), ("2".into(), tr!("Due colonne"))], if i.two_columns { "2" } else { "3" }, |a, k| arrange(a, |i| i.two_columns = k == "2"));
+    c.caption(tr!("Con due colonne la mail aperta prende il posto dell'elenco: chiudendola torni lì. In una finestra stretta succede da sé."));
+    c.chosen(tr!("Voci comuni del menu"), vec![("0".into(), tr!("Sopra le caselle")), ("1".into(), tr!("Sotto le caselle"))], if i.menu_below { "1" } else { "0" }, |a, k| arrange(a, |i| i.menu_below = k == "1"));
+    c.caption(tr!("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo."));
+    c.icon_button("tasto2", "", tr!("Rimetti le larghezze di serie"), |a| arrange(a, |i| { i.menu_width = 240.0; i.list_width = 400.0 }));
     c.tab();
     yes(a, &mut c, tr!("Posta smart"), tr!("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto."), "smartInbox", look);
     yes(a, &mut c, tr!("Foto dei mittenti"), tr!("Il server le cerca su Gravatar, Libravatar o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali."), "contactPhotos", look);
