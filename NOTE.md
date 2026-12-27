@@ -1,15 +1,15 @@
-Posta 0.36.0 — Safer attachments, clearer reading and sender pictures
+Android updates itself, and the settings show the server's version
 
-- Attachment warnings when a virus is detected. Optional local YARA scanner alongside ClamAV, disabled by default.
-- Better distinction between probable reads and automatic image downloads. Read receipts are still estimates.
-- Cleaner message details, clearer mailbox labels and an independent message background.
-- Updated subscriptions, Google Calendar invitation checks and PNG sender pictures. With sender pictures enabled, DuckDuckGo is a fallback and receives only the site domain.
+- **Android**: from Android 12 the app installs new versions by itself, on Wi-Fi and while you aren't using it. The first time Android may still ask you to confirm. It can be turned off in Settings → Appearance; on older versions the app keeps asking first. Only what is signed with this project's key is installed. Windows and Linux already updated themselves.
+- **Version of the server** in the settings, on every device.
+- **Sender pictures on Android**: when one is missing the app looks for it again after an hour, instead of waiting until it is closed.
+- The settings show only the licence (AGPL-3.0), with a link to the code; who Posta derives from stays written on GitHub.
 
-### Italiano
+---
 
-- Avviso per gli allegati riconosciuti come infetti. YARA locale facoltativo, spento di serie; ClamAV resta invariato.
-- Le conferme distinguono meglio le probabili letture dagli scaricamenti automatici. Restano stime.
-- Dettagli più chiari, casella di ricezione visibile e sfondo della mail indipendente dal tema.
-- Migliorate iscrizioni, verifiche degli inviti Google Calendar e foto dei mittenti in PNG. Con le foto abilitate, DuckDuckGo è usato solo come riserva e riceve solo il dominio del sito.
+Android si aggiorna da sola, e le impostazioni dicono la versione del server
 
-Thanks / Grazie: vinciraia99.
+- **Android**: da Android 12 l'app installa da sola le versioni nuove, con il Wi-Fi e mentre non la usi. La prima volta Android può ancora chiedere conferma. Si spegne in Impostazioni → Aspetto; sulle versioni precedenti l'app continua a chiedere prima. Si installa solo ciò che è firmato con la chiave di questo progetto. Windows e Linux si aggiornavano già da sole.
+- **Versione del server** nelle impostazioni, su ogni dispositivo.
+- **Foto dei mittenti su Android**: se ne manca una, l'app la cerca di nuovo dopo un'ora, senza aspettare di essere chiusa.
+- Le impostazioni mostrano solo la licenza (AGPL-3.0), con il collegamento al codice; da chi deriva Posta resta scritto su GitHub.
