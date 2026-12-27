@@ -13,7 +13,7 @@ pub fn posto(p: Posto) -> Rect { Rect { position: PhysicalPosition::new(p.0.roun
 pub fn sposta(v: &WebView, p: Posto) {
     #[cfg(target_os = "linux")]
     {
-        use {gtk::{glib::Cast, prelude::{GtkWindowExt, WidgetExt}}, wry::WebViewExtUnix};
+        use {gtk::prelude::{Cast, GtkWindowExt, WidgetExt}, wry::WebViewExtUnix};
         let w = v.webview(); let k = w.scale_factor() as f32;
         if let Some(f) = w.toplevel().and_then(|t| t.downcast::<gtk::Window>().ok()) { f.resize((p.2 / k).max(1.0) as i32, (p.3 / k).max(1.0) as i32) }
     }
