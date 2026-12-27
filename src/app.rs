@@ -13,7 +13,7 @@ pub struct App {
     pub p: RefCell<Mail>,
     rows: RefCell<Vec<Row>>, model: Rc<VecModel<ListRow>>, marked: RefCell<HashSet<MailRef>>,
     upload: Cell<bool>, to_reload: Cell<bool>, shut: RefCell<HashMap<String, bool>>,
-    pub opened: RefCell<Option<Row>>, pub read: RefCell<Option<Value>>, white: Cell<bool>, checker: RefCell<HashMap<MailRef, Value>>,
+    pub opened: RefCell<Option<Row>>, pub read: RefCell<Option<Value>>, /** Seen against the theme. */ other_way: Cell<bool>, checker: RefCell<HashMap<MailRef, Value>>,
     pub page: Page, photo: RefCell<HashMap<String, Option<Image>>>, gates: Arc<tokio::sync::Semaphore>,
     menu: RefCell<Option<Chosen>>, question: RefCell<Option<Run>>, notice: RefCell<Option<Run>>, notice_timer: Timer, search_timer: Timer, lookup: Cell<u64>,
     folders_shown: Rc<VecModel<FolderEntry>>, groups: RefCell<Vec<(usize, &'static str)>>, notes: RefCell<Vec<header::Note>>, invoice: RefCell<Option<(usize, Value)>>, word: String, scale: Cell<f32>, pc_tint: Cell<Option<u32>>,
@@ -54,7 +54,7 @@ impl App {
         f.window().set_size(slint::LogicalSize::new(i.window.0 as f32, i.window.1 as f32));
         f.global::<I>().on_of(|n| themes::glyph(&n));
         f.global::<T>().on_translate(|k, _| language::compose(&k, &[]).into());
-        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), invoice: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), white: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None) });
+        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), invoice: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), other_way: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None) });
         APP.with(|x| { let _ = x.set(a.clone()); });
         a.arrange();
         a.colors();
@@ -439,7 +439,7 @@ impl App {
                 let shown = { let mut l = self.notes.borrow_mut(); let n = l.len(); l.retain(|n| n.id != "esito"); l.len() < n };
                 if shown { self.renew_header(true) } else { self.check(true) }
             }
-            "sfondo" => { self.white.set(!self.white.get()); self.draw_text() }
+            "sfondo" => { self.other_way.set(!self.other_way.get()); self.draw_text() }
             // The header may have been drawn before the star changed.
             "stella" | "nostella" => self.command(if r.star() { "nostella" } else { "stella" }, vec![r], x, y),
             id => self.command(id, vec![r], x, y),
@@ -571,7 +571,7 @@ impl App {
     fn show(self: &Rc<Self>, n: i32, way: Option<&'static str>) {
         let Some(m) = self.opened.borrow().as_ref().and_then(|r| r.thread.get(n as usize).cloned()) else { return };
         self.f.set_which(n); self.f.set_reading(true); self.f.set_reading_error("".into()); self.notes.borrow_mut().clear();
-        *self.read.borrow_mut() = None; *self.invoice.borrow_mut() = None; self.white.set(false);
+        *self.read.borrow_mut() = None; *self.invoice.borrow_mut() = None; self.other_way.set(false);
         let (api, s, mail_ref, k) = (self.api.clone(), self.stash.clone(), m.mail_ref.clone(), (way.is_none() && state::keepable(&m)).then(|| self.read_key(&m.mail_ref)));
         let r2 = mail_ref.clone();
         self.run(async move {
@@ -615,7 +615,7 @@ impl App {
         let with_photo = p.preference("contactPhotos") != false;
         header::Header {
             word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
-            backdrop: (self.theme().dark && d["html"].is_string()).then(|| if self.white.get() { ("i_moon", tr!("Messaggio su sfondo scuro")) } else { ("i_sun", tr!("Messaggio su sfondo bianco")) }),
+            backdrop: d["html"].is_string().then(|| if self.theme().dark == self.other_way.get() { ("i_moon", tr!("Messaggio su sfondo scuro")) } else { ("i_sun", tr!("Messaggio su sfondo bianco")) }),
             shield: Some(self.shield(self.current().and_then(|m| self.checker.borrow().get(&m).cloned()).as_ref())), addresses: addresses(d), when: d["date"].as_str().and_then(dates::instant).map(dates::whole_one).unwrap_or_default(),
             people: r.thread.iter().zip(self.f.get_thread().iter()).map(|(m, x)| { let f = m.from.first().cloned().unwrap_or_default();
                 header::Person { who: x.who.into(), to: x.a.into(), date: dates::instant(&m.date).map_or_else(|| x.data.to_string(), |t| dates::short(t, now)), preview: m.snippet.clone(), initials: x.initials.into(), tint: x.tint, photo: if with_photo && f.photo.as_deref() != Some("") { self.stash.load(&format!("foto {} {}", f.address.to_lowercase(), f.photo.as_deref().unwrap_or("")), 30 * stash::DAY) } else { None } } }).collect(),
@@ -635,8 +635,11 @@ impl App {
         let Some(d) = l.as_ref() else { return };
         let t = self.theme();
         let (html, drawn) = match d["html"].as_str() { Some(h) => (h.to_string(), d["htmlStyle"] == "designed"), None => (document::from_text(d["text"].as_str().unwrap_or("")), false) };
-        let way = if t.dark && !self.white.get() { Way::Dark } else { Way::Light };
-        self.page.show(document::reading(&html, d["css"].as_str().unwrap_or(""), way, drawn, &t.sheet(), self.store.load().text_zoom(), &self.header(d).html()));
+        // The message can be seen the other way round from the theme: on white, or on dark.
+        let way = if t.dark != self.other_way.get() { Way::Dark } else { Way::Light };
+        // A light theme has no colours for a dark sheet.
+        let sheet = if way == Way::Dark && !t.dark { themes::theme("dark", true).sheet() } else { t.sheet() };
+        self.page.show(document::reading(&html, d["css"].as_str().unwrap_or(""), way, drawn, &sheet, self.store.load().text_zoom(), &self.header(d).html()));
     }
     fn hint(self: &Rc<Self>, id: &str, other: bool) {
         let (Some(mail_ref), Some(r)) = (self.current(), self.opened.borrow().clone()) else { return };

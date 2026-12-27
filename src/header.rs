@@ -21,7 +21,7 @@ pub struct Header {
     pub word: String, pub subject: String, pub people: Vec<Person>, pub which: usize, pub notes: Vec<Note>, pub attachments: Vec<Attachment>, pub pixel: Option<Pixel>, pub menu: Vec<Entry>, pub to_all: bool,
     /// Next to the sender, whether there is a pixel or not: drawing, what it says and its colour.
     pub shield: Option<(&'static str, String, Color)>,
-    /// With a dark theme: the message on white, or back on dark. Drawing and what it does.
+    /// The message on white or on dark, whatever the theme. Drawing and what it does.
     pub backdrop: Option<(&'static str, String)>,
     /// Everybody behind the names, row by row (From, To, Cc, Bcc): name and address. And when, in full.
     pub addresses: Vec<(String, Vec<(String, String)>)>, pub when: String,
