@@ -83,7 +83,7 @@ export component Vassoio inherits SystemTrayIcon {
 }
 
 export component Finestra inherits Window {
-    title: "Posta"; icon: @image-url("../icons/icon.png"); min-width: 760px; min-height: 480px; preferred-width: 1280px; preferred-height: 820px; background: C.fondo; default-font-size: 14px;
+    title: "Posta"; icon: @image-url("../icons/icon.png"); min-width: 860px; min-height: 480px; preferred-width: 1280px; preferred-height: 820px; background: C.fondo; default-font-size: 14px;
     // "collega" the server's address, "accesso", "blocco", "posta".
     in-out property <string> schermata: "collega";
     in-out property <string> errore; in-out property <bool> attesa;
@@ -91,6 +91,9 @@ export component Finestra inherits Window {
     callback collega(string); callback conferma-certificato(); callback entra(string, string, string); callback cambia-server(); callback sblocca();
 
     in-out property <length> menu-largo: 240px; in-out property <length> elenco-largo: 400px; callback larghezze();
+    // What was chosen, as long as the message keeps enough room.
+    out property <length> menu-w: min(menu-largo, max(190px, root.width * 0.24)); out property <length> elenco-w: max(240px, min(elenco-largo, root.width - menu-w - 464px));
+    property <length> mail-larga: root.width - menu-w - elenco-w - 14px; property <bool> stretta: mail-larga < 600px;
     in property <[VoceCartella]> cartelle; in property <string> nome-utente; callback vai(VoceCartella); callback destro-cartella(VoceCartella, length, length); callback piede(string);
     in property <[RigaElenco]> righe; in property <string> titolo; in property <string> vuoto; in property <bool> carica; in property <bool> altre; in property <bool> molte; in property <bool> non-letti; in property <int> segnate;
     callback apri(int, bool); callback segna(int); callback stella(int); callback archivia(int); callback elimina(int); callback destro-riga(int, length, length); callback ancora(); callback rileggi(); callback solo-non-letti(); callback tutto-letto(); callback scrivi(); callback gruppo(string);
@@ -168,7 +171,7 @@ export component Finestra inherits Window {
         key-pressed(e) => { return tasto(e.text, e.modifiers.control, e.modifiers.shift) ? accept : reject; }
         HorizontalLayout {
             // folders
-            Rectangle { width: menu-largo; background: C.fondo;
+            Rectangle { width: menu-w; background: C.fondo;
                 VerticalLayout { padding: 10px; padding-right: 4px; spacing: 8px;
                     HorizontalLayout { height: 40px; padding-left: 6px; spacing: 10px;
                         VerticalLayout { alignment: center; Image { source: @image-url("../icons/icon.png"); width: 28px; height: 28px; } }
@@ -196,7 +199,7 @@ export component Finestra inherits Window {
                 } }
             Divisorio { largo <=> menu-largo; minimo: 190px; massimo: 340px; finito => { larghezze(); } }
             // list
-            Rectangle { width: elenco-largo; background: C.superficie; clip: true;
+            Rectangle { width: elenco-w; background: C.superficie; clip: true;
                 VerticalLayout {
                     HorizontalLayout { height: 60px; padding: 8px; padding-left: 14px; spacing: 4px;
                         c := Campo { vuoto: T.t("Cerca nella posta"); icona: "i_cerca"; testo <=> cerca; scritto => { ricerca-aperta = true; cercando(self.testo); } invio => { cerca-ora(self.testo); } horizontal-stretch: 1;
@@ -244,7 +247,7 @@ export component Finestra inherits Window {
                                         if s.tipo == "recente": Rectangle { width: 34px; sx := TouchArea { mouse-cursor: pointer; clicked => { togli-recente(s.testo); } } Icona { nome: "i_chiudi"; misura: 14px; tinta: C.tenue; } } } }
                             } } } }
                 } }
-            Divisorio { largo <=> elenco-largo; minimo: 300px; massimo: max(300px, root.width - menu-largo - 330px); finito => { larghezze(); } }
+            Divisorio { largo <=> elenco-largo; minimo: 240px; massimo: max(240px, root.width - menu-w - 464px); finito => { larghezze(); } }
             // reading
             Rectangle { horizontal-stretch: 1; background: C.superficie; clip: true;
                 if !aperta: VerticalLayout { alignment: center; spacing: 14px; HorizontalLayout { alignment: center; Icona { nome: "i_letto"; misura: 54px; tinta: C.bordo-forte; } } Text { text: T.t("Scegli un messaggio da leggere"); color: C.tenue; font-size: 15px; horizontal-alignment: center; } }
@@ -256,8 +259,8 @@ export component Finestra inherits Window {
                         Rectangle { width: 1px; height: 22px; background: C.bordo; }
                         Tasto { icona: "i_archivia"; nota: T.t("Archivia"); fai => { comando("archivia", 0, 0); } }
                         Tasto { icona: "i_elimina"; nota: T.t("Elimina"); fai => { comando("elimina", 0, 0); } }
-                        sv := Tasto { icona: "i_sveglia"; nota: T.t("Posticipa"); fai => { comando("posticipa", self.absolute-position.x, self.absolute-position.y + 40px); } }
-                        sp := Tasto { icona: "i_sposta"; nota: T.t("Sposta in…"); fai => { comando("sposta", self.absolute-position.x, self.absolute-position.y + 40px); } }
+                        if mail-larga >= 460px: Tasto { icona: "i_sveglia"; nota: T.t("Posticipa"); fai => { comando("posticipa", self.absolute-position.x, self.absolute-position.y + 40px); } }
+                        if mail-larga >= 460px: Tasto { icona: "i_sposta"; nota: T.t("Sposta in…"); fai => { comando("sposta", self.absolute-position.x, self.absolute-position.y + 40px); } }
                         Tasto { icona: aperta-stella ? "i_stella_piena" : "i_stella"; nota: T.t("Contrassegna"); tinta: aperta-stella ? C.stella : C.testo2; fai => { comando("stella", 0, 0); } }
                         Rectangle { horizontal-stretch: 1; }
                         Tasto { icona: scudo; nota: T.t("Controlla se ci sono virus o truffe"); tinta: scudo-tinta; fai => { comando("controlla", 0, 0); } }
@@ -275,11 +278,14 @@ export component Finestra inherits Window {
                                     VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: m.chi; font-size: 14.5px; font-weight: 600; color: C.testo; overflow: elide; } Text { text: i == quale ? m.a : m.anteprima; font-size: 12.5px; color: C.tenue; overflow: elide; } }
                                     Text { text: m.data; font-size: 12.5px; color: C.tenue; vertical-alignment: center; } } } } }
                     for n in note: VerticalLayout { padding-left: 24px; padding-right: 24px; padding-bottom: 8px; Rectangle { border-radius: 16px; background: n.tinta.with-alpha(12%);
-                        HorizontalLayout { padding: 9px; padding-left: 14px; spacing: 10px;
+                        VerticalLayout { padding: 9px; padding-left: 14px; spacing: 6px; HorizontalLayout { spacing: 10px;
                             VerticalLayout { alignment: center; Icona { nome: n.icona; tinta: n.tinta; misura: 18px; } }
                             Text { text: n.testo; font-size: 13.5px; color: C.testo; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; min-width: 60px; }
+                            if !stretta && n.altra != "": Bottone { testo: n.altra; principale: false; alto: 32px; fai => { root.nota(n.id, true); } }
+                            if !stretta && n.azione != "": Bottone { testo: n.azione; principale: false; alto: 32px; fai => { root.nota(n.id, false); } } }
+                            if stretta && (n.altra != "" || n.azione != ""): HorizontalLayout { alignment: end; spacing: 10px;
                             if n.altra != "": Bottone { testo: n.altra; principale: false; alto: 32px; fai => { root.nota(n.id, true); } }
-                            if n.azione != "": Bottone { testo: n.azione; principale: false; alto: 32px; fai => { root.nota(n.id, false); } } } } }
+                            if n.azione != "": Bottone { testo: n.azione; principale: false; alto: 32px; fai => { root.nota(n.id, false); } } } } } }
                     if allegati.length > 0: Rectangle { height: 50px; Flickable { content-width: al.preferred-width; al := HorizontalLayout { padding-left: 24px; padding-right: 24px; padding-bottom: 8px; spacing: 8px; alignment: start;
                         for a in allegati: Rectangle { width: ar.preferred-width; border-radius: 14px; background: at.has-hover ? C.attivo : C.velo;
                             at := TouchArea { mouse-cursor: pointer; clicked => { allegato(a.indice, "apri"); } }
@@ -296,10 +302,10 @@ export component Finestra inherits Window {
         }
     }
 
-    sc := Scrivi { visible: schermata == "posta" && scrivo; x: menu-largo + 7px; width: root.width - self.x; height: root.height;
+    sc := Scrivi { visible: schermata == "posta" && scrivo; x: menu-w + 7px; width: root.width - self.x; height: root.height;
         a <=> s-a; cc <=> s-cc; ccn <=> s-ccn; oggetto <=> s-oggetto; altri <=> s-altri; da: s-da; titolo: s-titolo; stato: s-stato; peso: s-peso; peso-troppo: s-peso-troppo; pixel: s-pixel; occhio: s-occhio; fermo: s-fermo; suggerimenti: s-suggerimenti; allegati: s-allegati;
         fai(q, x, y) => { s-fai(q, x, y); } scritto(q, t) => { s-scritto(q, t); } contatto(t) => { s-contatto(t); } togli(n) => { s-togli(n); } }
-    if schermata == "posta" && foglio-aperto: Foglio { x: menu-largo + 7px; width: root.width - self.x; height: root.height;
+    if schermata == "posta" && foglio-aperto: Foglio { x: menu-w + 7px; width: root.width - self.x; height: root.height;
         titolo: foglio-titolo; indietro: foglio-indietro; largo: foglio-largo; attesa: foglio-attesa; schede: foglio-schede; sopra: foglio-sopra; piede: foglio-piede; fai(a, b, x, y) => { foglio-fai(a, b, x, y); } scritto(a, b) => { foglio-scritto(a, b); } chiudi => { foglio-chiudi(); } giro: foglio-giro; }
 
     // ---- above everything ----

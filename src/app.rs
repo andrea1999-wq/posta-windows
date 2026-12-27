@@ -672,7 +672,7 @@ impl App {
         f.on_solo_non_letti(|| con(|a| { let d = a.p.borrow().dove.clone(); a.vai(Dove { non_letti: !d.non_letti, ..d }) }));
         f.on_tutto_letto(|| con(|a| { let d = a.p.borrow().dove.clone(); a.chiedi(&tr!("Segna tutto come letto"), &a.f.get_titolo(), &tr!("Segna letto"), false, move |a| a.tutto_letto(d)) }));
         f.on_scrivi(|| con(crate::scrivi::nuovo));
-        f.on_gruppo(|q| con(|a| if q == "niente" { a.segnate.borrow_mut().clear(); a.disegna() } else { let l = a.scelte(); a.comando(&q, l, a.f.get_menu_largo() + 180.0, 108.0) }));
+        f.on_gruppo(|q| con(|a| if q == "niente" { a.segnate.borrow_mut().clear(); a.disegna() } else { let l = a.scelte(); a.comando(&q, l, a.f.get_menu_w() + 180.0, 108.0) }));
         f.on_cercando(|t| con(|a| a.cercando(&t)));
         f.on_cerca_ora(|t| con(|a| a.cerca(&t, true)));
         f.on_suggerito(|s| con(|a| a.suggerito(s)));

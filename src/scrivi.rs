@@ -218,7 +218,7 @@ pub fn segui(a: &Rc<App>) {
 fn crea(a: &Rc<App>, giro: u64, dove: Posto, html: &str) -> wry::Result<WebView> {
     let i = a.dati.leggi();
     let t = a.tema();
-    let pagina = documento::documento(html, "p{margin:0 0 .35em}", if t.scuro { Modo::Scuro } else { Modo::Chiaro }, false, &t.foglio(), i.scala as f32 / 100.0);
+    let pagina = documento::documento(html, "body>p{margin:0 0 .35em}", if t.scuro { Modo::Scuro } else { Modo::Chiaro }, false, &t.foglio(), i.scala as f32 / 100.0);
     WebViewBuilder::new().with_bounds(posto(dove)).with_incognito(true).with_devtools(false).with_focused(false).with_hotkeys_zoom(false).with_back_forward_navigation_gestures(false).with_html(pagina)
         .with_initialization_script(include_str!("editore.js"))
         .with_ipc_handler(move |r| { let t = r.into_body(); poi(move |a| arrivato(a, giro, &t)) })
