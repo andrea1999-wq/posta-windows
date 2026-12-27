@@ -1,0 +1,47 @@
+name: App
+on: { workflow_dispatch: }
+permissions: { contents: read }
+concurrency: { group: app, cancel-in-progress: true }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/cache@v4
+        with: { path: "~/.cargo/registry\ntarget", key: "win-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}", restore-keys: "win-" }
+      - run: cargo build
+      - name: Fotografia
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force foto | Out-Null
+          $p = Start-Process target/debug/PostaPC.exe -PassThru -RedirectStandardOutput foto/detto.txt -RedirectStandardError foto/errori.txt
+          Start-Sleep 15
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object System.Drawing.Bitmap $s.Width, $s.Height
+          [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$pwd/foto/windows.png")
+          "acceso: $(-not $p.HasExited) memoria: $([int]($p.WorkingSet64/1MB)) MB" | Tee-Object foto/stato.txt; Stop-Process $p -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        with: { name: foto-windows, path: foto }
+      - uses: actions/upload-artifact@v4
+        with: { name: lock, path: Cargo.lock }
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/cache@v4
+        with: { path: "~/.cargo/registry\ntarget", key: "lin-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}", restore-keys: "lin-" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev libxkbcommon-x11-0 xvfb openbox imagemagick dbus dbus-x11 fonts-dejavu > /dev/null
+      - run: rustup update stable && cargo build
+      - name: Fotografia
+        run: |
+          mkdir -p foto; cat > giro.sh <<'S'
+          openbox & sleep 1; target/debug/PostaPC > foto/detto.txt 2> foto/errori.txt & p=$!
+          sleep 12; import -window root foto/linux.png; kill -0 $p && echo acceso > foto/stato.txt || echo spento > foto/stato.txt; kill $p
+          S
+          xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session bash giro.sh || true; cat foto/*.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: foto-linux, path: foto }

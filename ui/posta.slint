@@ -1,0 +1,23 @@
+import { LineEdit, ListView } from "std-widgets.slint";
+export component Finestra inherits Window {
+    title: "Posta";
+    preferred-width: 1280px;
+    preferred-height: 820px;
+    min-width: 720px;
+    min-height: 480px;
+    background: #f2f3f7;
+    in property <[string]> righe;
+    out property <length> mail-x: posto.absolute-position.x;
+    out property <length> mail-y: posto.absolute-position.y;
+    out property <length> mail-w: posto.width;
+    out property <length> mail-h: posto.height;
+    HorizontalLayout {
+        Rectangle { width: 220px; background: #e7e9f1; Text { text: "Posta in arrivo"; } }
+        VerticalLayout {
+            width: 380px;
+            LineEdit { placeholder-text: "Cerca"; }
+            ListView { for r in root.righe: Rectangle { height: 64px; Text { x: 12px; text: r; } } }
+        }
+        posto := Rectangle { horizontal-stretch: 1; background: white; }
+    }
+}

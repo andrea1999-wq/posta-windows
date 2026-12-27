@@ -1,0 +1,5 @@
+/target
+/uscita
+/firma
+*.p12
+password.txt
