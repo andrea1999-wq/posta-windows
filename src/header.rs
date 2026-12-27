@@ -21,6 +21,8 @@ pub struct Header {
     pub word: String, pub subject: String, pub people: Vec<Person>, pub which: usize, pub notes: Vec<Note>, pub attachments: Vec<Attachment>, pub pixel: Option<Pixel>, pub menu: Vec<Entry>, pub to_all: bool,
     /// Next to the sender, whether there is a pixel or not: drawing, what it says and its colour.
     pub shield: Option<(&'static str, String, Color)>,
+    /// With a dark theme: the message on white, or back on dark. Drawing and what it does.
+    pub backdrop: Option<(&'static str, String)>,
     /// Everybody behind the names, row by row (From, To, Cc, Bcc): name and address. And when, in full.
     pub addresses: Vec<(String, Vec<(String, String)>)>, pub when: String,
     /// The invoice open over the message, as the server divided it.
@@ -47,9 +49,10 @@ impl Header {
         let pixel = match &self.pixel { Some(x) if chosen => popup("i px", "m wide", &tr!("Pixel di tracciamento"), "i_pixel", &format!("<b>{}</b>{}{}{}", esc(&tr!("Pixel di tracciamento")),
             x.captions.iter().map(|c| format!("<span class=\"t\">{}</span>", esc(c))).collect::<String>(), if x.question.is_empty() { String::new() } else { format!("<span class=\"t q\">{}</span>", esc(&x.question)) }, self.entries(&x.choices))), _ => String::new() };
         let shield = match &self.shield { Some((i, t, tint)) if chosen => self.link("i px", "controlla", t, &format!("<span style=\"color:{}\">{}</span>", css(*tint), glyph(i))), _ => String::new() };
+        let backdrop = match &self.backdrop { Some((i, t)) if chosen => self.link("i px", "sfondo", t, &format!("<span style=\"color:{}\">{}</span>", css(self.tints[1]), glyph(i))), _ => String::new() };
         let names = |below: &str, more: &str| format!("<b>{}</b><small><span>{}</span>{more}</small>", esc(&p.who), esc(below));
         let who = if chosen && !self.addresses.is_empty() { format!("<details class=\"z\"><summary title=\"{}\">{}</summary>{}</details>", esc(&tr!("Mostra dettagli")), names(&p.to, &glyph("i_down")), self.everybody()) } else { names(if chosen { &p.to } else { &p.preview }, "") };
-        format!("{face}<div class=\"n\">{who}</div>{shield}{pixel}<span class=\"d\">{}</span>", esc(&p.date))
+        format!("{face}<div class=\"n\">{who}</div>{shield}{backdrop}{pixel}<span class=\"d\">{}</span>", esc(&p.date))
     }
     /// The addresses behind the names; a click copies one.
     fn everybody(&self) -> String {
@@ -232,7 +235,9 @@ mod tests {
         h.shield = Some(("i_shield", "Non ho trovato niente di sospetto".into(), Color::from_rgb_u8(1, 2, 3)));
         let t = h.html();
         assert_eq!(t.matches("posta:w0/controlla").count(), 1, "one, on the open message, without a pixel too");
-        assert!(t.contains("color:rgba(1,2,3,1.000)") && t.contains("title=\"Non ho trovato"));
+        assert!(t.contains("color:rgba(1,2,3,1.000)") && t.contains("title=\"Non ho trovato") && !t.contains("w0/sfondo"));
+        h.backdrop = Some(("i_sun", "Messaggio su sfondo bianco".into()));
+        assert_eq!(h.html().matches("posta:w0/sfondo").count(), 1);
     }
     #[test]
     fn who_may_know() {

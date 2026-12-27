@@ -422,7 +422,6 @@ impl App {
         v.push(entry("sposta", "i_move", tr!("Sposta in…")));
         if !my_ones { v.push(entry("gruppo", "i_group", tr!("Gruppo del mittente"))); if !self.p.borrow().topics.is_empty() { v.push(entry("categoria", "i_categories", tr!("Categoria"))) } v.push(if usage == "junk" { entry("nospam", "i_shield", tr!("Non è spam")) } else { entry("spam", "i_spam", tr!("È spam")) }) }
         if read {
-            if self.theme().dark { v.push(entry("sfondo", "i_sun", tr!("Sfondo bianco o scuro"))) }
             v.push(entry("stampa", "i_print", tr!("Stampa")));
         }
         v.push(PopupEntry { red: true, ..entry("elimina", "i_delete", tr!("Elimina")) });
@@ -616,6 +615,7 @@ impl App {
         let with_photo = p.preference("contactPhotos") != false;
         header::Header {
             word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
+            backdrop: (self.theme().dark && d["html"].is_string()).then(|| if self.white.get() { ("i_moon", tr!("Messaggio su sfondo scuro")) } else { ("i_sun", tr!("Messaggio su sfondo bianco")) }),
             shield: Some(self.shield(self.current().and_then(|m| self.checker.borrow().get(&m).cloned()).as_ref())), addresses: addresses(d), when: d["date"].as_str().and_then(dates::instant).map(dates::whole_one).unwrap_or_default(),
             people: r.thread.iter().zip(self.f.get_thread().iter()).map(|(m, x)| { let f = m.from.first().cloned().unwrap_or_default();
                 header::Person { who: x.who.into(), to: x.a.into(), date: dates::instant(&m.date).map_or_else(|| x.data.to_string(), |t| dates::short(t, now)), preview: m.snippet.clone(), initials: x.initials.into(), tint: x.tint, photo: if with_photo && f.photo.as_deref() != Some("") { self.stash.load(&format!("foto {} {}", f.address.to_lowercase(), f.photo.as_deref().unwrap_or("")), 30 * stash::DAY) } else { None } } }).collect(),
