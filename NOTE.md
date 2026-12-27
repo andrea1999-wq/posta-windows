@@ -1,25 +1,27 @@
-Categories, the three dots, a colour for each mailbox and attachments that simply open
+Read your mail even without the server
 
-- **Categories.** Work, orders, bank, bills, travel and others appear in the menu and are filled by the server on its own. Messages stay in their folders. Correct one from the message menu, add your own, hide or delete them, or turn them all off in the settings. The server learns from your mail, keeps only where each message belongs, never what it says, and nothing leaves it. The first time it takes a few minutes. From the work of [vinciraia99](https://github.com/vinciraia99).
-- **Three dots.** Everything you can do with a message is in one menu next to the sender. Above it stay Archive and Delete.
-- **A coloured edge** on every message in the list shows its mailbox.
-- **Attachments.** A click opens PDFs, attached messages and invoices, the same everywhere. A PDF you download on Android or with the desktop app opens in your default reader. "Download all" puts several attachments in one folder named after the subject (a ZIP in the browser).
-- **Where files go.** Choose the folder in the settings on Android and in the desktop app; otherwise it is Downloads.
-- **Right click** on an attachment in the Windows app: Open, Download, Save as.
-- **Electronic invoices** from Spain (Facturae), Poland (KSeF), Austria (ebInterface) and Finland (Finvoice) are readable too, and "Read invoice" is now a visible button on Android.
-- **Notifications** now show sender, subject and the first words for new users. If you already chose your settings nothing changes: see Settings → Notifications.
-- Previews no longer show the invisible fillers of newsletters.
+- **Without the server**: the messages of the last 30 days (or 7, or 90) stay on the device, so you can read and search them when the server or the connection is missing. A line at the top says so, with the time of the last update; when the server is back everything goes on by itself. Sending, moving and deleting still need the server.
+- **Android**: on from the start. The copy is encrypted with a key held by the phone, and includes the attachments you opened.
+- **iPhone and iPad**, from the Home Screen: on from the start, without attachments. iOS may clear the copy if space runs out or Posta isn't opened for weeks; it is downloaded again on its own.
+- **Browser, Windows and Linux**: off, you can turn it on in Settings → Mail.
+- The copy is deleted when you sign out, and as soon as the device learns that its access was revoked. Filling it doesn't mark messages as read and doesn't load remote images. Update the server too: older ones only allow lists and the messages you opened.
+- **Menu**: every mailbox is in a box edged with its own colour, with the logo of its service in the same colour.
+- **Addresses**: a click on the sender or the recipients shows the whole addresses, a click on an address copies it.
+- **Zoom**: two fingers on the screen or the touchpad, or Ctrl and the wheel, enlarge only the message.
+
+Coloured boxes, addresses and zoom come from the work of [vinciraia99](https://github.com/vinciraia99).
 
 ---
 
-Categorie, tre puntini, un colore per ogni casella e allegati che si aprono e basta
+Leggi la posta anche senza server
 
-- **Categorie.** Lavoro, acquisti, banca, bollette, viaggi e altre compaiono nel menu e si riempiono da sole. Le mail restano nelle loro cartelle. Se ne corregge una dal menu del messaggio; se ne aggiungono di proprie, si nascondono, si eliminano, o si spengono tutte nelle impostazioni. Il server impara dalle tue mail, conserva solo dove sta ogni messaggio e mai che cosa dice, e niente esce da lì. La prima volta servono alcuni minuti. Dal lavoro di [vinciraia99](https://github.com/vinciraia99).
-- **Tre puntini.** Tutto ciò che si può fare con un messaggio sta in un solo menu accanto al mittente. In alto restano Archivia ed Elimina.
-- **Una striscia colorata** su ogni mail dell'elenco dice di quale casella è.
-- **Allegati.** Un clic apre PDF, messaggi allegati e fatture, allo stesso modo ovunque. Un PDF scaricato su Android o con l'app per PC si apre con il lettore predefinito. «Scarica tutti» mette più allegati in una cartella con il nome dell'oggetto (uno ZIP nel browser).
-- **Dove vanno i file.** Si sceglie la cartella nelle impostazioni, su Android e nell'app per PC; altrimenti è Download.
-- **Tasto destro** su un allegato nell'app Windows: Apri, Scarica, Salva con nome.
-- **Fatture elettroniche** anche di Spagna (Facturae), Polonia (KSeF), Austria (ebInterface) e Finlandia (Finvoice), e su Android «Leggi fattura» è un pulsante visibile.
-- **Gli avvisi** mostrano mittente, oggetto e prime parole per chi inizia ora. Se hai già scelto le tue impostazioni non cambia niente: vedi Impostazioni → Notifiche.
-- Nelle anteprime non si vedono più i riempitivi invisibili delle newsletter.
+- **Senza server**: i messaggi degli ultimi 30 giorni (oppure 7, o 90) restano sul dispositivo, così si leggono e si cercano quando manca il server o la connessione. Una riga in alto lo dice, con l'ora dell'ultimo aggiornamento; quando il server torna, tutto riprende da solo. Per spedire, spostare e cancellare il server serve sempre.
+- **Android**: acceso da subito. La copia è cifrata con una chiave custodita dal telefono e comprende gli allegati che hai aperto.
+- **iPhone e iPad**, dalla schermata Home: acceso da subito, senza allegati. iOS può svuotare la copia se lo spazio finisce o se Posta non si apre per settimane; si riscarica da sola.
+- **Browser, Windows e Linux**: spento, si accende in Impostazioni → Posta.
+- La copia si cancella quando esci, e appena il dispositivo sa che il suo accesso è stato tolto. Riempirla non segna i messaggi come letti e non carica immagini remote. Va aggiornato anche il server: con quelli vecchi restano solo gli elenchi e i messaggi aperti.
+- **Menu**: ogni casella sta in un riquadro con il bordo del suo colore, e il logo del suo servizio nello stesso colore.
+- **Indirizzi**: un clic sul mittente o sui destinatari mostra gli indirizzi interi, un clic su un indirizzo lo copia.
+- **Ingrandimento**: due dita sullo schermo o sul touchpad, oppure Ctrl e rotella, ingrandiscono solo il messaggio.
+
+Riquadri colorati, indirizzi e ingrandimento vengono dal lavoro di [vinciraia99](https://github.com/vinciraia99).
