@@ -1,0 +1,19 @@
+// Colours of the theme (src/temi.rs fills them), texts and icons.
+export global C {
+    in property <color> fondo: #f2f3f7; in property <color> superficie: #ffffff; in property <color> superficie2: #f4f5f9;
+    in property <color> bordo: #e7e8ee; in property <color> bordo-forte: #cfd2dc;
+    in property <color> testo: #10131a; in property <color> testo2: #454b59; in property <color> tenue: #686d7c;
+    in property <color> accento: #0a64f0; in property <color> pieno: #0a64f0; in property <color> attivo: #0a64f01a;
+    in property <color> velo: #74788821; in property <color> sopra: #181c2d0b;
+    in property <color> pericolo: #d0232e; in property <color> successo: #15803d; in property <color> stella: #e09600; in property <color> notifica: #c2570c; in property <color> giornale: #7c4bd0;
+    in property <bool> scuro;
+}
+export global T {
+    // Changes with the language: every text is asked for again.
+    in property <int> lingua;
+    pure callback traduci(string, int) -> string;
+    public pure function t(k: string) -> string { return traduci(k, lingua); }
+}
+export global I {
+    pure callback di(string) -> image;
+}

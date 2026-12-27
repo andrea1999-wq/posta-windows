@@ -1,47 +1,67 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #[macro_use]
 mod lingua;
+mod aggiorna;
+mod altro;
 mod api;
+mod app;
+mod avvio;
+mod avvisi;
+mod blocco;
 mod buio;
 mod conversazioni;
 mod dati;
 mod documento;
+mod file;
 mod filtri;
+mod notifiche;
 mod pagina;
+#[cfg(debug_assertions)]
+mod prova;
 mod rete;
 mod scorta;
+mod scrivi;
 mod stato;
+mod temi;
 mod tempo;
-use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
-use std::{cell::RefCell, rc::Rc, time::Duration};
+mod vassoio;
+use slint::{CloseRequestResponse, Timer, TimerMode};
+use std::{rc::Rc, sync::Arc, time::Duration};
 slint::include_modules!();
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The web view needs X11: under Wayland both go through XWayland.
     #[cfg(target_os = "linux")]
-    { unsafe { std::env::set_var("GDK_BACKEND", "x11") }; gtk::init()?; }
-    let f = Finestra::new()?;
-    f.set_righe(ModelRc::new(VecModel::from((1..500).map(|n| SharedString::from(format!("Messaggio di prova {n}"))).collect::<Vec<_>>())));
-    f.show()?;
-    let vista: Rc<RefCell<Option<pagina::Pagina>>> = Default::default();
-    let giro = Timer::default();
-    let (debole, v, mut prima) = (f.as_weak(), vista.clone(), (0f32, 0f32, 0f32, 0f32));
+    { unsafe { std::env::set_var("GDK_BACKEND", "x11"); std::env::remove_var("WAYLAND_DISPLAY") }; gtk::init()?; }
+    let nascosta = std::env::args().any(|a| a == avvio::NASCOSTA);
+    // Elsewhere with POSTA_PC_DATI: to try it without touching the real one.
+    let dir = std::env::var_os("POSTA_PC_DATI").map(Into::into).unwrap_or_else(|| dirs::data_local_dir().unwrap_or_default().join("it.posta.pc"));
+    let dati = Arc::new(dati::Dati::apri(dir.clone()));
+    if avvio::gia_aperta(&dir) { return Ok(()) }
+    file::butta_vecchi();
+    let ico = dir.join("posta.png");
+    let _ = std::fs::write(&ico, include_bytes!("../icons/icon.png"));
+    notifiche::prepara(&ico);
+    let a = app::App::nuova(dati.clone())?;
+    vassoio::prepara(&a);
+    // Closed, it stays next to the clock; one leaves from the menu there.
+    a.f.window().on_close_requested(|| { app::poi(|a| a.nascondi()); CloseRequestResponse::KeepWindowShown });
+    if blocco::chiuso(&a) { a.f.set_schermata("blocco".into()) } else { a.comincia() }
+    if !nascosta { a.davanti() }
+    avvisi::gira(&a);
+    a.rt.spawn(aggiorna::gira(dati));
+    #[cfg(debug_assertions)]
+    prova::cammina(&a);
+    let (giro, guardia) = (Timer::default(), Timer::default());
+    let b = Rc::downgrade(&a);
     giro.start(TimerMode::Repeated, Duration::from_millis(16), move || {
         #[cfg(target_os = "linux")]
         while gtk::events_pending() { gtk::main_iteration_do(false); }
-        let Some(f) = debole.upgrade() else { return };
-        let ora = (f.get_mail_x(), f.get_mail_y(), f.get_mail_w(), f.get_mail_h());
-        if ora == prima || ora.2 < 10.0 { return }
-        prima = ora;
-        let mut v = v.borrow_mut();
-        match v.as_ref() {
-            Some(p) => p.sposta(ora),
-            None => match pagina::Pagina::nuova(&f, ora, "<!doctype html><meta charset=utf-8><body style='font:18px sans-serif;background:#fff'><h1 style='color:#c2185b'>Mail HTML</h1><p>Testo <b>impaginato</b> dentro la finestra.</p><table border=1><tr><td>uno<td>due</table><script>document.body.innerHTML='SCRIPT ATTIVI'</script>", |u| println!("fuori: {u}")) {
-                Ok(p) => { println!("pagina pronta"); *v = Some(p) }
-                Err(e) => eprintln!("pagina: {e}"),
-            },
-        }
+        if let Some(a) = b.upgrade() { a.giro() }
     });
-    slint::run_event_loop()?;
-    Ok(())
+    let b = Rc::downgrade(&a);
+    guardia.start(TimerMode::Repeated, Duration::from_secs(5), move || if let Some(a) = b.upgrade() { blocco::guarda(&a); aggiorna::OCCUPATA.store(a.occupata(), std::sync::atomic::Ordering::Relaxed) });
+    slint::run_event_loop_until_quit()?;
+    // Whatever is still going on must not keep the program open.
+    std::process::exit(0)
 }

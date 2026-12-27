@@ -1,0 +1,1 @@
+collega:nulla;accesso:collega http://localhost:8099;elenco:entra;mail:apri 2;newsletter:apri 1;menu:destro 3;chiuso:chiudi;ricerca:ricerca ida;cercato:cerca da:ida;tutto:tutto;scuro:tema dark;archiviata:archivia

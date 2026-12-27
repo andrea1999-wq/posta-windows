@@ -40,7 +40,7 @@ pub struct Riga {
     pub membri: Vec<Messaggio>,
 }
 impl Riga {
-    fn sola(m: Messaggio) -> Self { Riga { filo: vec![m.clone()], membri: vec![m.clone()], capo: m } }
+    pub fn sola(m: Messaggio) -> Self { Riga { filo: vec![m.clone()], membri: vec![m.clone()], capo: m } }
     pub fn letta(&self) -> bool { self.membri.iter().all(|m| m.seen) }
     pub fn stella(&self) -> bool { self.membri.iter().any(|m| m.flagged) }
     pub fn risposta(&self) -> bool { self.membri.iter().any(|m| m.answered) }

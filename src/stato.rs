@@ -158,6 +158,34 @@ pub fn chiesto(r: &Rif) -> String { format!("accountId={}&folder={}&uid={}&uidVa
 /// Opened once it can come from the disk, unless it holds something that changes by itself.
 pub fn tenibile(m: &Messaggio) -> bool { m.snoozed_until.is_none() && !m.draft && m.spam.as_ref().is_none_or(|s| s.is_empty()) }
 
+/// Where a notification leads: the addresses are those of the site ("web/src/routing.ts").
+#[derive(Debug, PartialEq, Default)]
+pub struct Meta { pub impostazioni: bool, /** A folder of one mailbox, not of all of them. */ pub una: bool, pub cartella: String, /** Mailbox, validity, number. */ pub quale: Option<(String, String, i64)> }
+pub fn da_avviso(u: &str) -> Option<Meta> {
+    if !u.starts_with('/') || u.starts_with("//") { return None }
+    let u = reqwest::Url::parse(&format!("https://x{u}")).ok()?;
+    let chiesto = |k: &str| u.query_pairs().find(|x| x.0 == k).map(|x| x.1.into_owned());
+    if chiesto("settings").is_some() { return Some(Meta { impostazioni: true, ..Default::default() }) }
+    let apri = chiesto("open").unwrap_or_default();
+    let mut o = apri.split('.');
+    let numero = |s: &str| !s.is_empty() && s.len() <= 20 && s.bytes().all(|b| b.is_ascii_digit());
+    let quale = match (o.next(), o.next(), o.next(), o.next()) { (Some(c), Some(v), Some(n), None) if !c.is_empty() && numero(v) && numero(n) => Some((c.to_string(), v.to_string(), n.parse().ok()?)), _ => None };
+    let pezzi: Vec<String> = u.path_segments()?.map(da_percento).collect();
+    if pezzi.len() >= 3 && pezzi[0] == "mail" { return Some(Meta { una: true, cartella: pezzi[2..].join("/"), quale, ..Default::default() }) }
+    Some(Meta { una: chiesto("in").is_some(), cartella: chiesto("in").unwrap_or("INBOX".into()), quale, ..Default::default() })
+}
+fn da_percento(s: &str) -> String {
+    let (b, mut o, mut i) = (s.as_bytes(), vec![], 0);
+    while i < b.len() { if b[i] == b'%' && let Some(x) = s.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok()) { o.push(x); i += 3 } else { o.push(b[i]); i += 1 } }
+    String::from_utf8_lossy(&o).into_owned()
+}
+/// A row from the open message, when the list doesn't have it (yet).
+pub fn da_letto(r: &Rif, v: &Value) -> Messaggio {
+    let mut v = v.clone();
+    if let Some(o) = v.as_object_mut() { for k in ["category", "spam", "attachments"] { if o.get(k).is_some_and(Value::is_null) { o.remove(k); } } }
+    Messaggio { rif: r.clone(), ..serde_json::from_value(v).unwrap_or_default() }
+}
+
 #[cfg(test)]
 mod prove {
     use super::*;
@@ -209,5 +237,21 @@ mod prove {
         let r = vec![Riga { capo: m(3), filo: vec![], membri: vec![m(3), Messaggio { seen: true, flagged: true, ..m(2) }] }];
         let u = |l: Vec<Rif>| l.iter().map(|r| r.uid).collect::<Vec<_>>();
         assert_eq!((u(da_segnare(&r, true)), u(da_segnare(&r, false)), u(da_stellare(&r, true)), u(da_stellare(&r, false)), u(tutti(&r))), (vec![3], vec![3], vec![3], vec![2], vec![3, 2]));
+    }
+    #[test]
+    fn dagli_avvisi() {
+        let m = da_avviso("/mail/abc/Lavoro%2FAltro?open=abc.12.7").unwrap();
+        assert_eq!((m.una, m.cartella.as_str(), m.quale), (true, "Lavoro/Altro", Some(("abc".into(), "12".into(), 7))));
+        let m = da_avviso("/?open=abc.12.7").unwrap();
+        assert_eq!((m.una, m.cartella.as_str(), m.quale.is_some()), (false, "INBOX", true));
+        assert!(da_avviso("/?settings=sicurezza").unwrap().impostazioni);
+        assert!(da_avviso("https://altro.example/?open=a.1.1").is_none() && da_avviso("//altro/?open=a.1.1").is_none());
+        assert!(da_avviso("/?open=a.1.x").unwrap().quale.is_none());
+    }
+    #[test]
+    fn da_quello_aperto() {
+        let r = Rif { account_id: "a".into(), folder: "INBOX".into(), uid: 3, uid_validity: "1".into() };
+        let m = da_letto(&r, &json!({"accountId": "x", "folder": "y", "uid": 9, "uidValidity": "2", "subject": "Ciao", "from": [{"name": "Ida", "address": "ida@example.com"}], "to": [], "date": "2026-01-01T00:00:00Z", "messageId": null, "inReplyTo": null, "references": [], "seen": true, "category": null}));
+        assert_eq!((m.rif, m.subject.as_str(), m.from[0].vista(), m.seen), (r, "Ciao", "Ida", true));
     }
 }

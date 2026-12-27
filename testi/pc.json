@@ -202,5 +202,189 @@
   "Il certificato del server non è quello confermato: collegamento bloccato": [
     "The server’s certificate isn’t the one you confirmed: connection blocked",
     "Das Zertifikat des Servers ist nicht das bestätigte: Verbindung blockiert"
+  ],
+  "Cambia server": [
+    "Change server",
+    "Server wechseln"
+  ],
+  "Cerca nella posta": [
+    "Search mail",
+    "E-Mails durchsuchen"
+  ],
+  "Chiudi la ricerca": [
+    "Close search",
+    "Suche schließen"
+  ],
+  "Il server usa un certificato fatto in casa. Confronta questa impronta con quella del server: se è diversa, qualcuno si è messo in mezzo.": [
+    "The server uses a self-made certificate. Compare this fingerprint with the server’s: if it’s different, someone is in the middle.",
+    "Der Server verwendet ein selbst erstelltes Zertifikat. Vergleiche diesen Fingerabdruck mit dem des Servers: Ist er anders, hat sich jemand dazwischengeschaltet."
+  ],
+  "Le tue ricerche recenti appariranno qui.": [
+    "Your recent searches will show up here.",
+    "Hier erscheinen deine letzten Suchen."
+  ],
+  "Rispondi": [
+    "Reply",
+    "Antworten"
+  ],
+  "Rispondi a tutti": [
+    "Reply all",
+    "Allen antworten"
+  ],
+  "Sfondo bianco o scuro": [
+    "White or dark background",
+    "Weißer oder dunkler Hintergrund"
+  ],
+  "Solo da leggere": [
+    "Unread only",
+    "Nur ungelesene"
+  ],
+  "È lo stesso: collega": [
+    "It’s the same: connect",
+    "Er ist gleich: verbinden"
+  ],
+  "Aggiornamento di Posta": [
+    "Posta update",
+    "Posta-Update"
+  ],
+  "Archiviato": [
+    "Archived",
+    "Archiviert"
+  ],
+  "Chiedere a {0} di non mandarti più questi messaggi? Chi li manda saprà che li hai aperti. Se è spam, meglio di no.": [
+    "Ask {0} to stop sending you these messages? The sender will know you opened them. If it’s spam, better not.",
+    "{0} bitten, dir diese Nachrichten nicht mehr zu schicken? Der Absender erfährt, dass du sie geöffnet hast. Bei Spam lieber nicht."
+  ],
+  "Eliminato": [
+    "Deleted",
+    "Gelöscht"
+  ],
+  "Fatto: ne terrò conto.": [
+    "Done: I’ll take it into account.",
+    "Erledigt: Ich merke es mir."
+  ],
+  "Funziona: l'ultima versione è la {0}.": [
+    "It works: the latest version is {0}.",
+    "Es klappt: Die neueste Version ist {0}."
+  ],
+  "GitHub non accetta il token: è scaduto o sbagliato.": [
+    "GitHub doesn’t accept the token: it has expired or is wrong.",
+    "GitHub nimmt das Token nicht an: Es ist abgelaufen oder falsch."
+  ],
+  "Gli aggiornamenti di questa repo non sono firmati con la chiave di questa app.": [
+    "This repo’s updates aren’t signed with this app’s key.",
+    "Die Updates dieses Repos sind nicht mit dem Schlüssel dieser App signiert."
+  ],
+  "Il messaggio non si potrà più recuperare.": [
+    "You won’t be able to get this message back.",
+    "Die Nachricht lässt sich danach nicht wiederherstellen."
+  ],
+  "Il messaggio non è più qui.": [
+    "The message is no longer here.",
+    "Die Nachricht ist nicht mehr hier."
+  ],
+  "Questa casella non ha una cartella Spam.": [
+    "This mailbox has no Spam folder.",
+    "Dieses Postfach hat keinen Spam-Ordner."
+  ],
+  "Riportato nella posta in arrivo": [
+    "Moved back to the inbox",
+    "Zurück im Posteingang"
+  ],
+  "Spostato in {0}": [
+    "Moved to {0}",
+    "Verschoben nach {0}"
+  ],
+  "a {0}": [
+    "to {0}",
+    "an {0}"
+  ],
+  "Allegati": [
+    "Attachments",
+    "Anhänge"
+  ],
+  "Apri la cartella": [
+    "Open the folder",
+    "Ordner öffnen"
+  ],
+  "Codice: {0}": [
+    "Code: {0}",
+    "Code: {0}"
+  ],
+  "Come il sistema": [
+    "Same as the system",
+    "Wie das System"
+  ],
+  "Dopo il": [
+    "After",
+    "Nach dem"
+  ],
+  "Era già tutto letto": [
+    "Everything was already read",
+    "Alles war schon gelesen"
+  ],
+  "Hai letto tutto": [
+    "You’ve read everything",
+    "Du hast alles gelesen"
+  ],
+  "Immagini esterne bloccate": [
+    "Remote images blocked",
+    "Externe Bilder blockiert"
+  ],
+  "Installa ora": [
+    "Install now",
+    "Jetzt installieren"
+  ],
+  "La versione {0} è pronta. Installandola ora Posta si chiude e si riapre; altrimenti si installa da sola quando chiudi la finestra.": [
+    "Version {0} is ready. If you install it now, Posta closes and opens again; otherwise it installs by itself when you close the window.",
+    "Version {0} ist bereit. Wenn du sie jetzt installierst, schließt und öffnet sich Posta; sonst installiert sie sich von selbst, wenn du das Fenster schließt."
+  ],
+  "Mostra": [
+    "Show",
+    "Anzeigen"
+  ],
+  "Nessun messaggio": [
+    "No messages",
+    "Keine Nachrichten"
+  ],
+  "Nessun messaggio trovato": [
+    "No messages found",
+    "Keine Nachrichten gefunden"
+  ],
+  "Non trovo aggiornamenti. Se la repo è privata serve il token: Impostazioni, Questo computer.": [
+    "I can’t find any updates. If the repo is private it needs the token: Settings, This computer.",
+    "Ich finde keine Updates. Ist das Repo privat, braucht es das Token: Einstellungen, Dieser Computer."
+  ],
+  "Pixel di tracciamento bloccati: {0}": [
+    "Tracking pixels blocked: {0}",
+    "Tracking-Pixel blockiert: {0}"
+  ],
+  "Pixel di tracciamento: {0}": [
+    "Tracking pixels: {0}",
+    "Tracking-Pixel: {0}"
+  ],
+  "Prima finisci il messaggio che stai scrivendo.": [
+    "Finish the message you’re writing first.",
+    "Beende zuerst die Nachricht, die du gerade schreibst."
+  ],
+  "Salvato: {0}": [
+    "Saved: {0}",
+    "Gespeichert: {0}"
+  ],
+  "Scegli messaggi della stessa casella": [
+    "Choose messages from the same mailbox",
+    "Wähle Nachrichten aus demselben Postfach"
+  ],
+  "Segnati come letti: {0}": [
+    "Marked as read: {0}",
+    "Als gelesen markiert: {0}"
+  ],
+  "Uscire da Posta su questo computer?": [
+    "Sign out of Posta on this computer?",
+    "Auf diesem Computer von Posta abmelden?"
+  ],
+  "È una newsletter.": [
+    "This is a newsletter.",
+    "Das ist ein Newsletter."
   ]
 }

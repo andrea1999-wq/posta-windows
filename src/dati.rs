@@ -26,17 +26,19 @@ pub struct Impostazioni {
     pub menu_largo: f32,
     pub elenco_largo: f32,
     pub finestra: (u32, u32),
+    /// "user/repo" the updates come from, if not the usual one.
+    pub repo: Option<String>,
 }
 impl Default for Impostazioni {
     fn default() -> Self {
-        Impostazioni { indirizzo: String::new(), chiave: None, avvisi: true, ultimo: 0, blocco: false, lingua: None, tema: "system".into(), tinta: "blue".into(), scala: 100, menu_sotto: false, menu_largo: 240.0, elenco_largo: 400.0, finestra: (1280, 820) }
+        Impostazioni { indirizzo: String::new(), chiave: None, avvisi: true, ultimo: 0, blocco: false, lingua: None, tema: "system".into(), tinta: "blue".into(), scala: 100, menu_sotto: false, menu_largo: 240.0, elenco_largo: 400.0, finestra: (1280, 820), repo: None }
     }
 }
 impl Impostazioni { pub fn url(&self) -> Option<reqwest::Url> { rete::indirizzo(&self.indirizzo).ok() } }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
-struct Segreti { /** "name=value" of the session cookie. */ accesso: Option<String>, scorta: Option<String> }
+struct Segreti { /** "name=value" of the session cookie. */ accesso: Option<String>, scorta: Option<String>, /** For updates from a private repository. */ gettone: Option<String> }
 
 pub struct Dati { pub dir: PathBuf, i: Mutex<Impostazioni>, s: Mutex<Segreti> }
 impl Dati {
@@ -56,6 +58,8 @@ impl Dati {
     }
     pub fn accesso(&self) -> Option<String> { self.s.lock().unwrap().accesso.clone() }
     pub fn entra(&self, a: Option<String>) { let mut s = self.s.lock().unwrap(); if s.accesso != a { s.accesso = a; self.salva(&s) } }
+    pub fn gettone(&self) -> Option<String> { self.s.lock().unwrap().gettone.clone() }
+    pub fn metti_gettone(&self, g: Option<String>) { let mut s = self.s.lock().unwrap(); s.gettone = g; self.salva(&s) }
     /// Only if it's still the refused one: another request may have just signed in again.
     pub fn scaduto(&self, vecchio: &str) { let mut s = self.s.lock().unwrap(); if s.accesso.as_deref() == Some(vecchio) { s.accesso = None; self.salva(&s) } }
     /// The key of the mail kept on disk; made the first time.

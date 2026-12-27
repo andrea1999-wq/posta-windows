@@ -1,1 +1,13 @@
-fn main() { slint_build::compile("ui/posta.slint").expect("interfaccia") }
+use std::{fmt::Write, path::Path};
+fn main() {
+    // The icons go inside the program, each under its name.
+    let mut s = String::from("pub fn svg(n: &str) -> Option<&'static [u8]> { Some(match n {\n");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("ui/icone");
+    let mut l: Vec<_> = std::fs::read_dir(&dir).expect("icone").map(|f| f.unwrap().path()).collect();
+    l.sort();
+    for f in l { writeln!(s, "{:?} => include_bytes!({:?}),", f.file_stem().unwrap().to_str().unwrap(), f).unwrap() }
+    s += "_ => return None }) }\n";
+    std::fs::write(Path::new(&std::env::var("OUT_DIR").unwrap()).join("icone.rs"), s).unwrap();
+    println!("cargo:rerun-if-changed=ui/icone");
+    slint_build::compile("ui/posta.slint").expect("interfaccia");
+}

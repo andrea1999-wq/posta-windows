@@ -1,0 +1,79 @@
+import { C, T, I } from "tema.slint";
+
+export component Icona inherits Image {
+    in property <string> nome; in property <color> tinta: C.testo2; in property <length> misura: 19px;
+    source: I.di(nome); colorize: tinta; width: misura; height: misura; image-fit: contain;
+}
+/** Only an icon; `nota` says its name when the mouse stays on it, and to screen readers. */
+export component Tasto inherits Rectangle {
+    in property <string> icona; in property <string> nota; in property <color> tinta: C.testo2; in property <bool> acceso; in property <bool> spento; in property <length> dentro: 19px;
+    callback fai();
+    width: 36px; height: 36px; border-radius: self.height / 2; opacity: spento ? 0.4 : 1;
+    background: acceso ? C.attivo : t.has-hover && !spento ? C.velo : transparent;
+    animate background { duration: 120ms; }
+    accessible-role: button; accessible-label: nota; accessible-action-default => { fai(); }
+    t := TouchArea { enabled: !spento; mouse-cursor: pointer; clicked => { fai(); } }
+    f := FocusScope { enabled: !spento; focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { fai(); return accept; } return reject; } }
+    if f.has-focus: Rectangle { border-radius: parent.border-radius; border-width: 2px; border-color: C.accento; }
+    Icona { nome: icona; tinta: acceso ? C.accento : root.tinta; misura: dentro; }
+}
+export component Bottone inherits Rectangle {
+    in property <string> testo; in property <string> icona; in property <bool> principale: true; in property <bool> rosso; in property <bool> spento; in property <length> alto: 42px;
+    callback fai();
+    property <color> scritto: principale ? white : rosso ? C.pericolo : C.testo;
+    height: alto; border-radius: alto / 2; min-width: r.preferred-width; opacity: spento ? 0.5 : 1;
+    background: principale ? (rosso ? C.pericolo : C.pieno) : C.velo;
+    accessible-role: button; accessible-label: testo; accessible-action-default => { fai(); }
+    t := TouchArea { enabled: !spento; mouse-cursor: pointer; clicked => { fai(); } }
+    f := FocusScope { enabled: !spento; focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { fai(); return accept; } return reject; } }
+    Rectangle { border-radius: parent.border-radius; background: t.pressed ? #00000026 : t.has-hover ? #00000012 : transparent; border-width: f.has-focus ? 2px : 0; border-color: C.scuro ? white : C.testo; }
+    r := HorizontalLayout {
+        padding-left: 18px; padding-right: 18px; spacing: 9px; alignment: center;
+        if icona != "": VerticalLayout { alignment: center; Icona { nome: icona; tinta: scritto; misura: 17px; } }
+        Text { text: testo; color: scritto; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+    }
+}
+export component Campo inherits Rectangle {
+    in property <string> vuoto; in property <bool> segreto; in-out property <string> testo <=> i.text; in property <string> icona; in property <length> alto: 44px;
+    callback invio(); callback scritto();
+    public function fuoco() { i.focus(); }
+    height: alto; border-radius: 14px; background: C.velo; border-width: i.has-focus ? 2px : 0; border-color: C.accento;
+    HorizontalLayout {
+        padding-left: 14px; padding-right: 14px; spacing: 9px;
+        if icona != "": VerticalLayout { alignment: center; Icona { nome: icona; misura: 17px; } }
+        Rectangle {
+            clip: true;
+            Text { visible: i.text == "" && i.preedit-text == ""; text: vuoto; color: C.tenue; font-size: 14px; vertical-alignment: center; width: 100%; height: 100%; overflow: elide; }
+            i := TextInput { width: 100%; height: 100%; font-size: 14px; color: C.testo; vertical-alignment: center; single-line: true; input-type: segreto ? password : text; selection-background-color: C.pieno; selection-foreground-color: white; accessible-label: vuoto; accepted => { invio(); } edited => { scritto(); } }
+        }
+    }
+}
+/** The sender: the picture if there is one, otherwise the initials on their colour. */
+export component Avatar inherits Rectangle {
+    in property <string> iniziali; in property <color> tinta; in property <image> foto; in property <length> misura: 40px;
+    width: misura; height: misura; border-radius: misura / 2; background: foto.width > 0 ? white : @linear-gradient(160deg, tinta.brighter(28%) 0%, tinta 70%); clip: true;
+    if foto.width == 0: Text { text: iniziali; color: white; font-weight: 600; font-size: misura * 0.36; }
+    if foto.width > 0: Image { source: foto; width: 100%; height: 100%; image-fit: cover; }
+}
+/** An entry of the menu on the left. */
+export component VoceMenu inherits Rectangle {
+    in property <string> icona; in property <string> nome; in property <int> numero; in property <bool> scelta; in property <bool> rosso; in property <length> rientro; in property <color> tinta: C.testo2;
+    callback fai(); callback destro(length, length);
+    height: 38px; border-radius: 19px; background: scelta ? C.attivo : t.has-hover ? C.sopra : transparent;
+    accessible-role: button; accessible-label: numero > 0 ? nome + ", " + numero : nome; accessible-action-default => { fai(); }
+    t := TouchArea { mouse-cursor: pointer; clicked => { fai(); }
+        pointer-event(e) => { if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) { destro(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } } }
+    HorizontalLayout {
+        padding-left: 12px + rientro; padding-right: 14px; spacing: 12px;
+        VerticalLayout { alignment: center; Icona { nome: icona; misura: 18px; tinta: scelta ? C.accento : rosso ? C.pericolo : root.tinta; } }
+        Text { text: nome; font-size: 14px; font-weight: scelta || numero > 0 ? 600 : 400; color: scelta ? C.accento : rosso ? C.pericolo : C.testo; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        if numero > 0: Text { text: numero; font-size: 12.5px; font-weight: 600; color: scelta ? C.accento : C.testo2; vertical-alignment: center; }
+    }
+}
+/** Between two columns: dragged, it changes their width. */
+export component Divisorio inherits Rectangle {
+    in-out property <length> largo; in property <length> minimo; in property <length> massimo; callback finito();
+    width: 7px;
+    t := TouchArea { mouse-cursor: ew-resize; moved => { largo = max(minimo, min(massimo, largo + self.mouse-x - self.pressed-x)); } pointer-event(e) => { if (e.kind == PointerEventKind.up) { finito(); } } }
+    Rectangle { width: t.has-hover || t.pressed ? 3px : 1px; background: t.has-hover || t.pressed ? C.accento : C.bordo; }
+}

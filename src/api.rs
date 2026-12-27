@@ -68,7 +68,7 @@ impl Api {
         if let Some(b) = biscotto(r.headers().get_all("set-cookie").iter().filter_map(|v| v.to_str().ok())) { self.dati.entra(Some(b)) }
         let stato = r.status().as_u16();
         if (200..300).contains(&stato) { return Ok(r) }
-        if stato == 401 && percorso.starts_with("/api/") { if let Some(g) = gettone { self.dati.scaduto(&g) } return Err(Errore::Uscito) }
+        if stato == 401 && percorso.trim_start_matches('/').starts_with("api/") { if let Some(g) = gettone { self.dati.scaduto(&g) } return Err(Errore::Uscito) }
         let v: Value = r.text().await.ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         Err(Errore::Server { testo: v["error"].as_str().unwrap_or("").into(), stato, scaduto: v["stale"] == true, codice: v["totpRequired"] == true })
     }
