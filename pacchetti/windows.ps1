@@ -4,7 +4,7 @@ Set-Location $PSScriptRoot
 $v = (Select-String -Path ../Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
 New-Item -ItemType Directory -Force ../uscita | Out-Null
 $u = (Resolve-Path ../uscita).Path
-$wv = "$u/webview2.exe"
+$wv = "$u\webview2.exe"
 # Microsoft's small installer: it downloads WebView2 only where it is missing.
 Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $wv
 $s = Get-AuthenticodeSignature $wv

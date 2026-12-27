@@ -12,9 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { persist-credentials: false }
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with: { path: "~/.cargo/registry\ntarget", key: "rwin-${{ github.run_id }}", restore-keys: "rwin-" }
       - run: cargo build --release
+      # Before the packages: if those fail, the next time it isn't all built again.
+      - uses: actions/cache/save@v4
+        with: { path: "~/.cargo/registry\ntarget", key: "rwin-${{ github.run_id }}" }
       - shell: pwsh
         run: pacchetti/windows.ps1
       - shell: pwsh
@@ -31,10 +34,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { persist-credentials: false }
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with: { path: "~/.cargo/registry\ntarget", key: "rlin-${{ github.run_id }}", restore-keys: "rlin-" }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev librsvg2-dev libxkbcommon-x11-0 xvfb openbox imagemagick dbus dbus-x11 fonts-dejavu file patchelf desktop-file-utils > /dev/null
       - run: rustup update stable --no-self-update && cargo build --release
+      # Before the packages: if those fail, the next time it isn't all built again.
+      - uses: actions/cache/save@v4
+        with: { path: "~/.cargo/registry\ntarget", key: "rlin-${{ github.run_id }}" }
       - run: pacchetti/linux.sh
       # On a system without WebKit: what's needed must be inside.
       - run: |
