@@ -47,6 +47,7 @@ Then type the address of your server. The app looks for new versions by itself, 
 
 - All mailboxes together, conversations, folders, categories, search with filters and history.
 - Writing with formatting, signatures, attachments, drafts, scheduled send and undo. Files too big for an email go to your Google Drive or OneDrive.
+- Attachments: PDFs open as soon as they are downloaded (Office files, programs and archives if you want), all of them at once in a folder named after the message, the folder of your choice, and on Windows the right button. Electronic invoices are read in the app.
 - The unified inbox is split into people, notifications, newsletters and already read, and every mailbox has its own colour.
 - Made to measure: size of the interface and of the text, two or three columns, preview lines, order of the menu, light and dark themes, and if you like the Windows accent colour.
 - Tracking pixels are blocked, and an icon next to the sender says so.
@@ -104,6 +105,7 @@ Poi scrivi l'indirizzo del tuo server. L'app cerca da sola le versioni nuove, e 
 
 - Tutte le caselle insieme, conversazioni, cartelle, categorie, ricerca con filtri e cronologia.
 - Scrittura con formattazione, firme, allegati, bozze, invio programmato e annullabile. I file troppo grandi per una mail vanno sul tuo Google Drive o OneDrive.
+- Allegati: i PDF si aprono appena scaricati (se vuoi anche i file di Office, i programmi e gli archivi), tutti insieme in una cartella con l'oggetto della mail, nella cartella che scegli tu, e su Windows il tasto destro. Le fatture elettroniche si leggono nell'app.
 - La posta di tutte le caselle è divisa in persone, notifiche, newsletter e già letti, e ogni casella ha il suo colore.
 - Su misura: dimensione dell'interfaccia e del testo, due o tre colonne, righe di anteprima, ordine del menu, temi chiari e scuri e, se vuoi, il colore di Windows.
 - I pixel di tracciamento sono bloccati, e un'icona accanto al mittente lo dice.

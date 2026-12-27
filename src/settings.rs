@@ -217,6 +217,16 @@ fn computer(a: &Rc<App>) {
     let mut c = card(a, "computer");
     c.tab(); c.yes(tr!("Avvia insieme al PC"), tr!("Si apre nascosta, accanto all’orologio, e avvisa della posta nuova."), startup::with_computer(), |a, yes| { if let Err(e) = startup::change(yes) { a.of(&e.to_string()) } tray::update(a); computer(a) });
     if cfg!(windows) { c.yes(tr!("Chiedi Windows Hello per aprire"), tr!("Impronta, volto o PIN all’avvio e dopo cinque minuti senza usarla."), i.lock, |a, yes| { lock::change(a, yes); computer(a) }); }
+    c.tab(); c.heading(tr!("Salva gli allegati in")).caption(i.folder.clone().unwrap_or_else(crate::file::downloads).display().to_string());
+    c.icon_button("tasto2", "i_folder", tr!("Scegli la cartella…"), |a| a.run(async { Ok(rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())) }, |a, r| if let Ok(Some(d)) = r { a.store.change(|i| i.folder = Some(d)); if sheet::here("impostazioni/computer") { computer(a) } }));
+    if i.folder.is_some() { c.icon_button("tasto2", "", tr!("Torna a Download"), |a| { a.store.change(|i| i.folder = None); computer(a) }); }
+    c.caption(tr!("Solo su questo computer. “Scarica tutti” ci crea una cartella con l’oggetto della mail."));
+    c.tab(); c.heading(tr!("Apri da soli, appena scaricati"));
+    c.yes("PDF", "", i.open_pdf, |a, yes| { a.store.change(|i| i.open_pdf = yes); computer(a) });
+    c.yes(tr!("Word, Excel, PowerPoint, Visio e simili"), "", i.open_office, |a, yes| { a.store.change(|i| i.open_office = yes); computer(a) });
+    c.yes(tr!("Programmi e app"), tr!("Un allegato può essere pericoloso: lascia spento se non sei sicuro."), i.open_programs, |a, yes| { a.store.change(|i| i.open_programs = yes); computer(a) });
+    c.yes(tr!("Archivi (.zip, .rar e simili)"), "", i.open_archives, |a, yes| { a.store.change(|i| i.open_archives = yes); computer(a) });
+    c.caption(tr!("Si aprono con il programma predefinito. Dallo spam non si apre mai niente da solo."));
     c.tab(); c.heading(format!("Posta {}", env!("CARGO_PKG_VERSION"))).caption(tr!("Posta è software libero (AGPL-3.0), derivato da {0}.", "Ratatoskr"));
     c.icon_button("tasto2", "i_refresh", tr!("Cerca aggiornamenti"), |a| { a.of(&tr!("Cerco…")); update::search_now() });
     if c_e("da dove") {

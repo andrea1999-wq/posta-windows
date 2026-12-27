@@ -34,6 +34,13 @@ pub struct Settings {
     #[serde(rename = "menu_largo")] pub menu_width: f32,
     #[serde(rename = "elenco_largo")] pub list_width: f32,
     #[serde(rename = "finestra")] pub window: (u32, u32),
+    /// Where attachments are saved; None: Download.
+    #[serde(rename = "cartella")] pub folder: Option<PathBuf>,
+    /// What opens by itself once downloaded.
+    #[serde(rename = "apri_pdf")] pub open_pdf: bool,
+    #[serde(rename = "apri_documenti")] pub open_office: bool,
+    #[serde(rename = "apri_programmi")] pub open_programs: bool,
+    #[serde(rename = "apri_archivi")] pub open_archives: bool,
     /// "user/repo" the updates come from, if not the usual one.
     pub repo: Option<String>,
     /// 0 month, 1 week, 2 list.
@@ -44,7 +51,7 @@ pub struct Settings {
 }
 impl Default for Settings {
     fn default() -> Self {
-        Settings { addr: String::new(), key: None, notices: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
+        Settings { folder: None, open_pdf: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, notices: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
     }
 }
 impl Settings {

@@ -34,6 +34,23 @@ pub fn executable(n: &str) -> bool {
     const L: &[&str] = &["exe", "msi", "msp", "mst", "msix", "msixbundle", "appx", "appxbundle", "appinstaller", "bat", "cmd", "com", "cpl", "dll", "gadget", "hta", "htm", "html", "xhtml", "svg", "inf", "ins", "iso", "img", "vhd", "vhdx", "jar", "js", "jse", "lnk", "mht", "mhtml", "msc", "pif", "ps1", "ps1xml", "ps2", "psc1", "psd1", "psm1", "reg", "rgs", "scf", "scr", "sct", "settingcontent-ms", "library-ms", "search-ms", "shb", "shs", "url", "vb", "vbe", "vbs", "website", "ws", "wsc", "wsf", "wsh", "xll", "xbap", "application", "one", "chm", "hlp", "desktop", "sh", "run", "appimage", "deb", "rpm", "py", "pyw", "pyz", "rb", "pl"];
     n.rsplit_once('.').is_some_and(|(_, e)| L.contains(&e.trim().to_lowercase().as_str()))
 }
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Kind { Pdf, Office, Program, Archive }
+/// The kinds that can open by themselves once downloaded.
+pub fn kind(n: &str) -> Option<Kind> {
+    const OFFICE: &[&str] = &["doc", "docx", "docm", "dot", "dotx", "dotm", "rtf", "odt", "ott", "xls", "xlsx", "xlsm", "xlsb", "xlt", "xltx", "xltm", "ods", "ots", "csv", "ppt", "pptx", "pptm", "pps", "ppsx", "ppsm", "pot", "potx", "potm", "odp", "otp", "vsd", "vsdx", "vsdm", "vss", "vssx", "vst", "vstx", "odg", "mpp", "pub", "pages", "numbers", "key"];
+    const ARCHIVES: &[&str] = &["zip", "zipx", "rar", "7z", "tar", "gz", "tgz", "bz2", "tbz", "xz", "txz", "zst", "cab", "arj", "lzh", "z", "ace"];
+    if executable(n) { return Some(Kind::Program) }
+    let e = n.rsplit_once('.')?.1.trim().to_lowercase();
+    if e == "pdf" { Some(Kind::Pdf) } else if OFFICE.contains(&e.as_str()) { Some(Kind::Office) } else if ARCHIVES.contains(&e.as_str()) { Some(Kind::Archive) } else { None }
+}
+pub fn opens(n: &str, i: &crate::store::Settings) -> bool { match kind(n) { Some(Kind::Pdf) => i.open_pdf, Some(Kind::Office) => i.open_office, Some(Kind::Program) => i.open_programs, Some(Kind::Archive) => i.open_archives, None => false } }
+/// A folder named after a subject, good for Windows too.
+pub fn folder_name(subject: &str) -> String {
+    let s: String = subject.chars().map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { ' ' } else { c }).collect();
+    let s: String = s.split_whitespace().collect::<Vec<_>>().join(" ").trim_matches(['.', ' ']).chars().take(60).collect();
+    if s.trim().is_empty() { "Allegati".into() } else { safe_name(&s) }
+}
 /// Next to one with the same name, never over it.
 fn free(dir: &Path, label: &str) -> std::io::Result<(std::fs::File, PathBuf)> {
     let (head, queue) = match label.rsplit_once('.') { Some((t, c)) if !t.is_empty() => (t, format!(".{c}")), _ => (label, String::new()) };
@@ -44,12 +61,21 @@ fn free(dir: &Path, label: &str) -> std::io::Result<(std::fs::File, PathBuf)> {
     Err(std::io::ErrorKind::AlreadyExists.into())
 }
 fn temporary() -> PathBuf { std::env::temp_dir().join("posta-pc-allegati") }
-/// `temporaneo`: only to look at it; those of the days before go away at the start.
-pub fn save(label: &str, b: &[u8], temp: bool) -> std::io::Result<PathBuf> {
-    let dir = if temp { temporary() } else { dirs::download_dir().or_else(dirs::home_dir).unwrap_or_else(std::env::temp_dir) };
-    if temp { crate::store::reserved(&dir) } else { std::fs::create_dir_all(&dir)? }
-    write_in(&dir, label, b)
+pub fn downloads() -> PathBuf { dirs::download_dir().or_else(dirs::home_dir).unwrap_or_else(std::env::temp_dir) }
+/// Where attachments go. True: the chosen folder is gone (a disk taken out, say), and it's Download in its place.
+pub fn place(chosen: Option<&Path>) -> (PathBuf, bool) { match chosen { Some(d) if d.is_dir() => (d.to_path_buf(), false), Some(_) => (downloads(), true), None => (downloads(), false) } }
+/// Only to look at it: those of the days before go away at the start.
+pub fn keep_briefly(label: &str, b: &[u8]) -> std::io::Result<PathBuf> { let d = temporary(); crate::store::reserved(&d); write_in(&d, label, b) }
+/// A new folder: next to one with the same name, never inside it.
+pub fn new_folder(dir: &Path, label: &str) -> std::io::Result<PathBuf> {
+    std::fs::create_dir_all(dir)?;
+    for n in 1..1000 {
+        let d = dir.join(if n == 1 { label.to_string() } else { format!("{label} ({n})") });
+        match std::fs::create_dir(&d) { Ok(()) => return Ok(d), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {} Err(e) => return Err(e) }
+    }
+    Err(std::io::ErrorKind::AlreadyExists.into())
 }
+pub fn save_in(dir: &Path, label: &str, b: &[u8]) -> std::io::Result<PathBuf> { std::fs::create_dir_all(dir)?; write_in(dir, label, b) }
 fn write_in(dir: &Path, label: &str, b: &[u8]) -> std::io::Result<PathBuf> {
     let (mut x, f) = free(dir, label)?;
     x.write_all(b)?;
@@ -101,6 +127,23 @@ mod tests {
         for n in ["a.pdf", "a", "exe", "a.exe.pdf"] { assert!(!executable(n), "{n}") }
         for u in ["file:///etc/passwd", "ms-settings:", "javascript:alert(1)", "\\\\server\\x", "C:\\x.exe"] { assert!(!to_open_at(u), "{u}") }
         assert!(to_open_at("https://example.com/a?b=c"));
+    }
+    #[test]
+    fn what_opens_by_itself() {
+        let mut i = crate::store::Settings::default();
+        for (n, k) in [("a.PDF", Some(Kind::Pdf)), ("a.docx", Some(Kind::Office)), ("a.vsdx", Some(Kind::Office)), ("a.pdf.exe", Some(Kind::Program)), ("a.rar", Some(Kind::Archive)), ("a.jpg", None), ("a", None)] { assert_eq!(kind(n), k, "{n}"); assert_eq!(opens(n, &i), k == Some(Kind::Pdf), "{n}") }
+        i.open_pdf = false; i.open_archives = true;
+        assert!(!opens("a.pdf", &i) && opens("a.zip", &i) && !opens("a.exe", &i));
+    }
+    #[test]
+    fn folders_from_a_subject() {
+        for (a, b) in [("Re: Conto 12/2026 ", "Re Conto 12 2026"), ("../../x", "x"), ("  ... ", "Allegati"), ("", "Allegati"), ("a\tb\n<c>|?*", "a b c"), ("Fine.", "Fine"), ("con", "_con")] { assert_eq!(folder_name(a), b) }
+        assert_eq!(folder_name(&"è".repeat(200)).chars().count(), 60);
+        let d = crate::store::test_folder("cartelle");
+        let (a, b) = (new_folder(&d, "Conto").unwrap(), new_folder(&d, "Conto").unwrap());
+        assert!(a.ends_with("Conto") && b.ends_with("Conto (2)"));
+        assert_eq!(place(Some(&a)), (a.clone(), false)); assert!(place(Some(&d.join("sparita"))).1 && !place(None).1);
+        std::fs::remove_dir_all(d).unwrap();
     }
     #[test]
     fn never_over_another() {

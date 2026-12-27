@@ -13,7 +13,7 @@ while (-not $p.HasExited -and (Get-Date) -lt $fine) {
   if (Test-Path foto/segni/mouse) {
     # Still being written: at the next turn.
     $m = "$(Get-Content foto/segni/mouse -Raw -ErrorAction SilentlyContinue)".Trim() -split ' '
-    if ($m.Count -eq 2) { [void][Mouse]::SetCursorPos($m[0], $m[1]); Start-Sleep -Milliseconds 50; [Mouse]::mouse_event(2, 0, 0, 0, 0); [Mouse]::mouse_event(4, 0, 0, 0, 0); Remove-Item foto/segni/mouse }
+    if ($m.Count -ge 2) { [void][Mouse]::SetCursorPos($m[0], $m[1]); Start-Sleep -Milliseconds 50; if ($m.Count -eq 3) { [Mouse]::mouse_event(8, 0, 0, 0, 0); [Mouse]::mouse_event(16, 0, 0, 0, 0) } else { [Mouse]::mouse_event(2, 0, 0, 0, 0); [Mouse]::mouse_event(4, 0, 0, 0, 0) }; Remove-Item foto/segni/mouse }
   }
   foreach ($f in Get-ChildItem foto/segni/*.vai) {
     $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height

@@ -13,12 +13,14 @@ pub struct Person { pub who: String, pub to: String, pub date: String, pub previ
 #[derive(Clone, Default, PartialEq, Debug)]
 pub struct Note { pub id: String, pub glyph: String, pub caption: String, pub tint: Color, pub action: String, pub other: String }
 #[derive(Clone, Default)]
-pub struct Attachment { pub position: usize, pub label: String, pub weight: String, pub glyph: String }
+pub struct Attachment { pub position: usize, pub label: String, pub weight: String, pub glyph: String, /** Can be read as an electronic invoice. */ pub invoice: bool }
 #[derive(Clone, Default)]
 pub struct Pixel { pub captions: Vec<String>, pub question: String, pub choices: Vec<Entry> }
 #[derive(Clone, Default)]
 pub struct Header {
     pub word: String, pub subject: String, pub people: Vec<Person>, pub which: usize, pub notes: Vec<Note>, pub attachments: Vec<Attachment>, pub pixel: Option<Pixel>, pub menu: Vec<Entry>, pub to_all: bool,
+    /// The invoice open over the message, as the server divided it.
+    pub invoice: Option<(usize, serde_json::Value)>,
     /// bottom, caption, muted, border, accent, full, danger, veil.
     pub tints: [Color; 8], pub zoom: f32,
 }
@@ -42,6 +44,24 @@ impl Header {
             x.captions.iter().map(|c| format!("<span class=\"t\">{}</span>", esc(c))).collect::<String>(), if x.question.is_empty() { String::new() } else { format!("<span class=\"t q\">{}</span>", esc(&x.question)) }, self.entries(&x.choices))), _ => String::new() };
         format!("{face}<span class=\"n\"><b>{}</b><small>{}</small></span>{pixel}<span class=\"d\">{}</span>", esc(&p.who), esc(if chosen { &p.to } else { &p.preview }), esc(&p.date))
     }
+    /// Over the message, closed by a click outside.
+    fn invoice_sheet(&self, n: usize, d: &serde_json::Value) -> String {
+        let close = |class: &str, inner: &str| self.link(class, "fattura/chiudi", &tr!("Chiudi"), inner);
+        let list = |v: &serde_json::Value| v.as_array().cloned().unwrap_or_default();
+        let text = |v: &serde_json::Value| esc(v.as_str().unwrap_or(""));
+        let mut o = format!("<div class=\"v\">{}<div class=\"x\" role=\"dialog\">", close("", ""));
+        for (k, i) in list(&d["invoices"]).iter().enumerate() {
+            let about = [text(&i["date"]), text(&i["format"]), if i["signed"] == true { esc(&tr!("Firmata (firma non verificata)")) } else { String::new() }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
+            let push = if k == 0 { self.link("i", &format!("file/{n}/salva"), &tr!("Scarica"), &glyph("i_download")) + &close("i", &glyph("i_close")) } else { String::new() };
+            let _ = write!(o, "<header><div><h2>{}</h2><small>{about}</small></div><b class=\"tot\">{}</b>{push}</header>", text(&i["title"]), text(&i["total"]));
+            for z in list(&i["sections"]) {
+                let _ = write!(o, "<h3>{}</h3><dl>", text(&z["title"]));
+                for r in list(&z["rows"]) { let note = text(&r["note"]); let _ = write!(o, "<div><dt>{}{}</dt><dd>{}</dd></div>", text(&r["label"]), if note.is_empty() { note } else { format!("<small>{note}</small>") }, text(&r["value"])); }
+                o += "</dl>";
+            }
+        }
+        o + &format!("<p class=\"note\"><small>{}</small></p></div></div>", text(&d["warning"]))
+    }
     pub fn html(&self) -> String { format!("<posta-header><template shadowrootmode=\"open\">{}</template></posta-header>", self.inner()) }
     /// To draw the header again under a message that stays where it is.
     pub fn inner(&self) -> String {
@@ -55,14 +75,16 @@ h1{{font-size:21px;line-height:1.3;font-weight:700;margin:0 0 12px;overflow-wrap
 .n{{flex:1;min-width:0;display:flex;flex-direction:column}}.n>*{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}.n b{{font-weight:600;font-size:14.5px}}.d{{font-size:12.5px;color:{muted};flex:none}}\
 .k{{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:16px;padding:9px 9px 9px 14px;margin:0 0 8px}}.k>span{{flex:1 1 200px;white-space:pre-line;font-size:13.5px}}\
 .b{{border-radius:16px;padding:6px 14px;background:{veil};font-weight:600;font-size:13.5px}}.b:hover,.c:hover,.i:hover{{filter:brightness(.93)}}\
-.s{{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px}}.c{{display:flex;align-items:center;border-radius:14px;background:{veil};max-width:100%}}.c a{{display:flex;align-items:center;gap:9px;padding:8px 6px 8px 12px;min-width:0;font-size:13px}}.c a+a{{padding:8px 12px 8px 6px}}.c a>span{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}}\
+.s{{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px}}.c{{display:flex;align-items:center;border-radius:14px;background:{veil};max-width:100%}}.c a{{display:flex;align-items:center;gap:9px;padding:8px 6px 8px 12px;min-width:0;font-size:13px}}.c a+a{{padding:8px 6px}}.c a:last-child{{padding-right:12px}}.c a>span{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}}\
 .f{{position:fixed;z-index:2;display:flex;gap:8px}}.i{{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;outline:0;color:{caption}}}\
 .f .i,.a{{background:{bottom};border:1px solid {border};box-shadow:0 3px 12px rgba(0,0,0,.16)}}.px{{color:{accent};background:{veil};width:34px;height:34px}}.i:focus-visible,a:focus-visible{{outline:2px solid {accent};outline-offset:1px}}\
 .a{{display:flex;align-items:center;gap:9px;height:42px;padding:0 17px;border-radius:21px;font-weight:600}}.a:hover{{border-color:{accent}}}.a.first{{background:{full};border-color:{full};color:#fff}}\
 .p{{position:relative;flex:none}}.m{{position:absolute;right:0;top:46px;width:250px;max-height:min(70vh,620px);overflow:auto;border-radius:18px;padding:6px;background:{bottom};border:1px solid {border};box-shadow:0 10px 32px rgba(0,0,0,.26);z-index:3;animation:in .15s;text-align:left}}@keyframes in{{from{{opacity:0;transform:translateY(-8px)}}}}.m.wide{{width:310px;padding:14px 10px}}.wide b,.t{{display:block;padding:0 8px 8px}}.t{{font-size:13px;color:{muted}}}.q{{color:{caption};font-weight:600}}\
 .p>summary{{list-style:none}}.p>summary::-webkit-details-marker{{display:none}}.i>span{{display:grid;place-items:center;width:100%;height:100%}}.p[open]>.i{{filter:none}}.p[open]>.i::before{{content:\"\";position:fixed;inset:0;z-index:2;cursor:default}}\
 .e{{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px}}.e:hover{{background:{veil}}}.e span{{overflow-wrap:anywhere}}.red{{color:{danger}}}.o summary{{cursor:pointer;padding:6px 0;color:{muted};font-size:13px;font-weight:600}}hr{{border:0;border-top:1px solid {border};margin:4px -24px 0}}\
-@media(max-width:560px){{.a:not(.first){{padding:0;width:42px;justify-content:center}}.a:not(.first) span{{display:none}}}}@media print{{.f,.px,.s{{display:none}}.w{{padding-top:0}}}}@media(prefers-reduced-motion:reduce){{.m{{animation:none}}}}</style><div class=\"w\">", self.zoom);
+@media(max-width:560px){{.a:not(.first){{padding:0;width:42px;justify-content:center}}.a:not(.first) span{{display:none}}}}@media print{{.f,.px,.s{{display:none}}.w{{padding-top:0}}}}@media(prefers-reduced-motion:reduce){{.m{{animation:none}}}}\
+.v{{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:24px}}.v>a{{position:absolute;inset:0;background:rgba(10,12,20,.42)}}.x{{position:relative;width:min(640px,100%);max-height:100%;overflow:auto;border-radius:22px;padding:20px 22px;background:{bottom};border:1px solid {border};box-shadow:0 16px 48px rgba(0,0,0,.34);animation:in .15s}}\
+.x header{{display:flex;align-items:flex-start;gap:12px}}.x header>div{{flex:1;min-width:0}}.x h2{{font-size:19px;line-height:1.3;margin:0;overflow-wrap:anywhere}}.x h3{{font-size:13px;margin:16px 0 6px;color:{muted}}}.x .tot{{font-size:19px;color:{accent};white-space:nowrap}}.x dl{{margin:0;border-radius:14px;background:{veil};padding:5px 14px}}.x dl>div{{display:flex;gap:14px;justify-content:space-between;padding:5px 0}}.x dt{{overflow-wrap:anywhere}}.x dt small{{display:block}}.x dd{{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}}.x .note{{margin:14px 0 0}}</style><div class=\"w\">", self.zoom);
         let _ = write!(o, "<div class=\"f\" style=\"left:12px;top:12px\">{}</div>", self.link("i", "back", &tr!("Chiudi il messaggio"), &glyph("i_back")));
         let _ = write!(o, "<div class=\"f\" style=\"right:16px;top:12px\">{}</div>", popup("i", "m", &tr!("Altro"), "i_dots", &self.entries(&self.menu)));
         let answer = |class: &str, id: &str, i: &str, t: String| self.link(class, id, &t, &format!("{}<span>{}</span>", glyph(i), esc(&t)));
@@ -80,10 +102,19 @@ h1{{font-size:21px;line-height:1.3;font-weight:700;margin:0 0 12px;overflow-wrap
         }
         if !self.attachments.is_empty() {
             o += "<div class=\"s\">";
-            for a in &self.attachments { let _ = write!(o, "<div class=\"c\">{}{}</div>", self.link("", &format!("file/{}/apri", a.position), &a.label, &format!("{}<span>{}</span><small>{}</small>", glyph(&a.glyph), esc(&a.label), esc(&a.weight))), self.link("", &format!("file/{}/salva", a.position), &tr!("Scarica"), &glyph("i_download"))); }
+            for a in &self.attachments {
+                // A PDF is already made to be read: the invoice inside it has a button of its own.
+                let (n, pdf) = (a.position, crate::file::kind(&a.label) == Some(crate::file::Kind::Pdf));
+                let link = |what_is: &str, hint: &str, inner: &str| self.link("", &format!("file/{n}/{what_is}"), hint, inner);
+                let main = link(if a.invoice && !pdf { "fattura" } else { "apri" }, &a.label, &format!("{}<span>{}</span><small>{}</small>", glyph(if a.invoice && !pdf { "i_receipt" } else { &a.glyph }), esc(&a.label), esc(&a.weight)));
+                let _ = write!(o, "<div class=\"c\">{main}{}{}</div>", if a.invoice && pdf { link("fattura", &tr!("Vedi la fattura"), &glyph("i_receipt")) } else { String::new() }, link("salva", &tr!("Scarica"), &glyph("i_download")));
+            }
+            if self.attachments.len() > 1 { let t = tr!("Scarica tutti ({0})", self.attachments.len()); let _ = write!(o, "<div class=\"c\">{}</div>", self.link("", "file/0/tutti", &t, &format!("{}<span>{}</span>", glyph("i_download"), esc(&t)))); }
             o += "</div>";
         }
-        o + "<hr></div>"
+        o += "<hr>";
+        if let Some((n, d)) = &self.invoice { o += &self.invoice_sheet(*n, d) }
+        o + "</div>"
     }
 }
 impl Pixel {
@@ -134,6 +165,20 @@ mod tests {
         assert!(h.html().contains("<span>Rispondi</span>") && h.html().contains("<span>Inoltra</span>") && !h.html().contains("Rispondi a tutti"));
         h.to_all = true;
         assert!(h.html().contains("<span>Rispondi a tutti</span>"));
+    }
+    #[test]
+    fn attachments_and_invoices() {
+        use serde_json::json;
+        let a = |position: usize, label: &str, invoice: bool| Attachment { position, label: label.into(), invoice, ..Default::default() };
+        let mut h = sample();
+        h.attachments = vec![a(2, "x.xml", true)];
+        assert!(h.html().contains("posta:w0/file/2/fattura") && !h.html().contains("file/2/apri") && !h.html().contains("tutti"));
+        h.attachments = vec![a(0, "x.pdf", true), a(1, "y.zip", false)];
+        let t = h.html();
+        assert!(t.contains("file/0/apri") && t.contains("file/0/fattura") && t.contains("file/1/apri") && !t.contains("file/1/fattura") && t.contains("file/0/tutti") && !t.contains("class=\"x\""));
+        h.invoice = Some((0, json!({"warning": "w", "invoices": [{"title": "<script>7", "total": "10", "signed": true, "sections": [{"title": "Totali", "rows": [{"label": "<b>IVA", "value": "2", "note": "su 8"}]}]}]})));
+        let t = h.html();
+        assert!(t.contains("class=\"x\"") && !t.contains("<script") && !t.contains("<b>IVA") && t.contains("su 8") && t.matches("fattura/chiudi").count() == 2);
     }
     #[test]
     fn menus_open_without_scripts() {

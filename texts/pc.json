@@ -702,5 +702,77 @@
   "Voci comuni del menu": [
     "Shared menu entries",
     "Gemeinsame Menüeinträge"
+  ],
+  "Scarica tutti ({0})": [
+    "Download all ({0})",
+    "Alle herunterladen ({0})"
+  ],
+  "Vedi la fattura": [
+    "View the invoice",
+    "Rechnung ansehen"
+  ],
+  "Firmata (firma non verificata)": [
+    "Signed (signature not verified)",
+    "Signiert (Signatur nicht geprüft)"
+  ],
+  "La cartella scelta non c’è più: {0} è in Download": [
+    "The chosen folder is gone: {0} is in Download",
+    "Der gewählte Ordner ist weg: {0} liegt in Download"
+  ],
+  "Scarico {0} allegati…": [
+    "Downloading {0} attachments…",
+    "{0} Anhänge werden heruntergeladen…"
+  ],
+  "Scaricati {0} allegati su {1}, in {2}": [
+    "Downloaded {0} of {1} attachments, in {2}",
+    "{0} von {1} Anhängen heruntergeladen, in {2}"
+  ],
+  "{0} allegati in {1}": [
+    "{0} attachments in {1}",
+    "{0} Anhänge in {1}"
+  ],
+  "Scarica in una cartella…": [
+    "Download to a folder…",
+    "In einen Ordner herunterladen…"
+  ],
+  "Salva gli allegati in": [
+    "Save attachments in",
+    "Anhänge speichern in"
+  ],
+  "Scegli la cartella…": [
+    "Choose the folder…",
+    "Ordner wählen…"
+  ],
+  "Torna a Download": [
+    "Back to Download",
+    "Zurück zu Download"
+  ],
+  "Solo su questo computer. “Scarica tutti” ci crea una cartella con l’oggetto della mail.": [
+    "On this computer only. “Download all” creates a folder there named after the message's subject.",
+    "Nur auf diesem Computer. „Alle herunterladen“ legt dort einen Ordner mit dem Betreff der E-Mail an."
+  ],
+  "Apri da soli, appena scaricati": [
+    "Open by themselves once downloaded",
+    "Nach dem Herunterladen von selbst öffnen"
+  ],
+  "Word, Excel, PowerPoint, Visio e simili": [
+    "Word, Excel, PowerPoint, Visio and similar",
+    "Word, Excel, PowerPoint, Visio und Ähnliches"
+  ],
+  "Programmi e app": [
+    "Programs and apps",
+    "Programme und Apps"
+  ],
+  "Un allegato può essere pericoloso: lascia spento se non sei sicuro.": [
+    "An attachment can be dangerous: leave it off if you're not sure.",
+    "Ein Anhang kann gefährlich sein: Lass es im Zweifel aus."
+  ],
+  "Archivi (.zip, .rar e simili)": [
+    "Archives (.zip, .rar and similar)",
+    "Archive (.zip, .rar und Ähnliches)"
+  ],
+  "Si aprono con il programma predefinito. Dallo spam non si apre mai niente da solo.": [
+    "They open with the default program. Nothing ever opens by itself from spam.",
+    "Sie öffnen sich mit dem Standardprogramm. Aus dem Spam öffnet sich nie etwas von selbst."
   ]
 }

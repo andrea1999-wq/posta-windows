@@ -4266,10 +4266,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "posta-pc"
-version = "1.14.0"
-dependencies = [
- "base64 0.22.1",
+name = "base64 0.22.1",
  "chrono",
  "dirs 6.0.0",
  "flate2",
@@ -4292,6 +4289,7 @@ dependencies = [
  "slint-build",
  "tokio",
  "webpki-roots",
+ "webview2-com",
  "windows",
  "windows-future",
  "windows-registry",

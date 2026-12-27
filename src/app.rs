@@ -16,7 +16,7 @@ pub struct App {
     pub opened: RefCell<Option<Row>>, pub read: RefCell<Option<Value>>, white: Cell<bool>, checker: RefCell<HashMap<MailRef, Value>>,
     pub page: Page, photo: RefCell<HashMap<String, Option<Image>>>, gates: Arc<tokio::sync::Semaphore>,
     menu: RefCell<Option<Chosen>>, question: RefCell<Option<Run>>, notice: RefCell<Option<Run>>, notice_timer: Timer, search_timer: Timer, lookup: Cell<u64>,
-    folders_shown: Rc<VecModel<FolderEntry>>, groups: RefCell<Vec<(usize, &'static str)>>, notes: RefCell<Vec<header::Note>>, word: String, scale: Cell<f32>, pc_tint: Cell<Option<u32>>,
+    folders_shown: Rc<VecModel<FolderEntry>>, groups: RefCell<Vec<(usize, &'static str)>>, notes: RefCell<Vec<header::Note>>, invoice: RefCell<Option<(usize, Value)>>, word: String, scale: Cell<f32>, pc_tint: Cell<Option<u32>>,
     certificate: RefCell<Option<(String, String)>>, move_step: Cell<Option<Instant>>,
 }
 thread_local!(static APP: OnceCell<Rc<App>> = const { OnceCell::new() });
@@ -48,7 +48,7 @@ impl App {
         f.window().set_size(slint::LogicalSize::new(i.window.0 as f32, i.window.1 as f32));
         f.global::<I>().on_of(|n| themes::glyph(&n));
         f.global::<T>().on_translate(|k, _| language::compose(&k, &[]).into());
-        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), white: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None) });
+        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), invoice: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), white: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None) });
         APP.with(|x| { let _ = x.set(a.clone()); });
         a.arrange();
         a.colors();
@@ -424,6 +424,8 @@ impl App {
             id => self.command(id, vec![r], x, y),
         }
     }
+    /// As if one had clicked it: for the walk through the screens.
+    pub fn try_header(self: &Rc<Self>, c: &str) { self.header_command(&format!("posta:{}/{c}", self.word)) }
     /// A link of the header, see `header.rs`.
     pub fn header_command(self: &Rc<Self>, u: &str) {
         let Some(c) = header::command(u, &self.word) else { return };
@@ -433,7 +435,8 @@ impl App {
         let (what_is, which, how) = (p.next().unwrap_or(""), p.next().unwrap_or(""), p.next().unwrap_or(""));
         match (what_is, which.parse::<i32>()) {
             ("show", Ok(n)) => self.show(n, None),
-            ("file", Ok(n)) => self.attachment(n, how == "salva"),
+            ("file", Ok(n)) if n >= 0 => self.attachment(n as usize, how),
+            ("fattura", _) => { *self.invoice.borrow_mut() = None; self.renew_header(true) }
             ("note", _) => self.hint(which, how == "1"),
             ("pixel", _) => self.pixel(which),
             ("back", _) => self.open_command("chiudi", 0.0, 0.0),
@@ -505,7 +508,7 @@ impl App {
     }
 
     // ---- reading ----
-    pub fn close_reading(&self) { *self.opened.borrow_mut() = None; *self.read.borrow_mut() = None; self.notes.borrow_mut().clear(); self.f.set_opened(false) }
+    pub fn close_reading(&self) { *self.opened.borrow_mut() = None; *self.read.borrow_mut() = None; *self.invoice.borrow_mut() = None; self.notes.borrow_mut().clear(); self.f.set_opened(false) }
     /// The next one in its place, as when tidying up one after the other.
     fn after_open(self: &Rc<Self>) {
         let n = self.opened.borrow().as_ref().and_then(|a| self.rows.borrow().iter().position(|r| r.lead.mail_ref == a.lead.mail_ref));
@@ -543,7 +546,7 @@ impl App {
     fn show(self: &Rc<Self>, n: i32, way: Option<&'static str>) {
         let Some(m) = self.opened.borrow().as_ref().and_then(|r| r.thread.get(n as usize).cloned()) else { return };
         self.f.set_which(n); self.f.set_reading(true); self.f.set_reading_error("".into()); self.notes.borrow_mut().clear();
-        *self.read.borrow_mut() = None; self.white.set(false);
+        *self.read.borrow_mut() = None; *self.invoice.borrow_mut() = None; self.white.set(false);
         let (api, s, mail_ref, k) = (self.api.clone(), self.stash.clone(), m.mail_ref.clone(), (way.is_none() && state::keepable(&m)).then(|| self.read_key(&m.mail_ref)));
         let r2 = mail_ref.clone();
         self.run(async move {
@@ -586,10 +589,10 @@ impl App {
         rest.sort(); rest.dedup();
         let with_photo = p.preference("contactPhotos") != false;
         header::Header {
-            word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d),
+            word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
             people: r.thread.iter().zip(self.f.get_thread().iter()).map(|(m, x)| { let f = m.from.first().cloned().unwrap_or_default();
                 header::Person { who: x.who.into(), to: x.a.into(), date: dates::instant(&m.date).map_or_else(|| x.data.to_string(), |t| dates::short(t, now)), preview: m.snippet.clone(), initials: x.initials.into(), tint: x.tint, photo: if with_photo && f.photo.as_deref() != Some("") { self.stash.load(&format!("foto {} {}", f.address.to_lowercase(), f.photo.as_deref().unwrap_or("")), 30 * stash::DAY) } else { None } } }).collect(),
-            attachments: d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(position, a)| header::Attachment { position, label: a["filename"].as_str().unwrap_or("").into(), weight: file::weight(a["size"].as_i64().unwrap_or(0)), glyph: file::glyph(a["mimeType"].as_str().unwrap_or("")).into() }).collect(),
+            attachments: d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(position, a)| header::Attachment { position, label: a["filename"].as_str().unwrap_or("").into(), weight: file::weight(a["size"].as_i64().unwrap_or(0)), glyph: file::glyph(a["mimeType"].as_str().unwrap_or("")).into(), invoice: a["invoice"] == true }).collect(),
             menu: self.message_entries(r, true).into_iter().map(|e| header::Entry { id: e.id.into(), glyph: e.glyph.into(), label: e.label.into(), red: e.red }).collect(),
             tints: [c.get_surface(), c.get_caption(), c.get_muted(), c.get_border(), c.get_accent(), c.get_full(), c.get_danger(), c.get_veil()], zoom: self.scale.get(),
         }
@@ -647,19 +650,73 @@ impl App {
         { let mut l = self.notes.borrow_mut(); l.retain(|n| n.id != "esito"); l.insert(0, header::Note { id: "esito".into(), glyph: i.into(), caption: rows.join("\n"), tint, ..Default::default() }) }
         self.draw_text();
     }
-    fn attachment(self: &Rc<Self>, n: i32, save: bool) {
-        let Some(mail_ref) = self.current() else { return };
-        let Some(x) = self.read.borrow().as_ref().and_then(|d| d["attachments"].get(n as usize).cloned()) else { return };
-        let label = file::safe_name(x["filename"].as_str().unwrap_or(""));
+    fn about(&self, n: usize) -> Option<(MailRef, String, String)> {
+        let (d, mail_ref) = (self.read.borrow(), self.current()?);
+        let x = d.as_ref()?["attachments"].get(n)?;
         let which = match x["part"].as_str() { Some(p) => format!("part={}", q(p)), None => format!("index={}", x["index"].as_i64().unwrap_or(n as i64)) };
+        let via = format!("{}&{which}", state::asked_for(&mail_ref));
+        Some((mail_ref, file::safe_name(x["filename"].as_str().unwrap_or("")), via))
+    }
+    fn attachment(self: &Rc<Self>, n: usize, how: &str) {
+        match how {
+            "tutti" => self.all_attachments(),
+            "fattura" => self.read_invoice(n),
+            "salva" => { let (d, gone) = file::place(self.store.load().folder.as_deref()); self.download(n, Some(d), gone) }
+            "dove" => self.run(async { Ok(rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())) }, move |a, r| if let Ok(Some(d)) = r { a.download(n, Some(d), false) }),
+            // What can run isn't opened with a click: it's only saved.
+            _ => match self.about(n) { Some(x) if file::executable(&x.1) => self.attachment(n, "salva"), _ => self.download(n, None, false) },
+        }
+    }
+    /// Into a folder, or only to look at it.
+    fn download(self: &Rc<Self>, n: usize, to: Option<std::path::PathBuf>, gone: bool) {
+        let Some((mail_ref, label, via)) = self.about(n) else { return };
         let api = self.api.clone();
         self.of(&tr!("Scarico {0}…", label));
-        // What can run isn't opened from here.
-        let save = save || file::executable(&label);
-        self.run(async move { let b = api.byte(&format!("api/attachment?{}&{which}", state::asked_for(&mail_ref))).await?; file::save(&label, &b, !save).map_err(|e| Error::Server { caption: e.to_string(), status: 0, expired: false, code: false }) }, move |a, r| match r {
-            Ok(f) if save => { let d = f.parent().map(|p| p.to_path_buf()).unwrap_or_default(); a.notify(&tr!("Salvato: {0}", f.file_name().unwrap_or_default().to_string_lossy()), Some((tr!("Apri la cartella"), Box::new(move |_| file::open(&d))))) }
+        // Nothing opens by itself from the spam.
+        let opens = file::opens(&label, &self.store.load()) && self.p.borrow().usage(&mail_ref.account_id, &mail_ref.folder) != "junk";
+        let save = to.is_some();
+        self.run(async move { let b = api.byte(&format!("api/attachment?{via}")).await?; let r = match to { Some(d) => file::save_in(&d, &label, &b), None => file::keep_briefly(&label, &b) }; r.map_err(on_disk) }, move |a, r| match r {
+            Ok(f) if save => {
+                let d = f.parent().map(|p| p.to_path_buf()).unwrap_or_default(); let label = f.file_name().unwrap_or_default().to_string_lossy().to_string();
+                a.notify(&if gone { tr!("La cartella scelta non c’è più: {0} è in Download", label) } else { tr!("Salvato: {0}", label) }, Some((tr!("Apri la cartella"), Box::new(move |_| file::open(&d)))));
+                if opens { file::open(&f) }
+            }
             Ok(f) => { a.f.set_notice_open(false); file::open(&f) }
             Err(e) => a.mistake(&e),
+        });
+    }
+    /// All of them, in a folder with the name of the message. One that fails doesn't stop the others.
+    fn all_attachments(self: &Rc<Self>) {
+        let l: Vec<_> = self.read.borrow().as_ref().map(|d| d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(n, _)| n).collect::<Vec<_>>()).unwrap_or_default().into_iter().filter_map(|n| self.about(n)).collect();
+        if l.is_empty() { return }
+        let (dir, gone) = file::place(self.store.load().folder.as_deref());
+        let (api, label, total) = (self.api.clone(), file::folder_name(self.read.borrow().as_ref().and_then(|d| d["subject"].as_str()).unwrap_or("")), l.len());
+        self.of(&tr!("Scarico {0} allegati…", total));
+        self.run(async move {
+            let d = file::new_folder(&dir, &label).map_err(on_disk)?;
+            let (mut done, mut last) = (0, None);
+            for (_, label, via) in l {
+                let r = match api.byte(&format!("api/attachment?{via}")).await { Ok(b) => file::save_in(&d, &label, &b).map(|_| ()).map_err(on_disk), Err(Error::GoneOut) => { let _ = std::fs::remove_dir(&d); return Err(Error::GoneOut) } Err(e) => Err(e) };
+                match r { Ok(()) => done += 1, Err(e) => last = Some(e) }
+            }
+            match last { Some(e) if done == 0 => { let _ = std::fs::remove_dir(&d); Err(e) } _ => Ok((d, done)) }
+        }, move |a, r| match r {
+            Ok((d, done)) => {
+                let label = d.file_name().unwrap_or_default().to_string_lossy().to_string();
+                let t = if done < total { tr!("Scaricati {0} allegati su {1}, in {2}", done, total, label) } else if gone { tr!("La cartella scelta non c’è più: {0} è in Download", label) } else { tr!("{0} allegati in {1}", done, label) };
+                a.notify(&t, Some((tr!("Apri la cartella"), Box::new(move |_| file::open(&d)))));
+            }
+            Err(e) => a.mistake(&e),
+        });
+    }
+    fn read_invoice(self: &Rc<Self>, n: usize) {
+        let Some((mail_ref, _, via)) = self.about(n) else { return };
+        let api = self.api.clone();
+        self.of(&tr!("Un momento…"));
+        self.run(async move { api.load(&format!("api/attachment/invoice?{via}")).await }, move |a, r| {
+            if a.current() != Some(mail_ref) { return }
+            a.f.set_notice_open(false);
+            match r { Ok(v) => { *a.invoice.borrow_mut() = Some((n, v)); a.renew_header(true) } Err(e) => a.mistake(&e) }
         });
     }
 
@@ -924,6 +981,7 @@ fn right_spot(p: (i32, i32), g: (u32, u32), display: (i32, i32), measure: (u32, 
     (l >= 0 && a >= 0).then(|| (p.0.clamp(display.0, display.0 + l), p.1.clamp(display.1, display.1 + a)))
 }
 pub fn entry(id: &str, glyph: &str, label: String) -> PopupEntry { PopupEntry { id: id.into(), glyph: glyph.into(), label: label.into(), hint: "".into(), red: false, tick: false, tint: NOTHING } }
+fn on_disk(e: std::io::Error) -> Error { Error::Server { caption: e.to_string(), status: 0, expired: false, code: false } }
 fn icon_usage(u: &str) -> &'static str { match u { "inbox" => "i_inbox", "sent" => "i_send", "drafts" => "i_drafts", "archive" => "i_archive", "all" => "i_all", "junk" => "i_spam", "trash" => "i_delete", "flagged" => "i_star", "snoozed" => "i_alarm", _ => "i_folder" } }
 async fn page(api: &Api, via: &str) -> Outcome<state::Page> { let v = api.load(via).await?; serde_json::from_value(v).map_err(|e| Error::Server { caption: e.to_string(), status: 0, expired: false, code: false }) }
 /// In large messages the pictures inside the text come apart: they are put back in their place.
