@@ -357,7 +357,7 @@ impl App {
         if uso != "archive" { v.push(voce("archivia", "i_archivia", tr!("Archivia"))) }
         v.push(if uso == "snoozed" { voce("riporta", "i_arrivo", tr!("Riporta ora")) } else { voce("posticipa", "i_sveglia", tr!("Posticipa")) });
         v.push(voce("sposta", "i_sposta", tr!("Sposta in…")));
-        if !mie { v.push(voce("gruppo", "i_gruppo", tr!("Gruppo del mittente"))); v.push(if uso == "junk" { voce("nospam", "i_scudo", tr!("Non è spam")) } else { voce("spam", "i_spam", tr!("È spam")) }) }
+        if !mie { v.push(voce("gruppo", "i_gruppo", tr!("Gruppo del mittente"))); if !self.p.borrow().argomenti.is_empty() { v.push(voce("categoria", "i_categorie", tr!("Categoria"))) } v.push(if uso == "junk" { voce("nospam", "i_scudo", tr!("Non è spam")) } else { voce("spam", "i_spam", tr!("È spam")) }) }
         if letto { v.push(voce("stampa", "i_stampa", tr!("Stampa"))) }
         v.push(VoceSopra { rosso: true, ..voce("elimina", "i_elimina", tr!("Elimina")) });
         self.apri_menu(x, y, v, move |a, id| a.comando(id, vec![r], x, y));
@@ -379,9 +379,25 @@ impl App {
                     a.manda("POST", "api/categories".into(), json!({"address": chi, "category": k}), |a, _| { a.di(&tr!("Fatto: vale anche per i prossimi messaggi.")); a.leggi(false, false) });
                 });
             }
+            "categoria" => {
+                let rif = stato::tutti(&l);
+                let ora = l.first().and_then(|r| r.capo.topic.clone()).unwrap_or_default();
+                let mut v: Vec<VoceSopra> = self.p.borrow().argomenti.iter().filter_map(|t| Some(VoceSopra { segno: t["id"] == ora.as_str(), ..voce(t["id"].as_str()?, "i_categorie", t["name"].as_str()?.into()) })).collect();
+                v.push(VoceSopra { segno: ora.is_empty(), ..voce("", "i_chiudi", tr!("Nessuna")) });
+                self.apri_menu(x, y, v, move |a, id| a.categoria(rif, id.into(), false));
+            }
             "rispondi" | "tutti" | "inoltra" => crate::scrivi::rispondi(self, id, &l[0]),
             _ => {}
         }
+    }
+    /// The server learns from the correction; with `mittente` it holds for everything they send.
+    fn categoria(self: &Rc<Self>, rif: Vec<Rif>, id: String, mittente: bool) {
+        let v = json!({"messages": rif, "topic": if id.is_empty() { Value::Null } else { id.as_str().into() }, "sender": mittente});
+        self.manda("POST", "api/topics/said".into(), v, move |a, _| {
+            a.leggi(false, false); a.cartelle();
+            if mittente { return a.di(&tr!("Fatto: vale anche per i prossimi messaggi.")) }
+            a.avvisa(&tr!("Categoria cambiata"), Some((tr!("Sempre, da questo mittente"), Box::new(move |a: &Rc<App>| a.categoria(rif, id, true)))));
+        });
     }
     fn menu_cartella(self: &Rc<Self>, v: VoceCartella, x: f32, y: f32) {
         if v.tipo != "posta" && v.tipo != "titolo" || v.id == stato::ARGOMENTO { return }

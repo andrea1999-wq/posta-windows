@@ -46,6 +46,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let nascosta = std::env::args().any(|a| a == avvio::NASCOSTA);
     // Elsewhere with POSTA_PC_DATI: to try it without touching the real one.
     let dir = std::env::var_os("POSTA_PC_DATI").map(Into::into).unwrap_or_else(|| dirs::data_local_dir().unwrap_or_default().join("it.posta.pc"));
+    // The web view's own files stay with ours, not next to the program.
+    #[cfg(windows)]
+    unsafe { std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", dir.join("pagine")) }
     let dati = Arc::new(dati::Dati::apri(dir.clone()));
     if avvio::gia_aperta(&dir) { return Ok(()) }
     file::butta_vecchi();

@@ -674,5 +674,21 @@
   "“{0}” non è un’ora: scrivila come 9:30.": [
     "“{0}” is not a time: write it like 9:30.",
     "„{0}“ ist keine Uhrzeit: Schreib sie wie 9:30."
+  ],
+  "Categoria cambiata": [
+    "Category changed",
+    "Kategorie geändert"
+  ],
+  "Sempre, da questo mittente": [
+    "Always, from this sender",
+    "Immer, von diesem Absender"
+  ],
+  "Nessuna": [
+    "None",
+    "Keine"
+  ],
+  "Categoria": [
+    "Category",
+    "Kategorie"
   ]
 }

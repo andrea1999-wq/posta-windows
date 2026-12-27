@@ -1,0 +1,61 @@
+name: Pacchetti
+on:
+  workflow_dispatch:
+    inputs: { pubblica: { type: boolean, default: false, description: "Crea la release" } }
+permissions: { contents: read }
+concurrency: { group: pacchetti, cancel-in-progress: true }
+env: { POSTA_AGG_REPO: "${{ github.repository }}", POSTA_AGG_FIRMA: "${{ vars.POSTA_AGG_FIRMA }}" }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/cache@v4
+        with: { path: "~/.cargo/registry\ntarget", key: "rwin-${{ github.run_id }}", restore-keys: "rwin-" }
+      - run: cargo build --release
+      - shell: pwsh
+        run: pacchetti/windows.ps1
+      - shell: pwsh
+        run: prove/installer.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: foto-installer, path: foto-installer }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows, path: uscita }
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/cache@v4
+        with: { path: "~/.cargo/registry\ntarget", key: "rlin-${{ github.run_id }}", restore-keys: "rlin-" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev librsvg2-dev libxkbcommon-x11-0 xvfb openbox imagemagick dbus dbus-x11 fonts-dejavu file patchelf desktop-file-utils > /dev/null
+      - run: rustup update stable --no-self-update && cargo build --release
+      - run: pacchetti/linux.sh
+      # On a system without WebKit: what's needed must be inside.
+      - run: |
+          sudo apt-get remove -y -qq 'libwebkit2gtk-4.1*' 'libjavascriptcoregtk-4.1*' > /dev/null
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1200x800x24" dbus-run-session bash prove/appimage.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: linux, path: uscita }
+  pubblica:
+    needs: [windows, linux]
+    if: inputs.pubblica
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v5
+        with: { path: f }
+      - env: { POSTA_CHIAVE_AGGIORNAMENTI: "${{ secrets.POSTA_CHIAVE_AGGIORNAMENTI }}", GH_TOKEN: "${{ github.token }}" }
+        run: |
+          e=$(ls f/windows/*-installa.exe); a=$(ls f/linux/*.AppImage)
+          pacchetti/avviso.sh "$e" "$a" > ultima.txt
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          gh release create "v$v" "$e" "$a" ultima.txt -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Posta PC $v" --notes-file note.md
