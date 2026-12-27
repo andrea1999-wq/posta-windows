@@ -1,17 +1,17 @@
-Import and export a whole mailbox from Settings
+Password-protected exports and Italian simplified invoices
 
-- **Export**: Settings → Mail → Export saves a mailbox as one ZIP, with an MBOX file per folder. Thunderbird and most mail programs can read it. Messages that could not be read are listed inside the ZIP.
-- **Import**: ZIP, MBOX and EML files, including those from Thunderbird and Google Takeout. Folders, dates, read and starred marks are kept, missing folders are created, and messages already there are skipped, so you can safely repeat an import. Once the file is uploaded you can close the page.
-- **Your recent mail stays on top**: imported messages take their place by date, and do not trigger new-mail notifications.
-- The exported file is **not encrypted**: keep it somewhere safe. While importing, the server needs enough free disk space for the uploaded file.
+- **Protected export**: when exporting a mailbox you can set a password. The ZIP is encrypted with AES-256: Posta asks for the password when importing it, and programs such as 7-Zip can open it too (Windows can't on its own). If you lose the password nobody can recover it. Folder names stay readable.
+- **Italian simplified invoice** (FatturaPA simplified, used for small amounts): opens as a readable page like the others, also signed (`.p7m`), with its total.
+- **Android, important**: when adding or editing a mailbox, the password was shown in clear text while typing. It is now hidden, as is the Google client secret.
+- **Android**: the progress of an import or export could stop updating on screen. Fixed.
 - Update both the app and the server.
 
 ---
 
-Importa ed esporta un'intera casella dalle Impostazioni
+Esportazione protetta da password e fatture semplificate italiane
 
-- **Esporta**: Impostazioni → Posta → Esporta salva una casella in un solo ZIP, con un file MBOX per cartella. Lo leggono Thunderbird e quasi tutti i programmi di posta. I messaggi che non si è riusciti a leggere sono elencati dentro lo ZIP.
-- **Importa**: file ZIP, MBOX ed EML, anche di Thunderbird e Google Takeout. Cartelle, date, letto e stella restano, le cartelle che mancano vengono create e i messaggi già presenti saltati: un'importazione si può ripetere senza rischi. Caricato il file, puoi chiudere la pagina.
-- **La posta recente resta in cima**: i messaggi importati vanno al loro posto per data, e non fanno partire le notifiche di posta nuova.
-- Il file esportato **non è cifrato**: tienilo in un posto sicuro. Durante l'importazione il server ha bisogno di spazio libero sul disco per il file caricato.
+- **Esportazione protetta**: quando esporti una casella puoi mettere una password. Lo ZIP è cifrato con AES-256: Posta chiede la password quando lo importi, e lo aprono anche programmi come 7-Zip (Windows da solo non ci riesce). Se perdi la password nessuno può recuperarla. I nomi delle cartelle restano leggibili.
+- **Fattura semplificata italiana** (la FatturaPA per gli importi piccoli): si apre come pagina leggibile come le altre, anche firmata (`.p7m`), con il suo totale.
+- **Android, importante**: aggiungendo o modificando una casella la password si leggeva in chiaro mentre la scrivevi. Ora è coperta, come il segreto del client di Google.
+- **Android**: l'avanzamento di un'importazione o esportazione poteva restare fermo sullo schermo. Corretto.
 - Vanno aggiornati sia l'app sia il server.
