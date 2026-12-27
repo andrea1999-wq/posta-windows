@@ -19,6 +19,8 @@ pub struct Pixel { pub captions: Vec<String>, pub question: String, pub choices:
 #[derive(Clone, Default)]
 pub struct Header {
     pub word: String, pub subject: String, pub people: Vec<Person>, pub which: usize, pub notes: Vec<Note>, pub attachments: Vec<Attachment>, pub pixel: Option<Pixel>, pub menu: Vec<Entry>, pub to_all: bool,
+    /// Everybody behind the names, row by row (From, To, Cc, Bcc): name and address. And when, in full.
+    pub addresses: Vec<(String, Vec<(String, String)>)>, pub when: String,
     /// The invoice open over the message, as the server divided it.
     pub invoice: Option<(usize, serde_json::Value)>,
     /// bottom, caption, muted, border, accent, full, danger, veil.
@@ -42,7 +44,23 @@ impl Header {
         let face = match p.photo.as_deref().and_then(picture) { Some(u) => format!("<img class=\"face\" alt=\"\" src=\"{u}\">"), None => format!("<span class=\"face\" style=\"background:{}\">{}</span>", css(p.tint), esc(&p.initials)) };
         let pixel = match &self.pixel { Some(x) if chosen => popup("i px", "m wide", &tr!("Pixel di tracciamento"), "i_pixel", &format!("<b>{}</b>{}{}{}", esc(&tr!("Pixel di tracciamento")),
             x.captions.iter().map(|c| format!("<span class=\"t\">{}</span>", esc(c))).collect::<String>(), if x.question.is_empty() { String::new() } else { format!("<span class=\"t q\">{}</span>", esc(&x.question)) }, self.entries(&x.choices))), _ => String::new() };
-        format!("{face}<span class=\"n\"><b>{}</b><small>{}</small></span>{pixel}<span class=\"d\">{}</span>", esc(&p.who), esc(if chosen { &p.to } else { &p.preview }), esc(&p.date))
+        let names = |below: &str, more: &str| format!("<b>{}</b><small><span>{}</span>{more}</small>", esc(&p.who), esc(below));
+        let who = if chosen && !self.addresses.is_empty() { format!("<details class=\"z\"><summary title=\"{}\">{}</summary>{}</details>", esc(&tr!("Mostra dettagli")), names(&p.to, &glyph("i_down")), self.everybody()) } else { names(if chosen { &p.to } else { &p.preview }, "") };
+        format!("{face}<div class=\"n\">{who}</div>{pixel}<span class=\"d\">{}</span>", esc(&p.date))
+    }
+    /// The addresses behind the names; a click copies one.
+    fn everybody(&self) -> String {
+        let (mut n, mut o) = (0, String::from("<dl>"));
+        for (label, l) in &self.addresses {
+            let _ = write!(o, "<dt>{}</dt><dd>", esc(label));
+            if l.is_empty() { o += &esc(&tr!("(nascosti)")) }
+            for (name, address) in l {
+                o += &self.link("", &format!("indirizzo/{n}"), &tr!("Copia"), &format!("{}<span>{}</span>", if name.trim().is_empty() || name == address { String::new() } else { format!("<b>{}</b> ", esc(name)) }, esc(address)));
+                n += 1;
+            }
+            o += "</dd>";
+        }
+        o + &format!("</dl><small>{}</small>", esc(&self.when))
     }
     /// Over the message, closed by a click outside.
     fn invoice_sheet(&self, n: usize, d: &serde_json::Value) -> String {
@@ -73,6 +91,8 @@ h1{{font-size:21px;line-height:1.3;font-weight:700;margin:0 0 12px;overflow-wrap
 .r{{display:flex;align-items:center;gap:12px;padding:9px 0;width:100%}}a.r{{border-radius:14px;padding:9px 10px;margin:0 -10px;width:calc(100% + 20px)}}a.r:hover{{background:{veil}}}\
 .face{{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:600;object-fit:cover;background:#fff}}\
 .n{{flex:1;min-width:0;display:flex;flex-direction:column}}.n>*{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}.n b{{font-weight:600;font-size:14.5px}}.d{{font-size:12.5px;color:{muted};flex:none}}\
+.n small{{display:flex;align-items:center;gap:4px}}.n small span{{overflow:hidden;text-overflow:ellipsis}}.n small svg{{width:14px;height:14px}}.n>.z{{white-space:normal;overflow:visible}}.z>summary{{list-style:none;cursor:pointer;-webkit-user-select:none;user-select:none}}.z>summary::-webkit-details-marker{{display:none}}.z>summary>*{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}.z>summary>b{{display:block}}.z>summary:hover b{{color:{accent}}}.z[open] summary svg{{transform:rotate(180deg)}}.r:has(.z[open]){{align-items:flex-start}}\
+.z dl{{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:9px 0 5px;font-size:13.5px}}.z dt{{color:{muted};font-weight:600}}.z dd{{margin:0;min-width:0}}.z dd a{{display:block;overflow-wrap:anywhere}}.z dd b{{font-weight:600;font-size:13.5px}}.z dd a span{{color:{accent}}}.z dd a:hover span{{text-decoration:underline}}\
 .k{{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:16px;padding:9px 9px 9px 14px;margin:0 0 8px}}.k>span{{flex:1 1 200px;white-space:pre-line;font-size:13.5px}}\
 .b{{border-radius:16px;padding:6px 14px;background:{veil};font-weight:600;font-size:13.5px}}.b:hover,.c:hover,.i:hover{{filter:brightness(.93)}}\
 .s{{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px}}.c{{display:flex;align-items:center;border-radius:14px;background:{veil};max-width:100%}}.c a{{display:flex;align-items:center;gap:9px;padding:8px 6px 8px 12px;min-width:0;font-size:13px}}.c a+a{{padding:8px 6px}}.c a:last-child{{padding-right:12px}}.c a>span{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}}\
@@ -179,6 +199,15 @@ mod tests {
         h.invoice = Some((0, json!({"warning": "w", "invoices": [{"title": "<script>7", "total": "10", "signed": true, "sections": [{"title": "Totali", "rows": [{"label": "<b>IVA", "value": "2", "note": "su 8"}]}]}]})));
         let t = h.html();
         assert!(t.contains("class=\"x\"") && !t.contains("<script") && !t.contains("<b>IVA") && t.contains("su 8") && t.matches("fattura/chiudi").count() == 2);
+    }
+    #[test]
+    fn addresses_behind_the_names() {
+        let mut h = sample();
+        assert!(!h.html().contains("class=\"z\""));
+        h.addresses = vec![("Da".into(), vec![("Ida <i>".into(), "ida@example.org".into())]), ("A".into(), vec![]), ("Cc".into(), vec![("".into(), "bo@example.org".into())])];
+        let t = h.html();
+        assert_eq!(t.matches("<details class=\"z\">").count(), 1, "only for the open message");
+        assert!(t.contains("<b>Ida &lt;i&gt;</b> <span>ida@example.org</span>") && t.contains("(nascosti)") && t.contains("w0/indirizzo/0") && t.contains("w0/indirizzo/1") && !t.contains("indirizzo/2"));
     }
     #[test]
     fn menus_open_without_scripts() {

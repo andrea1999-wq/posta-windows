@@ -26,6 +26,12 @@ thread_local!(static RESUMED: Cell<bool> = const { Cell::new(false) });
 pub fn then(f: impl FnOnce(&Rc<App>) + Send + 'static) { let _ = slint::invoke_from_event_loop(move || with(f)); }
 pub fn with(f: impl FnOnce(&Rc<App>)) { if let Some(a) = APP.with(|a| a.get().cloned()) { f(&a) } }
 fn caption(s: &str) -> SharedString { s.into() }
+/// From, To, Cc and Bcc of a message, only those with someone, and To always.
+fn addresses(d: &Value) -> Vec<(String, Vec<(String, String)>)> {
+    [("from", tr!("Da")), ("to", tr!("A")), ("cc", "Cc".into()), ("bcc", tr!("Ccn"))].into_iter()
+        .map(|(k, label)| (k, label, serde_json::from_value::<Vec<Person>>(d[k].clone()).unwrap_or_default().into_iter().map(|x| (x.name, x.address)).collect::<Vec<_>>()))
+        .filter(|x| x.0 == "to" || !x.2.is_empty()).map(|x| (x.1, x.2)).collect()
+}
 pub fn model<T: Clone + 'static>(l: Vec<T>) -> ModelRc<T> { ModelRc::new(VecModel::from(l)) }
 const NOTHING: Color = Color::from_argb_encoded(0);
 
@@ -450,6 +456,10 @@ impl App {
             ("show", Ok(n)) => self.show(n, None),
             ("file", Ok(n)) if n >= 0 => self.attachment(n as usize, how),
             ("fattura", _) => { *self.invoice.borrow_mut() = None; self.renew_header(true) }
+            ("indirizzo", Ok(n)) if n >= 0 => {
+                let address = self.read.borrow().as_ref().and_then(|d| addresses(d).into_iter().flat_map(|r| r.1).nth(n as usize)).map(|x| x.1);
+                if let Some(t) = address { self.f.invoke_copy(t.into()); self.of(&tr!("Copiato")) }
+            }
             ("note", _) => self.hint(which, how == "1"),
             ("pixel", _) => self.pixel(which),
             ("back", _) => self.open_command("chiudi", 0.0, 0.0),
@@ -603,6 +613,7 @@ impl App {
         let with_photo = p.preference("contactPhotos") != false;
         header::Header {
             word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
+            addresses: addresses(d), when: d["date"].as_str().and_then(dates::instant).map(dates::whole_one).unwrap_or_default(),
             people: r.thread.iter().zip(self.f.get_thread().iter()).map(|(m, x)| { let f = m.from.first().cloned().unwrap_or_default();
                 header::Person { who: x.who.into(), to: x.a.into(), date: dates::instant(&m.date).map_or_else(|| x.data.to_string(), |t| dates::short(t, now)), preview: m.snippet.clone(), initials: x.initials.into(), tint: x.tint, photo: if with_photo && f.photo.as_deref() != Some("") { self.stash.load(&format!("foto {} {}", f.address.to_lowercase(), f.photo.as_deref().unwrap_or("")), 30 * stash::DAY) } else { None } } }).collect(),
             attachments: d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(position, a)| header::Attachment { position, label: a["filename"].as_str().unwrap_or("").into(), weight: file::weight(a["size"].as_i64().unwrap_or(0)), glyph: file::glyph(a["mimeType"].as_str().unwrap_or("")).into(), invoice: a["invoice"] == true }).collect(),
