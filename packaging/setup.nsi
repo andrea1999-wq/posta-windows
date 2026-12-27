@@ -59,8 +59,8 @@ Var StartupBox
   VIAddVersionKey /LANG=${ID} LegalCopyright "AGPL-3.0"
 !macroend
 !insertmacro Language English 1033 "Posta setup"
-!insertmacro Language Italian 1040 "Installazione di Posta"
-!insertmacro Language German 1031 "Installation von Posta"
+!insertmacro Language Italian 1040 "Setup di Posta"
+!insertmacro Language German 1031 "Setup von Posta"
 !macro Testo NAME EN IT DE
   LangString ${NAME} 1033 "${EN}"
   LangString ${NAME} 1040 "${IT}"
