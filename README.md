@@ -37,6 +37,7 @@ You need a Posta server: the app does nothing without one ([how to install it](h
 | [posta-webui](https://github.com/andrea1999-wq/posta-webui) | the interface, already included in the server |
 | **posta-windows** | the app for Windows and Linux (this one) · [download](https://github.com/andrea1999-wq/posta-windows/releases/latest) |
 | [posta-android](https://github.com/andrea1999-wq/posta-android) | the app for Android · [download](https://github.com/andrea1999-wq/posta-android/releases/latest) |
+| [posta-ios](https://github.com/andrea1999-wq/posta-ios) | the version for iPhone and iPad: from Safari to the Home Screen · [how to install it](https://github.com/andrea1999-wq/posta-ios#install) |
 
 ## What it does
 
@@ -116,6 +117,7 @@ Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://
 | [posta-webui](https://github.com/andrea1999-wq/posta-webui) | l’interfaccia, già compresa nel server |
 | **posta-windows** | l’app per Windows e Linux (questo) · [scarica](https://github.com/andrea1999-wq/posta-windows/releases/latest) |
 | [posta-android](https://github.com/andrea1999-wq/posta-android) | l’app per Android · [scarica](https://github.com/andrea1999-wq/posta-android/releases/latest) |
+| [posta-ios](https://github.com/andrea1999-wq/posta-ios) | la versione per iPhone e iPad: da Safari alla schermata Home · [come si installa](https://github.com/andrea1999-wq/posta-ios#installazione) |
 
 ## Che cosa fa
 

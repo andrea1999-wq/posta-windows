@@ -1,21 +1,19 @@
-Better search, stronger fraud check, adjustable interface size
+More people on the same server
 
-- **Search**: filters by button or typed (`from:anna@example.com has:attachment is:unread after:2026-12-01`), in English, German and Italian together. The latest searches are the same on every device, kept encrypted on your server, and contacts are suggested while you type.
-- **Fraud check**: it now recognises more imitated brands and addresses, messages that rush you towards someone else's site, changed bank details, the "we filmed you" blackmail, and attached pages that ask for a password.
-- **Interface size**: in Settings → Appearance everything can be made smaller or larger, from 80% to 130%, on each device.
-- In English and German, conversations say "me" and "ich" instead of the Italian "io".
-- New README pages, with real pictures of the apps.
-
-The search, part of the fraud check and the interface size come from the work of [vinciraia99](https://github.com/vinciraia99).
+- **Invitations**: whoever manages the server creates a link in Settings → Users; it works once, for 7 days. The other person chooses a username and password. Registration stays closed to everyone else.
+- **Everyone on their own**: each user has their own mailboxes, calendars and settings. The manager sees who is there, never their mail.
+- **Lost password**: a link valid for 24 hours lets the user choose a new one, and they are notified. Two-step verification, passkeys, devices and assistants from before are disconnected.
+- **Deleting a user** removes their data from the server; the mail stays in their mailboxes.
+- On an iPad held sideways, the sender and address of a message are no longer squeezed.
+- The README pages now say it clearly: Posta is also for [iPhone and iPad](https://github.com/andrea1999-wq/posta-ios), with how to install it and how it's made.
 
 ---
 
-Ricerca migliore, controllo antitruffa più forte, dimensione dell'interfaccia a scelta
+Più persone sullo stesso server
 
-- **Ricerca**: filtri con un pulsante o scritti (`da:anna@example.com ha:allegato è:nonletto dopo:2026-12-01`), in italiano, inglese e tedesco insieme. Le ultime ricerche sono uguali su ogni dispositivo, cifrate sul proprio server, e mentre si scrive vengono suggeriti i contatti.
-- **Controllo antitruffa**: riconosce più marchi e indirizzi imitati, i messaggi che mettono fretta e portano su siti di altri, gli IBAN cambiati, il ricatto "ti abbiamo ripreso" e le pagine allegate che chiedono una password.
-- **Dimensione dell'interfaccia**: in Impostazioni → Aspetto si può rimpicciolire o ingrandire tutto, dall'80% al 130%, su ogni dispositivo.
-- In inglese e tedesco le conversazioni dicono "me" e "ich" al posto di "io".
-- Pagine di presentazione nuove, con immagini vere delle app.
-
-La ricerca, parte del controllo antitruffa e la dimensione dell'interfaccia vengono dal lavoro di [vinciraia99](https://github.com/vinciraia99).
+- **Inviti**: chi gestisce il server crea un collegamento da Impostazioni → Utenti; vale una volta sola, per 7 giorni. L'altra persona sceglie nome utente e password. Per tutti gli altri la registrazione resta chiusa.
+- **Ognuno per conto suo**: ogni utente ha le sue caselle, i suoi calendari e le sue impostazioni. Chi gestisce vede chi c'è, mai la loro posta.
+- **Password persa**: un collegamento valido 24 ore fa scegliere una password nuova, e l'interessato riceve un avviso. Verifica in due passaggi, passkey, dispositivi e assistenti di prima vengono scollegati.
+- **Eliminare un utente** toglie i suoi dati dal server; la posta resta nelle sue caselle.
+- Con l'iPad di lato, mittente e indirizzo del messaggio non sono più schiacciati.
+- Le pagine di presentazione ora lo dicono chiaramente: Posta c'è anche per [iPhone e iPad](https://github.com/andrea1999-wq/posta-ios), con come si installa e com'è fatta.
