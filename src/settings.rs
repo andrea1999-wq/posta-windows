@@ -1,0 +1,243 @@
+//! The settings. Those of Posta live on the server and apply everywhere; those under "Questo computer" stay here.
+use crate::{update, app::App, startup, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, themes, tray};
+use serde_json::{Value, json};
+use slint::Color;
+use std::rc::Rc;
+
+/// The last one is the server manager's only.
+const TABS: [&str; 7] = ["aspetto", "posta", "avvisi", "computer", "sicurezza", "assistenti", "accessi"];
+fn label(k: &str) -> String { match k { "aspetto" => tr!("Aspetto"), "posta" => tr!("Posta"), "avvisi" => tr!("Notifiche"), "computer" => tr!("Questo computer"), "sicurezza" => tr!("Sicurezza"), "assistenti" => tr!("Assistenti"), _ => tr!("Accessi") } }
+pub fn open(a: &Rc<App>, which: &str) {
+    let k = TABS.iter().find(|k| **k == which).copied().unwrap_or("aspetto");
+    sheet::open(a, &format!("impostazioni/{k}"));
+    match k {
+        "aspetto" => look(a), "avvisi" => notices_tab(a), "computer" => computer(a),
+        "posta" => { mail(a); for (via, k) in [("api/spam", "spam"), ("api/topics", "argomenti"), ("api/star-rules", "regole"), ("api/drives", "dischi"), ("api/pixel-allowed", "permessi"), ("api/image-domains", "domini")] { sheet::ask(a, via, k, mail) } }
+        "sicurezza" => { security(a); sic::ask(a) }
+        "assistenti" => { assistants(a); sic::ask_assistants(a) }
+        _ => { sign_ins(a); sic::ask_sign_ins(a) }
+    }
+}
+fn pref(a: &App, k: &str) -> Value { a.p.borrow().preference(k).clone() }
+fn card(a: &App, k: &'static str) -> Card {
+    let manager = a.p.borrow().io["manager"] == true;
+    let l: Vec<&str> = TABS.into_iter().filter(|k| *k != "accessi" || manager).collect();
+    let mut c = Card::new(tr!("Impostazioni"));
+    c.tab(); c.cards(l.iter().map(|k| label(k)).collect(), l.iter().position(|x| *x == k).unwrap_or(0), move |a, i| if let Some(k) = l.get(i) { open(a, k) });
+    c
+}
+fn show(c: Card, a: &Rc<App>, k: &str) { c.show(a, &format!("impostazioni/{k}")) }
+/// A setting of Posta, on or off; an older server may not have it.
+fn yes(a: &App, c: &mut Card, t: String, hint: String, k: &'static str, redraw: fn(&Rc<App>)) { let x = pref(a, k); if !x.is_null() { c.yes(t, hint, x == true, move |a, yes| a.set_preference(k, yes.into(), redraw)); } }
+fn between(a: &App, c: &mut Card, t: String, k: &'static str, entries: Vec<(Value, String)>, redraw: fn(&Rc<App>)) {
+    let key = |v: &Value| v.as_str().map_or_else(|| v.to_string(), Into::into);
+    let l = entries.iter().map(|(v, n)| (key(v), n.clone())).collect();
+    c.chosen(t, l, &key(&pref(a, k)), move |a, chosen| if let Some((v, _)) = entries.iter().find(|x| key(&x.0) == chosen) { a.set_preference(k, v.clone(), redraw) });
+}
+
+fn look(a: &Rc<App>) {
+    let mut c = card(a, "aspetto");
+    c.tab();
+    between(a, &mut c, tr!("Tema"), "theme", std::iter::once("system").chain(themes::THEMES.iter().map(|t| t.id)).map(|id| (id.into(), themes::label(id))).collect(), look);
+    c.heading(tr!("Colore"));
+    let now = pref(a, "accent");
+    c.tints(themes::TINTS.iter().map(|t| themes::rgb(t.1)).collect::<Vec<Color>>(), themes::TINTS.iter().position(|t| now == t.0), |a, n| a.set_preference("accent", themes::TINTS[n].0.into(), look));
+    between(a, &mut c, tr!("Lingua"), "language", vec![(Value::Null, tr!("Come il dispositivo")), ("it".into(), "Italiano".into()), ("en".into(), "English".into()), ("de".into(), "Deutsch".into())], look);
+    c.chosen(tr!("Dimensione del testo delle mail"), [80, 90, 100, 110, 120, 130].iter().map(|x| (x.to_string(), format!("{x}%"))).collect(), &a.store.load().zoom.to_string(), |a, k| { let x = k.parse().unwrap_or(100); a.store.change(|i| i.zoom = x); a.colors(); look(a) });
+    c.tab();
+    yes(a, &mut c, tr!("Posta smart"), tr!("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto."), "smartInbox", look);
+    yes(a, &mut c, tr!("Foto dei mittenti"), tr!("Il server le cerca su Gravatar, Libravatar o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali."), "contactPhotos", look);
+    between(a, &mut c, tr!("Messaggi per pagina"), "pageSize", [25, 50, 100].iter().map(|n| ((*n).into(), n.to_string())).collect(), look);
+    show(c, a, "aspetto");
+}
+
+// ---- mail ----
+
+fn waiting(n: i64) -> String { match n { 0 => tr!("Non aspettare: parte subito"), 60 => tr!("1 minuto"), n if n < 60 => tr!("{0} secondi", n), n => tr!("{0} minuti", n / 60) } }
+fn spots() -> Vec<(String, String)> { vec![("any".into(), tr!("Oggetto o testo")), ("subject".into(), tr!("Oggetto")), ("text".into(), tr!("Testo")), ("from".into(), tr!("Mittente"))] }
+/// "Oggetto: fattura e Mittente: @example.com".
+fn descrivi(r: &Value) -> String {
+    let p = spots();
+    list(&r["conditions"]).iter().map(|c| format!("{}: “{}”", p.iter().find(|x| x.0 == s(c, "in")).map_or("", |x| x.1.as_str()), s(c, "words"))).collect::<Vec<_>>().join(&if r["all"] == true { tr!(" e ") } else { tr!(" oppure ") })
+}
+fn rule(place: &str, words: &str) -> Value { json!({"all": true, "conditions": [{"in": place, "words": words.trim()}]}) }
+fn mail(a: &Rc<App>) {
+    let mut c = card(a, "posta");
+    c.mistakes(); c.tab();
+    yes(a, &mut c, tr!("Segna come letti i messaggi aperti"), String::new(), "markReadOnOpen", mail);
+    let now = pref(a, "undoSendSeconds").as_i64().unwrap_or(10);
+    let mut l = vec![0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600, now]; l.sort(); l.dedup();
+    between(a, &mut c, tr!("Dopo “Invia” aspetta"), "undoSendSeconds", l.into_iter().map(|n| (n.into(), waiting(n))).collect(), mail);
+    c.caption(tr!("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta."));
+    yes(a, &mut c, tr!("“Invia” chiede del pixel di lettura"), tr!("Se è spento il messaggio parte subito, senza pixel. Per metterlo c’è l’occhio in basso, accanto ad “Allega file”."), "askTracking", mail);
+    c.tab();
+    yes(a, &mut c, tr!("Mostra sempre le immagini"), tr!("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso."), "alwaysShowImages", mail);
+    yes(a, &mut c, tr!("Blocca i pixel di tracciamento degli altri"), tr!("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini."), "blockTrackers", mail);
+    if pref(a, "blockTrackers") == true { removable_list(&mut c, tr!("Possono sapere quando apri i loro messaggi"), "permessi", "api/pixel-allowed"); }
+    if pref(a, "alwaysShowImages") != true {
+        c.tab(); c.heading(tr!("Mostra sempre le immagini di"));
+        let l = list(&datum("domini").unwrap_or_default());
+        if l.is_empty() && datum("domini").is_some() { c.caption(tr!("Nessuno: le immagini restano bloccate finché non le chiedi tu.")); }
+        for d in &l { let (t, k) = (s(d, "display").to_string(), s(d, "domain").to_string()); c.entry(Entry::of(&t).with("i_close", tr!("Togli {0}", t), move |a| sheet::submit(a, "DELETE", format!("api/image-domains/{}", crate::api::q(&k)), Value::Null, mail, |_, v| put("domini", v)))); }
+        let add = |a: &Rc<App>| { let d = v("dominio").trim().to_string(); if !d.is_empty() { sheet::submit(a, "POST", "api/image-domains".into(), json!({"domain": d}), mail, |_, v| { put("domini", v); remove("dominio") }) } };
+        c.field_submit("dominio", "", "example.com", "", add).icon_button("tasto2", "i_plus", tr!("Aggiungi"), add).caption(tr!("Vale anche per i sottodomini, mai per i messaggi che falliscono il controllo del mittente (DMARC)."));
+    }
+    spam(a, &mut c); topics(&mut c); stars(&mut c); drives(&mut c); signatures(a, &mut c);
+    show(c, a, "posta");
+}
+fn removable_list(c: &mut Card, heading: String, k: &'static str, via: &'static str) {
+    let l = list(&datum(k).unwrap_or_default());
+    if l.is_empty() { return }
+    c.tab(); c.heading(heading);
+    for x in l { let t = x.as_str().unwrap_or("").to_string(); c.entry(Entry::of(&t).with("i_close", tr!("Togli {0}", t), move |a| sheet::submit(a, "DELETE", format!("{via}/{}", crate::api::q(&t)), Value::Null, mail, move |_, v| put(k, v)))); }
+}
+fn spam(a: &App, c: &mut Card) {
+    if pref(a, "spamFilter").is_null() { return }
+    c.tab();
+    yes(a, c, tr!("Avvisami se un messaggio sembra spam"), tr!("Impara da ciò che segni con “È spam” e “Non è spam”. Il messaggio resta in arrivo: decidi tu."), "spamFilter", mail);
+    let Some(j) = datum("spam").filter(|_| pref(a, "spamFilter") == true) else { return };
+    c.caption(std::iter::once(tr!("Messaggi imparati: {0} di spam, {1} buoni. Per riconoscere le parole ne servono almeno 10 e 10.", n(&j, "spam"), n(&j, "ham"))).chain(list(&j["errors"]).iter().map(|e| s(e, "error").to_string())).collect::<Vec<_>>().join(" "));
+    c.icon_button("tasto2", "", if sheet::busy() { tr!("Un momento…") } else { tr!("Impara dalla posta che ho già") }, |a| sheet::submit(a, "POST", "api/spam/learn".into(), Value::Null, mail, |a, v| { put("spam", v); a.refresh() }));
+    if n(&j, "spam") + n(&j, "ham") > 0 { c.icon_button("tasto2", "", tr!("Dimentica tutto"), |a| a.ask(&tr!("Dimentica tutto"), &tr!("Dimenticare tutto quello che il filtro ha imparato?"), &tr!("Dimentica tutto"), true, |a| sheet::submit(a, "DELETE", "api/spam".into(), Value::Null, mail, |a, v| { put("spam", v); a.refresh() }))); }
+}
+fn topics_request(a: &Rc<App>, method: &'static str, via: String, body: Value) { sheet::submit(a, method, format!("api/topics{via}"), body, mail, |a, v| { put("argomenti", v); for k in ["categoria", "nome categoria", "dove categoria", "parole categoria"] { remove(k) } remove("regole categoria"); a.folders(); a.refresh() }) }
+fn topics(c: &mut Card) {
+    let Some(j) = datum("argomenti").filter(|j| j["available"] == true) else { return };
+    let lit = j["on"] == true;
+    c.tab(); c.yes(tr!("Dividi le mail in categorie"), tr!("Lavoro, acquisti, banca, bollette… Le mail restano dove sono: le categorie sono un altro modo di vederle, nel menu. Il server impara dalle tue mail e dalle tue correzioni, e niente esce da lì."), lit, |a, yes| topics_request(a, "PUT", "/settings".into(), json!({"on": yes})));
+    if !lit { return }
+    if j["preparing"] == true { c.caption(tr!("Sto leggendo le mail per dividerle: fra poco compaiono anche i numeri.")); }
+    for t in list(&j["topics"]) {
+        let (id, label, hidden) = (s(&t, "id").to_string(), s(&t, "name").to_string(), t["hidden"] == true);
+        if v("categoria") == id { category_form(c, id); continue }
+        let mut r = Entry::of(&label).glyph("i_categories"); if n(&t, "total") > 0 { r = r.value(crate::more::number(n(&t, "total"))) }
+        let (i1, i2, i3) = (crate::api::q(&id), id.clone(), crate::api::q(&id));
+        let rules = t["rules"].clone(); let n2 = label.clone();
+        c.entry(r.with(if hidden { "i_eye_off" } else { "i_eye" }, if hidden { tr!("Mostra nel menu") } else { tr!("Nascondi dal menu") }, move |a| topics_request(a, "PUT", format!("/{i1}/menu"), json!({"on": hidden})))
+            .with("i_write", tr!("Modifica"), move |a| { write_down("categoria", &i2); write_down("nome categoria", &n2); put("regole categoria", if rules.is_array() { rules.clone() } else { json!([]) }); remove("parole categoria"); mail(a) })
+            .with("i_delete", tr!("Elimina"), move |a| { let id = i3.clone(); a.ask(&tr!("Eliminare la categoria “{0}”?", label), &tr!("Le mail non si toccano: restano nelle loro cartelle."), &tr!("Elimina"), true, move |a| topics_request(a, "DELETE", format!("/{id}"), Value::Null)) }));
+    }
+    if v("categoria") == "nuova" { category_form(c, String::new()) } else { c.icon_button("tasto2", "i_plus", tr!("Aggiungi una categoria"), |a| { write_down("categoria", "nuova"); write_down("nome categoria", ""); put("regole categoria", json!([])); remove("parole categoria"); mail(a) }); }
+    if n(&j, "removed") > 0 { c.icon_button("tasto2", "", tr!("Rimetti quelle di serie"), |a| topics_request(a, "POST", "/defaults".into(), Value::Null)); }
+    let l = list(&j["suggestions"]);
+    if !l.is_empty() { c.caption(tr!("Scrivono spesso e non sono in nessuna categoria:")); }
+    for p in l { let (label, words) = (s(&p, "name").to_string(), s(&p, "words").to_string()); c.entry(Entry::of(&label).hint(&words).with("i_plus", tr!("Aggiungi una categoria"), move |a| topics_request(a, "POST", String::new(), json!({"name": label, "rules": [rule("from", &words)]})))); }
+}
+/// Name and rules of a category, new (empty id) or already there.
+fn category_form(c: &mut Card, id: String) {
+    c.field("nome categoria", tr!("Nome della categoria"), "", "");
+    for (i, r) in list(&datum("regole categoria").unwrap_or_default()).iter().enumerate() { c.entry(Entry::of(descrivi(r)).with("i_close", tr!("Togli questa regola"), move |a| { let mut l = list(&datum("regole categoria").unwrap_or_default()); if i < l.len() { l.remove(i); } put("regole categoria", l.into()); mail(a) })); }
+    let place = if c_e("dove categoria") { v("dove categoria") } else { "any".into() };
+    c.caption(tr!("Regola precisa, se vuoi: le mail con queste parole vanno sempre qui.")).chosen(tr!("Dove cercare"), spots(), &place, |a, k| { write_down("dove categoria", k); mail(a) }).field("parole categoria", tr!("Parola o frase"), "", "");
+    // What is still being typed counts too.
+    let all_ones = move || { let mut l = list(&datum("regole categoria").unwrap_or_default()); if v("parole categoria").trim().chars().count() >= 2 { l.push(rule(&place, &v("parole categoria"))) } l };
+    { let all_ones = all_ones.clone(); c.icon_button("tasto2", "i_plus", tr!("Un’altra regola"), move |a| { put("regole categoria", all_ones().into()); remove("parole categoria"); mail(a) }); }
+    c.icon_button("tasto", "", tr!("Salva"), move |a| { let label = v("nome categoria").trim().to_string(); if label.is_empty() { return a.of(&tr!("Dai un nome alla categoria.")) } let (m, via) = if id.is_empty() { ("POST", String::new()) } else { ("PUT", format!("/{}", crate::api::q(&id))) }; topics_request(a, m, via, json!({"name": label, "rules": all_ones()})) });
+    c.icon_button("tasto2", "", tr!("Annulla"), |a| { remove("categoria"); mail(a) });
+}
+fn word_count() -> usize { v("quante parole").parse().unwrap_or(1) }
+fn stars(c: &mut Card) {
+    let Some(j) = datum("regole") else { return };
+    c.tab(); c.heading(tr!("Contrassegna da sola le mail con queste parole"));
+    for r in list(&j) { let id = crate::api::q(s(&r, "id")); c.entry(Entry::of(descrivi(&r)).glyph("i_star").with("i_close", tr!("Togli questa regola"), move |a| sheet::submit(a, "DELETE", format!("api/star-rules/{id}"), Value::Null, mail, |_, v| put("regole", v)))); }
+    let count = word_count();
+    for i in 0..count {
+        let k = format!("dove {i}"); let place = if c_e(&k) { v(&k) } else { "any".into() };
+        c.chosen(tr!("Dove cercare"), spots(), &place, move |a, x| { write_down(&k, x); mail(a) });
+        c.field(&format!("parola {i}"), "", if place == "from" { "@example.com".into() } else { tr!("Parola o frase") }, "");
+    }
+    if count > 1 { c.cards(vec![tr!("Ci sono tutte"), tr!("Ne basta una")], c_e("ne basta una") as usize, |a, i| { if i == 1 { write_down("ne basta una", "1") } else { remove("ne basta una") } mail(a) }); }
+    c.yes(tr!("Vale anche per le ultime 500 mail di ogni casella"), "", c_e("anche prima"), |a, yes| { if yes { write_down("anche prima", "1") } else { remove("anche prima") } mail(a) });
+    if count < 10 { c.icon_button("tasto2", "i_plus", tr!("Un’altra parola"), |a| { write_down("quante parole", (word_count() + 1).to_string()); mail(a) }); }
+    c.icon_button("tasto", "", tr!("Salva la regola"), |a| {
+        let l: Vec<(String, String)> = (0..word_count()).map(|i| (if c_e(&format!("dove {i}")) { v(&format!("dove {i}")) } else { "any".into() }, v(&format!("parola {i}")).trim().to_string())).filter(|x| !x.1.is_empty()).collect();
+        if l.is_empty() || l.iter().any(|x| x.1.chars().count() < 2) { return a.of(&tr!("Scrivi almeno due lettere.")) }
+        sheet::submit(a, "POST", "api/star-rules".into(), json!({"all": !c_e("ne basta una"), "existing": c_e("anche prima"), "conditions": l.iter().map(|(d, t)| json!({"in": d, "words": t})).collect::<Vec<_>>()}), mail, |a, r| {
+            for i in 0..word_count() { remove(&format!("dove {i}")); remove(&format!("parola {i}")) } remove("quante parole");
+            let silent = list(&r["unreachable"]).iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>().join(", ");
+            let mut t = if n(&r, "starred") > 0 { tr!("Regola salvata. Mail contrassegnate adesso: {0}.", n(&r, "starred")) } else { tr!("Regola salvata: vale per le mail che arrivano da ora.") };
+            if !silent.is_empty() { t += " "; t += &tr!("Queste caselle non hanno risposto: {0}.", silent) }
+            put("regole", r["rules"].clone()); a.of(&t); a.refresh();
+        });
+    });
+    c.caption(tr!("Basta l’inizio della parola: “fattur” trova fattura e fatture. Maiuscole e accenti non contano. Se togli la stella a mano, la regola non la rimette."));
+}
+fn drives(c: &mut Card) {
+    let Some(j) = datum("dischi") else { return };
+    let (mine, rest) = (list(&j["drives"]), list(&j["available"]));
+    if mine.is_empty() && rest.is_empty() { return }
+    c.tab(); c.heading(tr!("File troppo grandi per una mail"));
+    for x in mine { let (id, label) = (crate::api::q(s(&x, "id")), crate::uploads::drive(s(&x, "kind")).to_string()); c.entry(Entry::of(format!("{label} · {}", s(&x, "email"))).with("", tr!("Scollega"), move |a| { let id = id.clone(); a.ask(&tr!("Scollegare {0}?", label), &tr!("I file già caricati e i loro link restano."), &tr!("Scollega"), true, move |a| sheet::submit(a, "DELETE", format!("api/drives/{id}"), Value::Null, mail, |_, v| put("dischi", v))) })); }
+    for who in ["google", "microsoft"] { if rest.iter().any(|x| x == who) {
+        if v("disco") == who { site_sign_in::push(c, who, site_sign_in::What::File, json!({"email": "", "displayName": "", "color": ""}), mail, |a, t| { remove("disco"); if let Some(t) = t { a.of(&t) } mail(a); sheet::ask(a, "api/drives", "dischi", mail) }); }
+        else { c.icon_button("tasto2", if who == "google" { "i_google" } else { "i_microsoft" }, tr!("Collega {0}", crate::uploads::drive(who)), move |a| { remove("aspetto"); write_down("disco", who); mail(a) }); }
+    } }
+    c.caption(tr!("Vanno nel tuo spazio e nella mail resta un link di sola lettura. Posta te lo chiede ogni volta, prima di caricare."));
+}
+fn signatures(a: &App, c: &mut Card) {
+    let mailboxes: Vec<(String, String)> = a.p.borrow().mailboxes.iter().map(|c: &state::Mailbox| (c.id.clone(), c.view().to_string())).collect();
+    let its = pref(a, "signatures");
+    let id = v("firma di");
+    c.tab(); c.heading(tr!("Firma"));
+    if mailboxes.len() > 1 { let l = std::iter::once((String::new(), tr!("Tutte le caselle"))).chain(mailboxes.iter().map(|(k, n)| (k.clone(), if its[k].is_string() { format!("{n} {}", tr!("(diversa)")) } else { n.clone() }))).collect(); c.chosen(tr!("Casella della firma"), l, &id, |a, k| { write_down("firma di", k); remove("firma"); mail(a) }); }
+    let own_one = its[&id].is_string();
+    if !id.is_empty() { let (k, all_ones, shared) = (id.clone(), its.clone(), pref(a, "signature")); c.yes(tr!("Firma diversa per questa casella"), "", own_one, move |a, yes| { let mut t = if all_ones.is_object() { all_ones.clone() } else { json!({}) }; if yes { t[&k] = shared.clone() } else if let Some(o) = t.as_object_mut() { o.remove(&k); } remove("firma"); a.set_preference("signatures", t, mail) }); if !own_one { return } }
+    let now = if id.is_empty() { pref(a, "signature") } else { its[&id].clone() };
+    c.area("firma", "", now.as_str().unwrap_or("")).icon_button("tasto2", "", tr!("Salva"), move |a| {
+        let t: Value = v("firma").into();
+        let after = |a: &Rc<App>| { a.of(&tr!("Firma salvata")); mail(a) };
+        if id.is_empty() { a.set_preference("signature", t, after) } else { let mut l = its.clone(); l[&id] = t; a.set_preference("signatures", l, after) }
+    });
+}
+
+// ---- notifications and this computer ----
+
+fn notices_tab(a: &Rc<App>) {
+    let mut c = card(a, "avvisi");
+    let lit = a.store.load().notices;
+    c.tab(); c.heading(tr!("Su questo dispositivo")).yes(tr!("Avvisami della posta nuova"), tr!("Il programma resta collegato al tuo server, anche chiuso accanto all’orologio."), lit, |a, yes| { a.store.change(|i| i.notices = yes); notices::wake(); tray::update(a); notices_tab(a) });
+    if lit { yes(a, &mut c, tr!("Solo per i messaggi di persone"), String::new(), "notifyPeopleOnly", notices_tab); between(a, &mut c, tr!("Cosa mostrano"), "notificationContent", vec![("preview".into(), tr!("Mittente, oggetto e inizio del messaggio")), ("full".into(), tr!("Mittente e oggetto")), ("minimal".into(), tr!("Con privacy: solo “Nuovo messaggio” e la casella"))], notices_tab); }
+    show(c, a, "avvisi");
+}
+fn computer(a: &Rc<App>) {
+    let i = a.store.load();
+    let mut c = card(a, "computer");
+    c.tab(); c.yes(tr!("Avvia insieme al PC"), tr!("Si apre nascosta, accanto all’orologio, e avvisa della posta nuova."), startup::col_pc(), |a, yes| { if let Err(e) = startup::change(yes) { a.of(&e.to_string()) } tray::update(a); computer(a) });
+    if cfg!(windows) { c.yes(tr!("Chiedi Windows Hello per aprire"), tr!("Impronta, volto o PIN all’avvio e dopo cinque minuti senza usarla."), i.lock, |a, yes| { lock::change(a, yes); computer(a) }); }
+    c.tab(); c.heading(format!("Posta {}", env!("CARGO_PKG_VERSION"))).caption(tr!("Posta è software libero (AGPL-3.0), derivato da {0}.", "Ratatoskr"));
+    c.icon_button("tasto2", "i_refresh", tr!("Cerca aggiornamenti"), |a| { a.of(&tr!("Cerco…")); update::search_now() });
+    if c_e("da dove") {
+        c.field("repo", tr!("Repo su GitHub"), "", &update::place(&a.store)).secret("gettone", tr!("Token di GitHub"), if a.store.token().is_some() { tr!("Non cambiato") } else { tr!("Solo se la repo è privata") });
+        c.caption(tr!("Da qualunque parte arrivino, si installano solo versioni firmate con la chiave di questa app.")).error(v("esito"));
+        c.icon_button("tasto", "", tr!("Salva e prova"), |a| {
+            let (r, g) = (v("repo").trim().to_string(), v("gettone").trim().to_string());
+            let repo = update::repo(&r);
+            if !r.is_empty() && repo.is_none() { write_down("esito", tr!("Questa non è una repo di GitHub.")); return computer(a) }
+            if !g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') { write_down("esito", tr!("Questo non sembra un token di GitHub.")); return computer(a) }
+            a.store.change(|i| i.repo = repo); if !g.is_empty() { a.store.put_token(Some(g)); remove("gettone") }
+            write_down("esito", tr!("Provo…")); computer(a);
+            let d = a.store.clone();
+            a.run(async move { Ok(update::sample(d).await) }, |a, r| if let Ok(r) = r && sheet::here("impostazioni/computer") { write_down("esito", r.unwrap_or_else(|e| e)); computer(a) });
+        });
+    } else { c.icon_button("tasto2", "", tr!("Da dove si aggiorna"), |a| { write_down("da dove", "1"); computer(a) }); }
+    c.tab(); c.heading(tr!("Server")).caption(tr!("Per usare un altro server esci e scrivi il suo indirizzo."));
+    c.icon_button("rosso", "i_leave", tr!("Esci"), |a| { sheet::close(a); a.f.invoke_footer("esci".into()) });
+    show(c, a, "computer");
+}
+pub fn security(a: &Rc<App>) { let mut c = card(a, "sicurezza"); sic::cards(a, &mut c); show(c, a, "sicurezza") }
+pub fn assistants(a: &Rc<App>) { let mut c = card(a, "assistenti"); sic::assistant_cards(a, &mut c); show(c, a, "assistenti") }
+pub fn sign_ins(a: &Rc<App>) { let mut c = card(a, "accessi"); sic::sign_in_cards(a, &mut c); show(c, a, "accessi") }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rules_and_waits() {
+        assert_eq!(descrivi(&json!({"all": true, "conditions": [{"in": "subject", "words": "fattura"}, {"in": "from", "words": "@example.com"}]})), "Oggetto: “fattura” e Mittente: “@example.com”");
+        assert!(descrivi(&json!({"all": false, "conditions": [{"in": "any", "words": "a"}, {"in": "any", "words": "b"}]})).contains(" oppure "));
+        assert_eq!(rule("from", " x "), json!({"all": true, "conditions": [{"in": "from", "words": "x"}]}));
+        assert_eq!((waiting(0), waiting(30), waiting(60), waiting(120)), (tr!("Non aspettare: parte subito"), "30 secondi".into(), "1 minuto".into(), "2 minuti".into()));
+    }
+    #[test]
+    fn tabs_with_name() { for k in TABS { assert!(!label(k).is_empty()) } }
+}

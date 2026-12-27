@@ -17,7 +17,7 @@ jobs:
       - name: Fotografie
         if: always()
         shell: pwsh
-        run: prove/foto.ps1
+        run: tests/screenshots.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: foto-windows, path: foto }
@@ -37,16 +37,16 @@ jobs:
         if: always()
       - name: Fotografie
         if: always()
-        run: xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session bash prove/foto.sh
+        run: xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session bash tests/screenshots.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: foto-linux, path: foto }
       # The same tour with the AppImage, on a system left without WebKit: the page's own processes must be inside.
       - name: AppImage
         run: |
-          pacchetti/linux.sh target/debug/PostaPC
+          packaging/linux.sh target/debug/PostaPC
           sudo apt-get remove -y -qq 'libwebkit2gtk-4.1*' 'libjavascriptcoregtk-4.1*' > /dev/null
-          APPIMAGE_EXTRACT_AND_RUN=1 PROGRAMMA=$(ls $PWD/uscita/*.AppImage) FOTO=foto-appimage xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session bash prove/foto.sh
+          APPIMAGE_EXTRACT_AND_RUN=1 PROGRAMMA=$(ls $PWD/uscita/*.AppImage) FOTO=foto-appimage xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session bash tests/screenshots.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: foto-appimage, path: foto-appimage }

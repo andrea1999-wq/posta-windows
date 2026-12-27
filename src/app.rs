@@ -1,852 +1,852 @@
 //! The window and what happens in it. Everything here runs on the window's thread; the network runs elsewhere and comes back
-//! with `fai`. The rules on the mail are in `stato.rs`, without windows.
-use crate::{Allegato, Avviso, C, Finestra, I, Nota, RigaElenco, Suggerimento, T, VoceCartella, VoceFilo, VoceSopra, api::{Api, Corpo, Errore, Esito, q}, conversazioni::{Persona, Riga, Rif, partecipanti}, dati::Dati, documento::{self, Modo}, file, filtri::{self, Filtro}, lingua, pagina::Pagina, rete, scorta::{self, Scorta}, stato::{self, Dove, Posta}, tempo, temi};
+//! with `fai`. The rules on the mail are in `state.rs`, without windows.
+use crate::{Attachment, Notice, C, MainWindow, I, Note, ListRow, Suggestion, T, FolderEntry, ThreadEntry, PopupEntry, api::{Api, Body, Error, Outcome, q}, conversations::{Person, Row, MailRef, attendees}, store::Store, document::{self, Way}, file, filters::{self, Filter}, language, page::Page, net, stash::{self, Stash}, state::{self, Where, Mail}, dates, themes};
 use serde_json::{Value, json};
 use slint::{Color, ComponentHandle, Image, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{cell::{Cell, OnceCell, RefCell}, collections::{HashMap, HashSet}, future::Future, rc::Rc, sync::Arc, time::{Duration, Instant}};
 
-pub type Fai = Box<dyn FnOnce(&Rc<App>)>;
-type Scelta = Box<dyn FnOnce(&Rc<App>, &str)>;
+pub type Run = Box<dyn FnOnce(&Rc<App>)>;
+type Chosen = Box<dyn FnOnce(&Rc<App>, &str)>;
 pub struct App {
-    pub f: Finestra,
-    pub api: Arc<Api>, pub dati: Arc<Dati>, pub scorta: Arc<Scorta>, pub rt: tokio::runtime::Runtime,
-    pub p: RefCell<Posta>,
-    righe: RefCell<Vec<Riga>>, modello: Rc<VecModel<RigaElenco>>, segnate: RefCell<HashSet<Rif>>,
-    carica: Cell<bool>, rileggere: Cell<bool>, chiuse: RefCell<HashMap<String, bool>>,
-    pub aperta: RefCell<Option<Riga>>, pub letto: RefCell<Option<Value>>, bianco: Cell<bool>, controllo: RefCell<HashMap<Rif, Value>>,
-    pub pagina: Pagina, foto: RefCell<HashMap<String, Option<Image>>>, porte: Arc<tokio::sync::Semaphore>,
-    menu: RefCell<Option<Scelta>>, domanda: RefCell<Option<Fai>>, avviso: RefCell<Option<Fai>>, timer_avviso: Timer, timer_cerca: Timer, ricerca: Cell<u64>,
-    certificato: RefCell<Option<(String, String)>>, mossa: Cell<Option<Instant>>,
+    pub f: MainWindow,
+    pub api: Arc<Api>, pub store: Arc<Store>, pub stash: Arc<Stash>, pub rt: tokio::runtime::Runtime,
+    pub p: RefCell<Mail>,
+    rows: RefCell<Vec<Row>>, model: Rc<VecModel<ListRow>>, marked: RefCell<HashSet<MailRef>>,
+    upload: Cell<bool>, to_reload: Cell<bool>, shut: RefCell<HashMap<String, bool>>,
+    pub opened: RefCell<Option<Row>>, pub read: RefCell<Option<Value>>, white: Cell<bool>, checker: RefCell<HashMap<MailRef, Value>>,
+    pub page: Page, foto: RefCell<HashMap<String, Option<Image>>>, porte: Arc<tokio::sync::Semaphore>,
+    menu: RefCell<Option<Chosen>>, question: RefCell<Option<Run>>, notice: RefCell<Option<Run>>, notice_timer: Timer, search_timer: Timer, lookup: Cell<u64>,
+    certificate: RefCell<Option<(String, String)>>, move_step: Cell<Option<Instant>>,
 }
 thread_local!(static APP: OnceCell<Rc<App>> = const { OnceCell::new() });
 // Whether the message left halfway has already been looked for, since the last sign-in.
-thread_local!(static RIPRESO: Cell<bool> = const { Cell::new(false) });
+thread_local!(static RESUMED: Cell<bool> = const { Cell::new(false) });
 /// From wherever: on the window's thread, as soon as possible.
-pub fn poi(f: impl FnOnce(&Rc<App>) + Send + 'static) { let _ = slint::invoke_from_event_loop(move || con(f)); }
-pub fn con(f: impl FnOnce(&Rc<App>)) { if let Some(a) = APP.with(|a| a.get().cloned()) { f(&a) } }
-fn testo(s: &str) -> SharedString { s.into() }
-pub fn modello<T: Clone + 'static>(l: Vec<T>) -> ModelRc<T> { ModelRc::new(VecModel::from(l)) }
-const NIENTE: Color = Color::from_argb_encoded(0);
+pub fn then(f: impl FnOnce(&Rc<App>) + Send + 'static) { let _ = slint::invoke_from_event_loop(move || with(f)); }
+pub fn with(f: impl FnOnce(&Rc<App>)) { if let Some(a) = APP.with(|a| a.get().cloned()) { f(&a) } }
+fn caption(s: &str) -> SharedString { s.into() }
+pub fn model<T: Clone + 'static>(l: Vec<T>) -> ModelRc<T> { ModelRc::new(VecModel::from(l)) }
+const NOTHING: Color = Color::from_argb_encoded(0);
 
 impl App {
-    pub fn nuova(dati: Arc<Dati>) -> Result<Rc<App>, Box<dyn std::error::Error>> {
+    pub fn new(store: Arc<Store>) -> Result<Rc<App>, Box<dyn std::error::Error>> {
         let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(3).enable_all().build()?;
-        let i = dati.leggi();
-        lingua::usa(i.lingua.as_deref());
-        let f = Finestra::new()?;
-        let scorta = Arc::new(Scorta::nuova(dati.dir.join("scorta"), dati.chiave_scorta()));
-        let modello = Rc::new(VecModel::default());
-        f.set_righe(modello.clone().into());
-        f.set_menu_largo(i.menu_largo); f.set_elenco_largo(i.elenco_largo);
-        f.window().set_size(slint::LogicalSize::new(i.finestra.0 as f32, i.finestra.1 as f32));
-        f.global::<I>().on_di(|n| temi::icona(&n));
-        f.global::<T>().on_traduci(|k, _| lingua::componi(&k, &[]).into());
-        let a = Rc::new(App { f, api: Arc::new(Api::nuova(dati.clone())), dati, scorta, rt, p: Default::default(), righe: Default::default(), modello, segnate: Default::default(), carica: Cell::new(false), rileggere: Cell::new(false), chiuse: Default::default(), aperta: Default::default(), letto: Default::default(), bianco: Cell::new(false), controllo: Default::default(), pagina: Pagina::default(), foto: Default::default(), porte: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), domanda: Default::default(), avviso: Default::default(), timer_avviso: Timer::default(), timer_cerca: Timer::default(), ricerca: Cell::new(0), certificato: Default::default(), mossa: Cell::new(None) });
+        let i = store.load();
+        language::uses(i.language.as_deref());
+        let f = MainWindow::new()?;
+        let stash = Arc::new(Stash::new(store.dir.join("scorta"), store.stash_key()));
+        let model = Rc::new(VecModel::default());
+        f.set_rows(model.clone().into());
+        f.set_menu_width(i.menu_width); f.set_list_width(i.list_width);
+        f.window().set_size(slint::LogicalSize::new(i.window.0 as f32, i.window.1 as f32));
+        f.global::<I>().on_of(|n| themes::glyph(&n));
+        f.global::<T>().on_translate(|k, _| language::compose(&k, &[]).into());
+        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), white: Cell::new(false), checker: Default::default(), page: Page::default(), foto: Default::default(), porte: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None) });
         APP.with(|x| { let _ = x.set(a.clone()); });
-        a.colori();
-        a.collega();
+        a.colors();
+        a.link_up();
         Ok(a)
     }
     /// Off the window's thread, then back on it.
-    pub fn fai<T: Send + 'static>(&self, via: impl Future<Output = Esito<T>> + Send + 'static, dopo: impl FnOnce(&Rc<App>, Esito<T>) + Send + 'static) {
-        self.rt.spawn(async move { let r = via.await; poi(move |a| { if matches!(r, Err(Errore::Uscito)) { a.uscito() } dopo(a, r) }) });
+    pub fn run<T: Send + 'static>(&self, via: impl Future<Output = Outcome<T>> + Send + 'static, after: impl FnOnce(&Rc<App>, Outcome<T>) + Send + 'static) {
+        self.rt.spawn(async move { let r = via.await; then(move |a| { if matches!(r, Err(Error::GoneOut)) { a.gone_out() } after(a, r) }) });
     }
     /// A request whose answer isn't looked at closely: only what went wrong is said.
-    pub fn manda(&self, metodo: &'static str, via: String, v: Value, dopo: impl FnOnce(&Rc<App>, Value) + Send + 'static) {
+    pub fn submit(&self, method: &'static str, via: String, v: Value, after: impl FnOnce(&Rc<App>, Value) + Send + 'static) {
         let api = self.api.clone();
-        self.fai(async move { api.manda(metodo, &via, v).await }, |a, r| match r { Ok(v) => dopo(a, v), Err(e) => a.sbaglio(&e) });
+        self.run(async move { api.submit(method, &via, v).await }, |a, r| match r { Ok(v) => after(a, v), Err(e) => a.mistake(&e) });
     }
-    pub fn sbaglio(&self, e: &Errore) { if *e != Errore::Uscito { self.di(&e.spiega()) } }
-    pub fn di(&self, t: &str) { self.avvisa(t, None) }
-    pub fn avvisa(&self, t: &str, azione: Option<(String, Fai)>) { let s = if azione.is_some() { 9 } else { 5 }; self.avvisa_per(t, azione, s) }
-    pub fn avvisa_per(&self, t: &str, azione: Option<(String, Fai)>, durata: u64) {
-        let (nome, fai) = match azione { Some((n, f)) => (n, Some(f)), None => (String::new(), None) };
-        *self.avviso.borrow_mut() = fai;
-        self.f.set_avviso(Avviso { testo: t.into(), azione: nome.into() });
-        self.f.set_avviso_aperto(true);
-        self.timer_avviso.start(TimerMode::SingleShot, Duration::from_secs(durata), || con(|a| a.f.set_avviso_aperto(false)));
+    pub fn mistake(&self, e: &Error) { if *e != Error::GoneOut { self.of(&e.explain()) } }
+    pub fn of(&self, t: &str) { self.notify(t, None) }
+    pub fn notify(&self, t: &str, action: Option<(String, Run)>) { let s = if action.is_some() { 9 } else { 5 }; self.notify_for(t, action, s) }
+    pub fn notify_for(&self, t: &str, action: Option<(String, Run)>, duration: u64) {
+        let (label, run) = match action { Some((n, f)) => (n, Some(f)), None => (String::new(), None) };
+        *self.notice.borrow_mut() = run;
+        self.f.set_notice(Notice { caption: t.into(), action: label.into() });
+        self.f.set_notice_open(true);
+        self.notice_timer.start(TimerMode::SingleShot, Duration::from_secs(duration), || with(|a| a.f.set_notice_open(false)));
     }
-    pub fn chiedi(&self, titolo: &str, spiega: &str, si: &str, rossa: bool, fai: impl FnOnce(&Rc<App>) + 'static) {
-        *self.domanda.borrow_mut() = Some(Box::new(fai));
-        self.f.set_domanda(titolo.into()); self.f.set_domanda_testo(spiega.into()); self.f.set_domanda_si(si.into()); self.f.set_domanda_rossa(rossa); self.f.set_domanda_aperta(true);
+    pub fn ask(&self, heading: &str, explain: &str, yes: &str, red_one: bool, run: impl FnOnce(&Rc<App>) + 'static) {
+        *self.question.borrow_mut() = Some(Box::new(run));
+        self.f.set_question(heading.into()); self.f.set_question_text(explain.into()); self.f.set_question_yes(yes.into()); self.f.set_question_danger(red_one); self.f.set_question_open(true);
     }
-    pub fn apri_menu(&self, x: f32, y: f32, voci: Vec<VoceSopra>, scelta: impl FnOnce(&Rc<App>, &str) + 'static) {
-        if voci.is_empty() { return }
-        *self.menu.borrow_mut() = Some(Box::new(scelta));
-        self.f.set_menu(modello(voci)); self.f.set_menu_x(x); self.f.set_menu_y(y); self.f.set_menu_aperto(true);
+    pub fn open_menu(&self, x: f32, y: f32, entries: Vec<PopupEntry>, chosen: impl FnOnce(&Rc<App>, &str) + 'static) {
+        if entries.is_empty() { return }
+        *self.menu.borrow_mut() = Some(Box::new(chosen));
+        self.f.set_menu(model(entries)); self.f.set_menu_x(x); self.f.set_menu_y(y); self.f.set_menu_is_open(true);
     }
 
     // ---- look ----
-    pub fn tema(&self) -> &'static temi::Tema { let s = self.f.get_pc_scuro(); temi::tema(&self.dati.leggi().tema, s) }
-    pub fn colori(&self) { let i = self.dati.leggi(); self.tema().applica(&self.f, &i.tinta); self.barra(); if self.aperta.borrow().is_some() { self.disegna_testo() } }
+    pub fn theme(&self) -> &'static themes::Theme { let s = self.f.get_pc_dark(); themes::theme(&self.store.load().theme, s) }
+    pub fn colors(&self) { let i = self.store.load(); self.theme().apply(&self.f, &i.tint); self.bar(); if self.opened.borrow().is_some() { self.draw_text() } }
     /// What the user chose in Posta, on any device, applies here too.
-    fn segui(self: &Rc<Self>) {
-        let (tema, tinta, l) = { let p = self.p.borrow(); let s = |k: &str| p.preferenza(k).as_str().map(String::from); (s("theme").unwrap_or("system".into()), s("accent").unwrap_or("blue".into()), s("language")) };
-        let i = self.dati.leggi();
-        if (&i.tema, &i.tinta, &i.lingua) == (&tema, &tinta, &l) { return }
-        self.dati.cambia(|i| { i.tema = tema; i.tinta = tinta; i.lingua = l.clone() });
-        if lingua::usa(l.as_deref()) { let t = self.f.global::<T>(); t.set_lingua(t.get_lingua() + 1); self.disegna(); crate::altro::rileggi(self) }
-        self.colori();
+    fn follow(self: &Rc<Self>) {
+        let (theme, tint, l) = { let p = self.p.borrow(); let s = |k: &str| p.preference(k).as_str().map(String::from); (s("theme").unwrap_or("system".into()), s("accent").unwrap_or("blue".into()), s("language")) };
+        let i = self.store.load();
+        if (&i.theme, &i.tint, &i.language) == (&theme, &tint, &l) { return }
+        self.store.change(|i| { i.theme = theme; i.tint = tint; i.language = l.clone() });
+        if language::uses(l.as_deref()) { let t = self.f.global::<T>(); t.set_language(t.get_language() + 1); self.draw(); crate::more::reload(self) }
+        self.colors();
     }
 
     // ---- signing in ----
-    pub fn comincia(self: &Rc<Self>) {
-        let i = self.dati.leggi();
-        if i.url().is_none() { self.f.set_schermata("collega".into()); return }
-        if self.dati.accesso().is_none() { self.f.set_schermata("accesso".into()); return }
-        self.f.set_schermata("posta".into());
-        self.f.invoke_fuoco_elenco();
-        self.dal_disco();
+    pub fn begin(self: &Rc<Self>) {
+        let i = self.store.load();
+        if i.url().is_none() { self.f.set_screen("collega".into()); return }
+        if self.store.sign_in().is_none() { self.f.set_screen("accesso".into()); return }
+        self.f.set_screen("posta".into());
+        self.f.invoke_focus_list();
+        self.from_disk();
         self.io();
-        self.leggi(true, false);
+        self.load(true, false);
     }
     /// As it was last time, while the server answers.
-    fn dal_disco(self: &Rc<Self>) {
-        let l = |k: &str| self.scorta.leggi(k, 30 * scorta::GIORNO).and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-        if let Some(v) = l("io") { self.p.borrow_mut().io = v; self.segui() }
-        if let Some(v) = l("caselle") { self.metti_caselle(&v) }
-        if let Some(v) = l("cartelle") { self.metti_cartelle(&v) }
+    fn from_disk(self: &Rc<Self>) {
+        let l = |k: &str| self.stash.load(k, 30 * stash::DAY).and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+        if let Some(v) = l("io") { self.p.borrow_mut().io = v; self.follow() }
+        if let Some(v) = l("caselle") { self.put_mailboxes(&v) }
+        if let Some(v) = l("cartelle") { self.put_folders(&v) }
     }
-    fn uscito(self: &Rc<Self>) {
-        if self.f.get_schermata() != "posta" { return }
-        self.svuota();
-        self.f.set_schermata("accesso".into());
+    fn gone_out(self: &Rc<Self>) {
+        if self.f.get_screen() != "posta" { return }
+        self.empty_out();
+        self.f.set_screen("accesso".into());
     }
-    pub fn svuota(self: &Rc<Self>) { crate::scrivi::lascia(self); crate::altro::chiudi(self); RIPRESO.set(false); self.scorta.svuota(); *self.p.borrow_mut() = Posta::default(); self.chiudi_lettura(); self.foto.borrow_mut().clear(); self.modello.set_vec(vec![]); self.f.set_cartelle(modello(vec![])); }
+    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.foto.borrow_mut().clear(); self.model.set_vec(vec![]); self.f.set_folders(model(vec![])); }
     fn io(self: &Rc<Self>) {
         let api = self.api.clone();
-        let s = self.scorta.clone();
-        self.fai(async move { let g = s.giro(); let v = api.leggi("api/me").await?; s.scrivi("io", v.to_string().as_bytes(), g); Ok(v) }, |a, r| match r {
-            Ok(v) => { a.f.set_nome_utente(v["name"].as_str().unwrap_or("").into()); a.p.borrow_mut().io = v; a.segui(); a.cartelle() }
-            Err(e) => a.sbaglio(&e),
+        let s = self.stash.clone();
+        self.run(async move { let g = s.round(); let v = api.load("api/me").await?; s.write_down("io", v.to_string().as_bytes(), g); Ok(v) }, |a, r| match r {
+            Ok(v) => { a.f.set_user_name(v["name"].as_str().unwrap_or("").into()); a.p.borrow_mut().io = v; a.follow(); a.folders() }
+            Err(e) => a.mistake(&e),
         });
     }
-    pub fn cartelle(self: &Rc<Self>) {
-        let (api, s) = (self.api.clone(), self.scorta.clone());
-        self.fai(async move { let g = s.giro(); let (c, f) = tokio::try_join!(api.leggi("api/accounts"), api.leggi("api/folders"))?; s.scrivi("caselle", c.to_string().as_bytes(), g); s.scrivi("cartelle", f.to_string().as_bytes(), g); Ok((c, f)) }, |a, r| if let Ok((c, f)) = r { a.metti_caselle(&c); a.metti_cartelle(&f); a.disegna(); if !RIPRESO.replace(true) { crate::scrivi::riprendi(a) } });
-        for (via, quale) in [("api/outbox", 0), ("api/topics", 1), ("api/starred/unread", 2), ("api/searches", 3)] {
+    pub fn folders(self: &Rc<Self>) {
+        let (api, s) = (self.api.clone(), self.stash.clone());
+        self.run(async move { let g = s.round(); let (c, f) = tokio::try_join!(api.load("api/accounts"), api.load("api/folders"))?; s.write_down("caselle", c.to_string().as_bytes(), g); s.write_down("cartelle", f.to_string().as_bytes(), g); Ok((c, f)) }, |a, r| if let Ok((c, f)) = r { a.put_mailboxes(&c); a.put_folders(&f); a.draw(); if !RESUMED.replace(true) { crate::composer::resume(a) } });
+        for (via, which) in [("api/outbox", 0), ("api/topics", 1), ("api/starred/unread", 2), ("api/searches", 3)] {
             let api = self.api.clone();
-            self.fai(async move { api.leggi(via).await }, move |a, r| if let Ok(v) = r {
+            self.run(async move { api.load(via).await }, move |a, r| if let Ok(v) = r {
                 { let mut p = a.p.borrow_mut(); let l = |v: &Value| v.as_array().cloned().unwrap_or_default();
-                  match quale { 0 => p.uscita = l(&v), 1 => p.argomenti = if v["on"] == true { l(&v["topics"]) } else { vec![] }, 2 => p.stelle = v["unread"].as_i64().unwrap_or(0), _ => p.ricerche = l(&v).iter().filter_map(|x| x.as_str().map(Into::into)).collect() } }
-                if quale < 3 { a.disegna_cartelle() }
+                  match which { 0 => p.outbox = l(&v), 1 => p.topics = if v["on"] == true { l(&v["topics"]) } else { vec![] }, 2 => p.stars = v["unread"].as_i64().unwrap_or(0), _ => p.lookups = l(&v).iter().filter_map(|x| x.as_str().map(Into::into)).collect() } }
+                if which < 3 { a.draw_folders() }
             });
         }
     }
-    fn metti_caselle(&self, v: &Value) {
-        let mut l: Vec<stato::Casella> = serde_json::from_value(v.clone()).unwrap_or_default();
+    fn put_mailboxes(&self, v: &Value) {
+        let mut l: Vec<state::Mailbox> = serde_json::from_value(v.clone()).unwrap_or_default();
         let mut p = self.p.borrow_mut();
-        for c in &mut l { if let Some(x) = p.caselle.iter_mut().find(|x| x.id == c.id) { c.cartelle = std::mem::take(&mut x.cartelle) } }
-        p.caselle = l;
+        for c in &mut l { if let Some(x) = p.mailboxes.iter_mut().find(|x| x.id == c.id) { c.folders = std::mem::take(&mut x.folders) } }
+        p.mailboxes = l;
     }
-    fn metti_cartelle(&self, v: &Value) {
+    fn put_folders(&self, v: &Value) {
         { let mut p = self.p.borrow_mut();
-          for x in v.as_array().into_iter().flatten() { if let Some(c) = p.caselle.iter_mut().find(|c| x["accountId"] == c.id) { c.cartelle = serde_json::from_value(x["folders"].clone()).unwrap_or_default(); c.errore = x["error"].as_str().map(Into::into) } } }
-        self.disegna_cartelle();
+          for x in v.as_array().into_iter().flatten() { if let Some(c) = p.mailboxes.iter_mut().find(|c| x["accountId"] == c.id) { c.folders = serde_json::from_value(x["folders"].clone()).unwrap_or_default(); c.error = x["error"].as_str().map(Into::into) } } }
+        self.draw_folders();
     }
-    fn disegna_cartelle(&self) {
+    fn draw_folders(&self) {
         let p = self.p.borrow();
-        let (d, molte) = (&p.dove, p.caselle.len() > 1);
+        let (d, many) = (&p.place, p.mailboxes.len() > 1);
         let mut l = vec![];
-        let voce = |icona: &str, nome: String, numero: i64, casella: &str, cartella: &str| VoceCartella { tipo: "posta".into(), id: casella.into(), cartella: cartella.into(), icona: icona.into(), nome: nome.into(), numero: numero as i32, scelta: d.casella.as_deref().unwrap_or("") == casella && d.cartella == cartella, aperta: true, ..Default::default() };
-        if molte { l.push(voce("i_tutte", tr!("Tutte le caselle"), p.da_leggere(), "", "INBOX")) }
-        if !p.caselle.is_empty() { l.push(voce(if p.stelle > 0 { "i_stella_piena" } else { "i_stella" }, tr!("Contrassegnate"), p.stelle, "", stato::STELLE)) }
-        if molte {
-            l.push(voce("i_invia", tr!("Tutti gli inviati"), 0, "", stato::INVIATI)); l.push(voce("i_bozze", tr!("Tutte le bozze"), 0, "", stato::BOZZE));
-            l.push(voce("i_spam", tr!("Tutto lo spam"), p.caselle.iter().filter_map(|c| c.per_uso("junk")).map(|f| f.da_leggere()).sum(), "", stato::SPAM)); l.push(voce("i_elimina", tr!("Tutto il cestino"), 0, "", stato::CESTINO));
+        let entry = |glyph: &str, label: String, number: i64, mailbox: &str, mail_folder: &str| FolderEntry { variant: "posta".into(), id: mailbox.into(), mail_folder: mail_folder.into(), glyph: glyph.into(), label: label.into(), number: number as i32, chosen: d.mailbox.as_deref().unwrap_or("") == mailbox && d.mail_folder == mail_folder, opened: true, ..Default::default() };
+        if many { l.push(entry("i_all", tr!("Tutte le caselle"), p.unread_count(), "", "INBOX")) }
+        if !p.mailboxes.is_empty() { l.push(entry(if p.stars > 0 { "i_star_full" } else { "i_star" }, tr!("Contrassegnate"), p.stars, "", state::STARS)) }
+        if many {
+            l.push(entry("i_send", tr!("Tutti gli inviati"), 0, "", state::SENT)); l.push(entry("i_drafts", tr!("Tutte le bozze"), 0, "", state::DRAFTS));
+            l.push(entry("i_spam", tr!("Tutto lo spam"), p.mailboxes.iter().filter_map(|c| c.for_usage("junk")).map(|f| f.unread_count()).sum(), "", state::SPAM)); l.push(entry("i_delete", tr!("Tutto il cestino"), 0, "", state::TRASH));
         }
-        let altra = |icona: &str, nome: String, tipo: &str| VoceCartella { tipo: tipo.into(), icona: icona.into(), nome: nome.into(), aperta: true, ..Default::default() };
-        l.push(altra("i_calendario", tr!("Calendario"), "calendario"));
-        if !p.caselle.is_empty() { l.push(altra("i_iscrizioni", tr!("Iscrizioni"), "iscrizioni")); l.push(altra("i_pixel", tr!("Pixel di lettura"), "pixel")) }
-        if !p.uscita.is_empty() { l.push(VoceCartella { numero: p.uscita.len() as i32, rosso: p.uscita.iter().any(|x| x["state"] == "failed"), ..altra("i_orologio", tr!("Posta in uscita"), "uscita") }) }
-        let chiuse = self.chiuse.borrow();
-        let titolo = |id: &str, nome: &str, numero: i64, tinta: Color, aperta: bool| VoceCartella { tipo: "titolo".into(), id: id.into(), nome: nome.into(), numero: numero as i32, tinta, aperta, ..Default::default() };
-        let temi_visti: Vec<&Value> = p.argomenti.iter().filter(|t| t["hidden"] != true).collect();
-        if !temi_visti.is_empty() {
-            let aperta = *chiuse.get(stato::ARGOMENTO).unwrap_or(&true);
-            l.push(titolo(stato::ARGOMENTO, &tr!("Categorie"), 0, self.f.global::<C>().get_giornale(), aperta));
-            if aperta { for t in temi_visti { l.push(voce("i_categorie", t["name"].as_str().unwrap_or("").into(), t["unread"].as_i64().unwrap_or(0), "", &format!("{}{}", stato::ARGOMENTO, t["id"].as_str().unwrap_or("")))) } }
+        let other = |glyph: &str, label: String, variant: &str| FolderEntry { variant: variant.into(), glyph: glyph.into(), label: label.into(), opened: true, ..Default::default() };
+        l.push(other("i_calendar", tr!("Calendario"), "calendario"));
+        if !p.mailboxes.is_empty() { l.push(other("i_subscriptions", tr!("Iscrizioni"), "iscrizioni")); l.push(other("i_pixel", tr!("Pixel di lettura"), "pixel")) }
+        if !p.outbox.is_empty() { l.push(FolderEntry { number: p.outbox.len() as i32, red: p.outbox.iter().any(|x| x["state"] == "failed"), ..other("i_clock", tr!("Posta in uscita"), "uscita") }) }
+        let shut = self.shut.borrow();
+        let heading = |id: &str, label: &str, number: i64, tint: Color, opened: bool| FolderEntry { variant: "titolo".into(), id: id.into(), label: label.into(), number: number as i32, tint, opened, ..Default::default() };
+        let themes_shown: Vec<&Value> = p.topics.iter().filter(|t| t["hidden"] != true).collect();
+        if !themes_shown.is_empty() {
+            let opened = *shut.get(state::TOPIC).unwrap_or(&true);
+            l.push(heading(state::TOPIC, &tr!("Categorie"), 0, self.f.global::<C>().get_newsletter(), opened));
+            if opened { for t in themes_shown { l.push(entry("i_categories", t["name"].as_str().unwrap_or("").into(), t["unread"].as_i64().unwrap_or(0), "", &format!("{}{}", state::TOPIC, t["id"].as_str().unwrap_or("")))) } }
         }
-        for c in &p.caselle {
-            let aperta = *chiuse.get(&c.id).unwrap_or(&(!molte || d.casella.as_ref() == Some(&c.id)));
-            l.push(titolo(&c.id, c.vista(), c.per_uso("inbox").map_or(0, |f| f.da_leggere()), temi::da_testo(&c.color), aperta));
-            if let Some(e) = &c.errore { l.push(VoceCartella { tipo: "errore".into(), nome: e.into(), ..Default::default() }) }
-            if aperta { for f in c.ordinate() { l.push(VoceCartella { rientro: if f.uso().is_empty() { f.dentro() as i32 } else { 0 }, ..voce(icona_uso(f.uso()), f.nome(), f.da_leggere(), &c.id, &f.path) }) } }
+        for c in &p.mailboxes {
+            let opened = *shut.get(&c.id).unwrap_or(&(!many || d.mailbox.as_ref() == Some(&c.id)));
+            l.push(heading(&c.id, c.view(), c.for_usage("inbox").map_or(0, |f| f.unread_count()), themes::from_text(&c.color), opened));
+            if let Some(e) = &c.error { l.push(FolderEntry { variant: "errore".into(), label: e.into(), ..Default::default() }) }
+            if opened { for f in c.sorted() { l.push(FolderEntry { indent: if f.usage().is_empty() { f.dentro() as i32 } else { 0 }, ..entry(icon_usage(f.usage()), f.label(), f.unread_count(), &c.id, &f.path) }) } }
         }
-        drop(chiuse);
-        self.f.set_cartelle(modello(l));
-        let n = p.da_leggere();
-        self.f.set_titolo(self.nome_elenco(&p).into());
-        self.f.set_molte(molte && d.casella.is_none());
-        crate::vassoio::numero(n);
+        drop(shut);
+        self.f.set_folders(model(l));
+        let n = p.unread_count();
+        self.f.set_heading(self.list_name(&p).into());
+        self.f.set_many(many && d.mailbox.is_none());
+        crate::tray::number(n);
     }
-    fn nome_elenco(&self, p: &Posta) -> String {
-        let d = &p.dove;
-        if let Some(c) = d.casella.as_ref().and_then(|c| p.caselle.iter().find(|x| x.id == *c)) { return c.cartelle.iter().find(|f| f.path == d.cartella).map_or_else(|| c.vista().into(), |f| f.nome()) }
-        match d.cartella.as_str() { stato::STELLE => tr!("Contrassegnate"), stato::INVIATI => tr!("Tutti gli inviati"), stato::SPAM => tr!("Tutto lo spam"), stato::BOZZE => tr!("Tutte le bozze"), stato::CESTINO => tr!("Tutto il cestino"),
-            c => match c.strip_prefix(stato::ARGOMENTO) { Some(id) => p.argomenti.iter().find(|t| t["id"] == id).and_then(|t| t["name"].as_str()).unwrap_or("").into(), None => tr!("Posta in arrivo") } }
+    fn list_name(&self, p: &Mail) -> String {
+        let d = &p.place;
+        if let Some(c) = d.mailbox.as_ref().and_then(|c| p.mailboxes.iter().find(|x| x.id == *c)) { return c.folders.iter().find(|f| f.path == d.mail_folder).map_or_else(|| c.view().into(), |f| f.label()) }
+        match d.mail_folder.as_str() { state::STARS => tr!("Contrassegnate"), state::SENT => tr!("Tutti gli inviati"), state::SPAM => tr!("Tutto lo spam"), state::DRAFTS => tr!("Tutte le bozze"), state::TRASH => tr!("Tutto il cestino"),
+            c => match c.strip_prefix(state::TOPIC) { Some(id) => p.topics.iter().find(|t| t["id"] == id).and_then(|t| t["name"].as_str()).unwrap_or("").into(), None => tr!("Posta in arrivo") } }
     }
 
     // ---- list ----
-    pub fn vai(self: &Rc<Self>, d: Dove) {
-        self.p.borrow_mut().vai(d);
-        self.segnate.borrow_mut().clear();
-        self.carica.set(false); self.rileggere.set(false);
-        self.modello.set_vec(vec![]);
-        self.disegna();
-        self.leggi(true, false);
+    pub fn go(self: &Rc<Self>, d: Where) {
+        self.p.borrow_mut().go(d);
+        self.marked.borrow_mut().clear();
+        self.upload.set(false); self.to_reload.set(false);
+        self.model.set_vec(vec![]);
+        self.draw();
+        self.load(true, false);
     }
     /// The first page: from the disk, then what the server remembers (`svelta`), then the real one.
-    pub fn leggi(self: &Rc<Self>, svelta: bool, fresco: bool) {
-        if self.carica.get() { self.rileggere.set(true); return }
-        self.carica.set(true);
-        let (d, giro, vuoto) = { let p = self.p.borrow(); (p.dove.clone(), p.giro, p.messaggi.is_empty()) };
-        self.f.set_carica(vuoto || fresco);
-        let chiave = format!("elenco {}", d.chiesta(None, false, false, true));
-        if vuoto && let Some(p) = self.scorta.leggi(&chiave, 7 * scorta::GIORNO).and_then(|b| serde_json::from_slice::<stato::Pagina>(&b).ok()) { self.arriva(&d, giro, stato::Pagina { stale: true, ..p }) }
-        let (api, s) = (self.api.clone(), self.scorta.clone());
-        let (via, vera) = (d.chiesta(None, svelta, fresco, !vuoto), d.chiesta(None, false, false, false));
+    pub fn load(self: &Rc<Self>, quick: bool, fresh: bool) {
+        if self.upload.get() { self.to_reload.set(true); return }
+        self.upload.set(true);
+        let (d, round, placeholder) = { let p = self.p.borrow(); (p.place.clone(), p.round, p.mails.is_empty()) };
+        self.f.set_upload(placeholder || fresh);
+        let key = format!("elenco {}", d.asked(None, false, false, true));
+        if placeholder && let Some(p) = self.stash.load(&key, 7 * stash::DAY).and_then(|b| serde_json::from_slice::<state::Page>(&b).ok()) { self.arrives(&d, round, state::Page { stale: true, ..p }) }
+        let (api, s) = (self.api.clone(), self.stash.clone());
+        let (via, real) = (d.asked(None, quick, fresh, !placeholder), d.asked(None, false, false, false));
         self.rt.spawn(async move {
-            let mut r = pagina(&api, &via).await;
-            let presto = matches!(&r, Ok(p) if p.stale);
-            if presto { let (d2, p) = (d.clone(), r.as_ref().ok().cloned().unwrap_or_default()); poi(move |a| a.arriva(&d2, giro, p)); r = pagina(&api, &vera).await }
-            if let Ok(p) = &r && !p.stale && let Ok(b) = serde_json::to_vec(p) { s.scrivi(&chiave, &b, s.giro()) }
-            poi(move |a| {
-                if a.p.borrow().dove != d { return }
-                a.carica.set(false); a.f.set_carica(false);
-                match r { Ok(p) => { let mancano = !p.pending.is_empty() && !d.cerca.is_empty(); if let Some(e) = p.errors.first().and_then(|e| e["error"].as_str()) { a.di(e) } a.arriva(&d, giro, p); if mancano { a.ancora() } }
-                    Err(Errore::Uscito) => a.uscito(), Err(e) => { a.p.borrow_mut().arrivata = true; a.disegna(); a.avvisa(&e.spiega(), Some((tr!("Riprova"), Box::new(|a| a.leggi(false, false))))) } }
-                if a.rileggere.replace(false) { a.leggi(false, false) }
+            let mut r = page(&api, &via).await;
+            let soon = matches!(&r, Ok(p) if p.stale);
+            if soon { let (d2, p) = (d.clone(), r.as_ref().ok().cloned().unwrap_or_default()); then(move |a| a.arrives(&d2, round, p)); r = page(&api, &real).await }
+            if let Ok(p) = &r && !p.stale && let Ok(b) = serde_json::to_vec(p) { s.write_down(&key, &b, s.round()) }
+            then(move |a| {
+                if a.p.borrow().place != d { return }
+                a.upload.set(false); a.f.set_upload(false);
+                match r { Ok(p) => { let lacking = !p.pending.is_empty() && !d.search.is_empty(); if let Some(e) = p.errors.first().and_then(|e| e["error"].as_str()) { a.of(e) } a.arrives(&d, round, p); if lacking { a.again() } }
+                    Err(Error::GoneOut) => a.gone_out(), Err(e) => { a.p.borrow_mut().arrival = true; a.draw(); a.notify(&e.explain(), Some((tr!("Riprova"), Box::new(|a| a.load(false, false))))) } }
+                if a.to_reload.replace(false) { a.load(false, false) }
             });
         });
     }
-    fn arriva(self: &Rc<Self>, d: &Dove, giro: u64, x: stato::Pagina) {
-        { let mut p = self.p.borrow_mut(); if p.dove != *d { return } if p.giro != giro { drop(p); self.rileggere.set(true); return } p.prima_pagina(x) }
-        self.disegna();
+    fn arrives(self: &Rc<Self>, d: &Where, round: u64, x: state::Page) {
+        { let mut p = self.p.borrow_mut(); if p.place != *d { return } if p.round != round { drop(p); self.to_reload.set(true); return } p.first_page(x) }
+        self.draw();
     }
-    fn ancora(self: &Rc<Self>) {
-        if self.carica.get() { return }
-        let (d, c) = { let p = self.p.borrow(); let Some(c) = p.cursore.clone() else { return }; (p.dove.clone(), c) };
-        self.carica.set(true); self.f.set_carica(true);
-        let (api, via) = (self.api.clone(), d.chiesta(Some(&c), false, false, false));
-        self.fai(async move { pagina(&api, &via).await }, move |a, r| {
-            if a.p.borrow().dove != d { return }
-            a.carica.set(false); a.f.set_carica(false);
-            match r { Ok(p) => { let mancano = !p.pending.is_empty(); a.p.borrow_mut().altra_pagina(p); a.disegna(); if mancano || a.righe.borrow().len() < 15 { a.ancora() } } Err(e) => a.sbaglio(&e) }
-            if a.rileggere.replace(false) { a.leggi(false, false) }
+    fn again(self: &Rc<Self>) {
+        if self.upload.get() { return }
+        let (d, c) = { let p = self.p.borrow(); let Some(c) = p.caret.clone() else { return }; (p.place.clone(), c) };
+        self.upload.set(true); self.f.set_upload(true);
+        let (api, via) = (self.api.clone(), d.asked(Some(&c), false, false, false));
+        self.run(async move { page(&api, &via).await }, move |a, r| {
+            if a.p.borrow().place != d { return }
+            a.upload.set(false); a.f.set_upload(false);
+            match r { Ok(p) => { let lacking = !p.pending.is_empty(); a.p.borrow_mut().other_page(p); a.draw(); if lacking || a.rows.borrow().len() < 15 { a.again() } } Err(e) => a.mistake(&e) }
+            if a.to_reload.replace(false) { a.load(false, false) }
         });
     }
-    pub fn disegna(self: &Rc<Self>) {
-        let righe = self.p.borrow().righe();
-        let (nuove, foto) = {
-            let (p, segnate, aperta) = (self.p.borrow(), self.segnate.borrow(), self.aperta.borrow());
-            let ora = chrono::Local::now();
-            let mie = matches!(p.dove.uso(&p), "sent" | "drafts");
-            let con_foto = p.preferenza("contactPhotos") != false;
+    pub fn draw(self: &Rc<Self>) {
+        let rows = self.p.borrow().rows();
+        let (new_ones, foto) = {
+            let (p, marked, opened) = (self.p.borrow(), self.marked.borrow(), self.opened.borrow());
+            let now = chrono::Local::now();
+            let my_ones = matches!(p.place.usage(&p), "sent" | "drafts");
+            let with_photo = p.preference("contactPhotos") != false;
             let mut foto = vec![];
-            let l: Vec<RigaElenco> = righe.iter().map(|r| {
-                let m = &r.capo;
-                let chi = if mie { m.to.first() } else { r.filo.last().and_then(|m| m.from.first()).or(m.from.first()) };
-                let (indirizzo, vista) = chi.map_or(("", String::new()), |c| (c.address.as_str(), c.vista().to_string()));
-                let nome = if mie { let a = m.to.iter().map(|x| x.vista()).collect::<Vec<_>>().join(", "); tr!("A: {0}", if a.is_empty() { tr!("(nessun destinatario)") } else { a }) } else { let x = partecipanti(&r.filo, |i| p.mio(i)); if x.is_empty() { tr!("(mittente sconosciuto)") } else { x } };
-                let immagine = if con_foto { chi.and_then(|c| self.foto_di(c, &mut foto)) } else { None };
-                RigaElenco { chiave: format!("{:?}", m.rif).into(), chi: nome.into(), oggetto: if m.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { testo(&m.subject) }, anteprima: testo(&m.snippet),
-                    data: tempo::breve(m.snoozed_until.as_deref().and_then(tempo::istante).or_else(|| tempo::istante(&m.date)).unwrap_or(m.arrived), ora).into(), quanti: r.filo.len() as i32, letta: r.letta(), stella: r.stella(), risposta: r.risposta(), allegati: r.allegati(), bozza: m.draft, sospetta: m.spam.as_ref().is_some_and(|s| !s.is_empty()),
-                    iniziali: temi::iniziali(&vista).into(), tinta: temi::tinta_di(indirizzo), foto: immagine.unwrap_or_default(), casella: p.caselle.iter().find(|c| c.id == m.rif.account_id).map_or(NIENTE, |c| temi::da_testo(&c.color)), scelta: aperta.as_ref().is_some_and(|a| r.ha(&a.capo.rif)), segnata: segnate.contains(&m.rif) }
+            let l: Vec<ListRow> = rows.iter().map(|r| {
+                let m = &r.lead;
+                let who = if my_ones { m.to.first() } else { r.thread.last().and_then(|m| m.from.first()).or(m.from.first()) };
+                let (addr, view) = who.map_or(("", String::new()), |c| (c.address.as_str(), c.view().to_string()));
+                let label = if my_ones { let a = m.to.iter().map(|x| x.view()).collect::<Vec<_>>().join(", "); tr!("A: {0}", if a.is_empty() { tr!("(nessun destinatario)") } else { a }) } else { let x = attendees(&r.thread, |i| p.own(i)); if x.is_empty() { tr!("(mittente sconosciuto)") } else { x } };
+                let picture = if with_photo { who.and_then(|c| self.photo_of(c, &mut foto)) } else { None };
+                ListRow { key: format!("{:?}", m.mail_ref).into(), who: label.into(), subject_line: if m.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { caption(&m.subject) }, preview: caption(&m.snippet),
+                    data: dates::short(m.snoozed_until.as_deref().and_then(dates::instant).or_else(|| dates::instant(&m.date)).unwrap_or(m.arrived), now).into(), how_many: r.thread.len() as i32, is_read: r.is_read(), star: r.star(), answer: r.answer(), attachments: r.attachments(), draft: m.draft, suspicious: m.spam.as_ref().is_some_and(|s| !s.is_empty()),
+                    initials: themes::initials(&view).into(), tint: themes::tint_of(addr), foto: picture.unwrap_or_default(), mailbox: p.mailboxes.iter().find(|c| c.id == m.mail_ref.account_id).map_or(NOTHING, |c| themes::from_text(&c.color)), chosen: opened.as_ref().is_some_and(|a| r.has(&a.lead.mail_ref)), marked_one: marked.contains(&m.mail_ref) }
             }).collect();
-            let vuoto = if !p.arrivata { String::new() } else if !p.dove.cerca.is_empty() { tr!("Nessun messaggio trovato") } else if p.dove.non_letti { tr!("Hai letto tutto") } else { tr!("Nessun messaggio") };
-            self.f.set_vuoto(vuoto.into()); self.f.set_altre(p.cursore.is_some()); self.f.set_non_letti(p.dove.non_letti); self.f.set_segnate(segnate.len() as i32);
+            let placeholder = if !p.arrival { String::new() } else if !p.place.search.is_empty() { tr!("Nessun messaggio trovato") } else if p.place.unread_only { tr!("Hai letto tutto") } else { tr!("Nessun messaggio") };
+            self.f.set_placeholder(placeholder.into()); self.f.set_others(p.caret.is_some()); self.f.set_unread_only(p.place.unread_only); self.f.set_marked(marked.len() as i32);
             (l, foto)
         };
-        *self.righe.borrow_mut() = righe;
-        aggiorna(&self.modello, nuove);
-        self.disegna_cartelle();
-        for (e, v) in foto { self.chiedi_foto(e, v) }
+        *self.rows.borrow_mut() = rows;
+        update(&self.model, new_ones);
+        self.draw_folders();
+        for (e, v) in foto { self.ask_photos(e, v) }
     }
     /// The picture if it's here; otherwise it goes among those to ask for.
-    fn foto_di(&self, c: &Persona, chieste: &mut Vec<(String, Option<String>)>) -> Option<Image> {
+    fn photo_of(&self, c: &Person, asked_ones: &mut Vec<(String, Option<String>)>) -> Option<Image> {
         if c.address.is_empty() || c.photo.as_deref() == Some("") { return None }
         let k = format!("{} {}", c.address.to_lowercase(), c.photo.as_deref().unwrap_or(""));
         if let Some(x) = self.foto.borrow().get(&k) { return x.clone() }
         self.foto.borrow_mut().insert(k, None);
-        chieste.push((c.address.clone(), c.photo.clone()));
+        asked_ones.push((c.address.clone(), c.photo.clone()));
         None
     }
-    fn chiedi_foto(&self, indirizzo: String, versione: Option<String>) {
-        let (api, s, porte) = (self.api.clone(), self.scorta.clone(), self.porte.clone());
+    fn ask_photos(&self, addr: String, version: Option<String>) {
+        let (api, s, porte) = (self.api.clone(), self.stash.clone(), self.porte.clone());
         self.rt.spawn(async move {
-            let k = format!("{} {}", indirizzo.to_lowercase(), versione.as_deref().unwrap_or(""));
+            let k = format!("{} {}", addr.to_lowercase(), version.as_deref().unwrap_or(""));
             // Without a version one can't know whether it's still the same one.
-            let vale = if versione.is_some() { 30 * scorta::GIORNO } else { scorta::GIORNO };
-            let nome = format!("foto {k}");
-            let b = match s.leggi(&nome, vale) { Some(b) => b, None => {
+            let holds = if version.is_some() { 30 * stash::DAY } else { stash::DAY };
+            let label = format!("foto {k}");
+            let b = match s.load(&label, holds) { Some(b) => b, None => {
                 let Ok(_p) = porte.acquire().await else { return };
-                let g = s.giro();
-                let Ok(b) = api.byte(&format!("api/avatar?email={}{}", q(&indirizzo), versione.map(|v| format!("&v={}", q(&v))).unwrap_or_default())).await else { return };
-                s.scrivi(&nome, &b, g); b
+                let g = s.round();
+                let Ok(b) = api.byte(&format!("api/avatar?email={}{}", q(&addr), version.map(|v| format!("&v={}", q(&v))).unwrap_or_default())).await else { return };
+                s.write_down(&label, &b, g); b
             } };
-            poi(move |a| { let Ok(i) = Image::load_from_data(&b, None) else { return }; a.foto.borrow_mut().insert(k, Some(i.clone())); a.metti_foto(&indirizzo.to_lowercase(), i) });
+            then(move |a| { let Ok(i) = Image::load_from_data(&b, None) else { return }; a.foto.borrow_mut().insert(k, Some(i.clone())); a.put_foto(&addr.to_lowercase(), i) });
         });
     }
     /// Only the rows of that sender are drawn again.
-    fn metti_foto(&self, indirizzo: &str, i: Image) {
+    fn put_foto(&self, addr: &str, i: Image) {
         let p = self.p.borrow();
-        let mie = matches!(p.dove.uso(&p), "sent" | "drafts");
-        for (n, r) in self.righe.borrow().iter().enumerate() {
-            let chi = if mie { r.capo.to.first() } else { r.filo.last().and_then(|m| m.from.first()) };
-            if chi.is_some_and(|c| c.address.eq_ignore_ascii_case(indirizzo)) && let Some(x) = self.modello.row_data(n) { self.modello.set_row_data(n, RigaElenco { foto: i.clone(), ..x }) }
+        let my_ones = matches!(p.place.usage(&p), "sent" | "drafts");
+        for (n, r) in self.rows.borrow().iter().enumerate() {
+            let who = if my_ones { r.lead.to.first() } else { r.thread.last().and_then(|m| m.from.first()) };
+            if who.is_some_and(|c| c.address.eq_ignore_ascii_case(addr)) && let Some(x) = self.model.row_data(n) { self.model.set_row_data(n, ListRow { foto: i.clone(), ..x }) }
         }
-        let filo = self.f.get_filo();
-        if let Some(r) = self.aperta.borrow().as_ref() { for (n, m) in r.filo.iter().enumerate() { if m.from.first().is_some_and(|c| c.address.eq_ignore_ascii_case(indirizzo)) && let Some(x) = filo.row_data(n) { filo.set_row_data(n, VoceFilo { foto: i.clone(), ..x }) } } }
+        let thread = self.f.get_thread();
+        if let Some(r) = self.opened.borrow().as_ref() { for (n, m) in r.thread.iter().enumerate() { if m.from.first().is_some_and(|c| c.address.eq_ignore_ascii_case(addr)) && let Some(x) = thread.row_data(n) { thread.set_row_data(n, ThreadEntry { foto: i.clone(), ..x }) } } }
     }
 
     // ---- actions ----
-    pub fn riga(&self, n: i32) -> Option<Riga> { self.righe.borrow().get(n as usize).cloned() }
-    fn scelte(&self) -> Vec<Riga> { let s = self.segnate.borrow(); self.righe.borrow().iter().filter(|r| s.contains(&r.capo.rif)).cloned().collect() }
+    pub fn row(&self, n: i32) -> Option<Row> { self.rows.borrow().get(n as usize).cloned() }
+    fn choices(&self) -> Vec<Row> { let s = self.marked.borrow(); self.rows.borrow().iter().filter(|r| s.contains(&r.lead.mail_ref)).cloned().collect() }
     /// It shows at once; if the server says no, everything goes back.
-    pub fn agisci(self: &Rc<Self>, rif: Vec<Rif>, azione: Value, detto: Option<String>) {
-        if rif.is_empty() { return }
-        let prima = self.p.borrow_mut().subito(&rif, &azione);
-        let via = !matches!(azione["type"].as_str(), Some("seen" | "flagged"));
-        if via { self.segnate.borrow_mut().retain(|r| !rif.contains(r)); if self.aperta.borrow().as_ref().is_some_and(|r| r.membri.iter().any(|m| rif.contains(&m.rif))) { self.dopo_aperta() } }
-        else { self.segui_aperta() }
-        self.disegna();
-        let (api, corpo) = (self.api.clone(), stato::corpo_azione(&rif, &azione));
-        let prima = SoloQui(prima);
-        self.fai(async move { api.manda("POST", "api/messages/actions", corpo).await }, move |a, r| { let prima = prima; match r {
-            Ok(v) => { if let Some(d) = detto { let u = v["undo"].as_array().cloned().unwrap_or_default(); a.avvisa(&d, (!u.is_empty()).then(|| (tr!("Annulla§disfa"), Box::new(move |a: &Rc<App>| a.annulla(u)) as Fai))) } a.cartelle() }
-            Err(e) => { a.p.borrow_mut().torna(prima.0); a.segui_aperta(); a.disegna(); a.sbaglio(&e) }
+    pub fn act(self: &Rc<Self>, mail_ref: Vec<MailRef>, action: Value, said: Option<String>) {
+        if mail_ref.is_empty() { return }
+        let before = self.p.borrow_mut().at_once(&mail_ref, &action);
+        let via = !matches!(action["type"].as_str(), Some("seen" | "flagged"));
+        if via { self.marked.borrow_mut().retain(|r| !mail_ref.contains(r)); if self.opened.borrow().as_ref().is_some_and(|r| r.members.iter().any(|m| mail_ref.contains(&m.mail_ref))) { self.after_open() } }
+        else { self.follow_open() }
+        self.draw();
+        let (api, body) = (self.api.clone(), state::action_body(&mail_ref, &action));
+        let before = OnlyHere(before);
+        self.run(async move { api.submit("POST", "api/messages/actions", body).await }, move |a, r| { let before = before; match r {
+            Ok(v) => { if let Some(d) = said { let u = v["undo"].as_array().cloned().unwrap_or_default(); a.notify(&d, (!u.is_empty()).then(|| (tr!("Annulla§disfa"), Box::new(move |a: &Rc<App>| a.cancel(u)) as Run))) } a.folders() }
+            Err(e) => { a.p.borrow_mut().come_back(before.0); a.follow_open(); a.draw(); a.mistake(&e) }
         } });
     }
     /// Done, and it can be undone.
-    pub fn fatto_con_ritorno(self: &Rc<Self>, t: &str, undo: Vec<Value>) { self.avvisa(t, (!undo.is_empty()).then(|| (tr!("Annulla§disfa"), Box::new(move |a: &Rc<App>| a.annulla(undo)) as Fai))) }
-    fn annulla(self: &Rc<Self>, l: Vec<Value>) {
+    pub fn done_with_undo(self: &Rc<Self>, t: &str, undo: Vec<Value>) { self.notify(t, (!undo.is_empty()).then(|| (tr!("Annulla§disfa"), Box::new(move |a: &Rc<App>| a.cancel(undo)) as Run))) }
+    fn cancel(self: &Rc<Self>, l: Vec<Value>) {
         let api = self.api.clone();
-        self.fai(async move {
-            for u in l { let rif: Vec<Rif> = u["uids"].as_array().into_iter().flatten().filter_map(|n| Some(Rif { account_id: u["accountId"].as_str()?.into(), folder: u["folder"].as_str()?.into(), uid: n.as_i64()?, uid_validity: u["uidValidity"].as_str()?.into() })).collect(); api.manda("POST", "api/messages/actions", stato::corpo_azione(&rif, &json!({"type": "move", "destination": u["restoreTo"]}))).await?; }
+        self.run(async move {
+            for u in l { let mail_ref: Vec<MailRef> = u["uids"].as_array().into_iter().flatten().filter_map(|n| Some(MailRef { account_id: u["accountId"].as_str()?.into(), folder: u["folder"].as_str()?.into(), uid: n.as_i64()?, uid_validity: u["uidValidity"].as_str()?.into() })).collect(); api.submit("POST", "api/messages/actions", state::action_body(&mail_ref, &json!({"type": "move", "destination": u["restoreTo"]}))).await?; }
             Ok(())
-        }, |a, r| { if let Err(e) = r { a.sbaglio(&e) } a.p.borrow_mut().giro += 1; a.leggi(false, false); a.cartelle() });
+        }, |a, r| { if let Err(e) = r { a.mistake(&e) } a.p.borrow_mut().round += 1; a.load(false, false); a.folders() });
     }
-    pub fn segna_lette(self: &Rc<Self>, l: &[Riga], si: bool) { self.agisci(stato::da_segnare(l, si), json!({"type": "seen", "value": si}), None) }
-    fn stelle(self: &Rc<Self>, l: &[Riga], si: bool) { self.agisci(stato::da_stellare(l, si), json!({"type": "flagged", "value": si}), None) }
-    fn archivia(self: &Rc<Self>, l: &[Riga]) { self.agisci(stato::tutti(l), json!({"type": "archive"}), Some(tr!("Archiviato"))) }
-    fn elimina(self: &Rc<Self>, l: Vec<Riga>) {
-        let per_sempre = { let p = self.p.borrow(); l.iter().any(|r| p.uso(&r.capo.rif.account_id, &r.capo.rif.folder) == "trash") };
-        let via = move |a: &Rc<App>| a.agisci(stato::tutti(&l), json!({"type": "delete"}), Some(tr!("Eliminato")));
-        if per_sempre { self.chiedi(&tr!("Eliminare per sempre?"), &tr!("Il messaggio non si potrà più recuperare."), &tr!("Elimina"), true, via) } else { via(self) }
+    pub fn mark_read(self: &Rc<Self>, l: &[Row], yes: bool) { self.act(state::to_mark(l, yes), json!({"type": "seen", "value": yes}), None) }
+    fn stars(self: &Rc<Self>, l: &[Row], yes: bool) { self.act(state::to_star(l, yes), json!({"type": "flagged", "value": yes}), None) }
+    fn archivia(self: &Rc<Self>, l: &[Row]) { self.act(state::all(l), json!({"type": "archive"}), Some(tr!("Archiviato"))) }
+    fn delete(self: &Rc<Self>, l: Vec<Row>) {
+        let forever = { let p = self.p.borrow(); l.iter().any(|r| p.usage(&r.lead.mail_ref.account_id, &r.lead.mail_ref.folder) == "trash") };
+        let via = move |a: &Rc<App>| a.act(state::all(&l), json!({"type": "delete"}), Some(tr!("Eliminato")));
+        if forever { self.ask(&tr!("Eliminare per sempre?"), &tr!("Il messaggio non si potrà più recuperare."), &tr!("Elimina"), true, via) } else { via(self) }
     }
-    fn sposta_in(self: &Rc<Self>, l: &[Riga], cartella: &str, nome: &str) { self.agisci(stato::tutti(l), json!({"type": "move", "destination": cartella}), Some(tr!("Spostato in {0}", nome))) }
-    fn per_uso(self: &Rc<Self>, l: &[Riga], uso: &str) {
-        for r in l { let f = self.p.borrow().caselle.iter().find(|c| c.id == r.capo.rif.account_id).and_then(|c| c.per_uso(uso)).map(|f| (f.path.clone(), f.nome())); match f { Some((c, n)) => self.sposta_in(std::slice::from_ref(r), &c, &n), None => self.di(&tr!("Questa casella non ha una cartella Spam.")) } }
+    fn move_into(self: &Rc<Self>, l: &[Row], mail_folder: &str, label: &str) { self.act(state::all(l), json!({"type": "move", "destination": mail_folder}), Some(tr!("Spostato in {0}", label))) }
+    fn for_usage(self: &Rc<Self>, l: &[Row], usage: &str) {
+        for r in l { let f = self.p.borrow().mailboxes.iter().find(|c| c.id == r.lead.mail_ref.account_id).and_then(|c| c.for_usage(usage)).map(|f| (f.path.clone(), f.label())); match f { Some((c, n)) => self.move_into(std::slice::from_ref(r), &c, &n), None => self.of(&tr!("Questa casella non ha una cartella Spam.")) } }
     }
-    fn menu_sposta(self: &Rc<Self>, l: Vec<Riga>, x: f32, y: f32) {
-        let Some(primo) = l.first().map(|r| r.capo.rif.clone()) else { return };
-        if l.iter().any(|r| r.capo.rif.account_id != primo.account_id) { return self.di(&tr!("Scegli messaggi della stessa casella")) }
-        let voci: Vec<VoceSopra> = self.p.borrow().caselle.iter().find(|c| c.id == primo.account_id).map(|c| c.ordinate().iter().filter(|f| f.path != primo.folder && f.uso() != "snoozed").map(|f| voce(&f.path, icona_uso(f.uso()), f.nome())).collect()).unwrap_or_default();
-        self.apri_menu(x, y, voci, move |a, id| { let n = a.p.borrow().caselle.iter().find(|c| c.id == primo.account_id).and_then(|c| c.cartelle.iter().find(|f| f.path == id)).map(|f| f.nome()).unwrap_or_default(); a.sposta_in(&l, id, &n) });
+    fn move_menu(self: &Rc<Self>, l: Vec<Row>, x: f32, y: f32) {
+        let Some(first) = l.first().map(|r| r.lead.mail_ref.clone()) else { return };
+        if l.iter().any(|r| r.lead.mail_ref.account_id != first.account_id) { return self.of(&tr!("Scegli messaggi della stessa casella")) }
+        let entries: Vec<PopupEntry> = self.p.borrow().mailboxes.iter().find(|c| c.id == first.account_id).map(|c| c.sorted().iter().filter(|f| f.path != first.folder && f.usage() != "snoozed").map(|f| entry(&f.path, icon_usage(f.usage()), f.label())).collect()).unwrap_or_default();
+        self.open_menu(x, y, entries, move |a, id| { let n = a.p.borrow().mailboxes.iter().find(|c| c.id == first.account_id).and_then(|c| c.folders.iter().find(|f| f.path == id)).map(|f| f.label()).unwrap_or_default(); a.move_into(&l, id, &n) });
     }
-    fn menu_posticipa(self: &Rc<Self>, l: Vec<Riga>, x: f32, y: f32) {
-        let voci = tempo::rinvii(chrono::Local::now()).into_iter().map(|(n, t)| VoceSopra { nota: tempo::torna(t).into(), ..voce(&t.to_string(), "i_sveglia", n) }).collect();
-        self.apri_menu(x, y, voci, move |a, id| if let Ok(t) = id.parse::<i64>() { a.agisci(stato::tutti(&l), json!({"type": "snooze", "until": tempo::iso(t)}), Some(tr!("Posticipato a {0}", tempo::torna(t)))) });
+    fn snooze_menu(self: &Rc<Self>, l: Vec<Row>, x: f32, y: f32) {
+        let entries = dates::redirects(chrono::Local::now()).into_iter().map(|(n, t)| PopupEntry { hint: dates::come_back(t).into(), ..entry(&t.to_string(), "i_alarm", n) }).collect();
+        self.open_menu(x, y, entries, move |a, id| if let Ok(t) = id.parse::<i64>() { a.act(state::all(&l), json!({"type": "snooze", "until": dates::iso(t)}), Some(tr!("Posticipato a {0}", dates::come_back(t)))) });
     }
-    fn menu_riga(self: &Rc<Self>, r: Riga, x: f32, y: f32, letto: bool) {
-        let uso = self.p.borrow().uso(&r.capo.rif.account_id, &r.capo.rif.folder).to_string();
-        let mie = matches!(uso.as_str(), "sent" | "drafts");
+    fn row_menu(self: &Rc<Self>, r: Row, x: f32, y: f32, read: bool) {
+        let usage = self.p.borrow().usage(&r.lead.mail_ref.account_id, &r.lead.mail_ref.folder).to_string();
+        let my_ones = matches!(usage.as_str(), "sent" | "drafts");
         let mut v = vec![];
-        if !letto { v.push(voce("rispondi", "i_rispondi", tr!("Rispondi"))); v.push(voce("inoltra", "i_inoltra", tr!("Inoltra"))) }
-        v.push(if r.letta() { voce("nonletto", "i_non_letto", tr!("Segna da leggere")) } else { voce("letto", "i_letto", tr!("Segna letto")) });
-        v.push(if r.stella() { VoceSopra { tinta: self.f.global::<C>().get_stella(), ..voce("nostella", "i_stella_piena", tr!("Togli il contrassegno")) } } else { voce("stella", "i_stella", tr!("Contrassegna")) });
-        if uso != "archive" { v.push(voce("archivia", "i_archivia", tr!("Archivia"))) }
-        v.push(if uso == "snoozed" { voce("riporta", "i_arrivo", tr!("Riporta ora")) } else { voce("posticipa", "i_sveglia", tr!("Posticipa")) });
-        v.push(voce("sposta", "i_sposta", tr!("Sposta in…")));
-        if !mie { v.push(voce("gruppo", "i_gruppo", tr!("Gruppo del mittente"))); if !self.p.borrow().argomenti.is_empty() { v.push(voce("categoria", "i_categorie", tr!("Categoria"))) } v.push(if uso == "junk" { voce("nospam", "i_scudo", tr!("Non è spam")) } else { voce("spam", "i_spam", tr!("È spam")) }) }
-        if letto { v.push(voce("stampa", "i_stampa", tr!("Stampa"))) }
-        v.push(VoceSopra { rosso: true, ..voce("elimina", "i_elimina", tr!("Elimina")) });
-        self.apri_menu(x, y, v, move |a, id| a.comando(id, vec![r], x, y));
+        if !read { v.push(entry("rispondi", "i_reply", tr!("Rispondi"))); v.push(entry("inoltra", "i_forward", tr!("Inoltra"))) }
+        v.push(if r.is_read() { entry("nonletto", "i_unread", tr!("Segna da leggere")) } else { entry("letto", "i_read", tr!("Segna letto")) });
+        v.push(if r.star() { PopupEntry { tint: self.f.global::<C>().get_star(), ..entry("nostella", "i_star_full", tr!("Togli il contrassegno")) } } else { entry("stella", "i_star", tr!("Contrassegna")) });
+        if usage != "archive" { v.push(entry("archivia", "i_archive", tr!("Archivia"))) }
+        v.push(if usage == "snoozed" { entry("riporta", "i_inbox", tr!("Riporta ora")) } else { entry("posticipa", "i_alarm", tr!("Posticipa")) });
+        v.push(entry("sposta", "i_move", tr!("Sposta in…")));
+        if !my_ones { v.push(entry("gruppo", "i_group", tr!("Gruppo del mittente"))); if !self.p.borrow().topics.is_empty() { v.push(entry("categoria", "i_categories", tr!("Categoria"))) } v.push(if usage == "junk" { entry("nospam", "i_shield", tr!("Non è spam")) } else { entry("spam", "i_spam", tr!("È spam")) }) }
+        if read { v.push(entry("stampa", "i_print", tr!("Stampa"))) }
+        v.push(PopupEntry { red: true, ..entry("elimina", "i_delete", tr!("Elimina")) });
+        self.open_menu(x, y, v, move |a, id| a.command(id, vec![r], x, y));
     }
-    pub fn comando(self: &Rc<Self>, id: &str, l: Vec<Riga>, x: f32, y: f32) {
+    pub fn command(self: &Rc<Self>, id: &str, l: Vec<Row>, x: f32, y: f32) {
         match id {
-            "letto" => self.segna_lette(&l, true), "nonletto" => self.segna_lette(&l, false),
-            "stella" => self.stelle(&l, true), "nostella" => self.stelle(&l, false),
-            "archivia" => self.archivia(&l), "elimina" => self.elimina(l), "spam" => self.per_uso(&l, "junk"), "nospam" => self.per_uso(&l, "inbox"),
-            "riporta" => self.agisci(stato::tutti(&l), json!({"type": "unsnooze"}), Some(tr!("Riportato nella posta in arrivo"))),
-            "posticipa" => self.menu_posticipa(l, x, y), "sposta" => self.menu_sposta(l, x, y),
-            "stampa" => self.pagina.stampa(),
+            "letto" => self.mark_read(&l, true), "nonletto" => self.mark_read(&l, false),
+            "stella" => self.stars(&l, true), "nostella" => self.stars(&l, false),
+            "archivia" => self.archivia(&l), "elimina" => self.delete(l), "spam" => self.for_usage(&l, "junk"), "nospam" => self.for_usage(&l, "inbox"),
+            "riporta" => self.act(state::all(&l), json!({"type": "unsnooze"}), Some(tr!("Riportato nella posta in arrivo"))),
+            "posticipa" => self.snooze_menu(l, x, y), "sposta" => self.move_menu(l, x, y),
+            "stampa" => self.page.print_out(),
             "gruppo" => {
-                let Some(chi) = l.first().and_then(|r| r.filo.last()).and_then(|m| m.from.first()).map(|p| p.address.clone()) else { return };
-                let ora = l[0].capo.category.clone();
-                let una = |id: &str, i: &str, n: String| VoceSopra { segno: ora == id, ..voce(id, i, n) };
-                self.apri_menu(x, y, vec![una("person", "i_persone", tr!("Persone")), una("notification", "i_campana", tr!("Notifiche")), una("newsletter", "i_giornale", tr!("Newsletter")), una("", "i_gruppo", tr!("Decidi da solo"))], move |a, id| {
+                let Some(who) = l.first().and_then(|r| r.thread.last()).and_then(|m| m.from.first()).map(|p| p.address.clone()) else { return };
+                let now = l[0].lead.category.clone();
+                let una = |id: &str, i: &str, n: String| PopupEntry { tick: now == id, ..entry(id, i, n) };
+                self.open_menu(x, y, vec![una("person", "i_people", tr!("Persone")), una("notification", "i_bell", tr!("Notifiche")), una("newsletter", "i_newsletter", tr!("Newsletter")), una("", "i_group", tr!("Decidi da solo"))], move |a, id| {
                     let k = if id.is_empty() { Value::Null } else { id.into() };
-                    a.manda("POST", "api/categories".into(), json!({"address": chi, "category": k}), |a, _| { a.di(&tr!("Fatto: vale anche per i prossimi messaggi.")); a.leggi(false, false) });
+                    a.submit("POST", "api/categories".into(), json!({"address": who, "category": k}), |a, _| { a.of(&tr!("Fatto: vale anche per i prossimi messaggi.")); a.load(false, false) });
                 });
             }
             "categoria" => {
-                let rif = stato::tutti(&l);
-                let ora = l.first().and_then(|r| r.capo.topic.clone()).unwrap_or_default();
-                let mut v: Vec<VoceSopra> = self.p.borrow().argomenti.iter().filter_map(|t| Some(VoceSopra { segno: t["id"] == ora.as_str(), ..voce(t["id"].as_str()?, "i_categorie", t["name"].as_str()?.into()) })).collect();
-                v.push(VoceSopra { segno: ora.is_empty(), ..voce("", "i_chiudi", tr!("Nessuna")) });
-                self.apri_menu(x, y, v, move |a, id| a.categoria(rif, id.into(), false));
+                let mail_ref = state::all(&l);
+                let now = l.first().and_then(|r| r.lead.topic.clone()).unwrap_or_default();
+                let mut v: Vec<PopupEntry> = self.p.borrow().topics.iter().filter_map(|t| Some(PopupEntry { tick: t["id"] == now.as_str(), ..entry(t["id"].as_str()?, "i_categories", t["name"].as_str()?.into()) })).collect();
+                v.push(PopupEntry { tick: now.is_empty(), ..entry("", "i_close", tr!("Nessuna")) });
+                self.open_menu(x, y, v, move |a, id| a.category(mail_ref, id.into(), false));
             }
-            "rispondi" | "tutti" | "inoltra" => crate::scrivi::rispondi(self, id, &l[0]),
+            "rispondi" | "tutti" | "inoltra" => crate::composer::reply(self, id, &l[0]),
             _ => {}
         }
     }
     /// The server learns from the correction; with `mittente` it holds for everything they send.
-    fn categoria(self: &Rc<Self>, rif: Vec<Rif>, id: String, mittente: bool) {
-        let v = json!({"messages": rif, "topic": if id.is_empty() { Value::Null } else { id.as_str().into() }, "sender": mittente});
-        self.manda("POST", "api/topics/said".into(), v, move |a, _| {
-            a.leggi(false, false); a.cartelle();
-            if mittente { return a.di(&tr!("Fatto: vale anche per i prossimi messaggi.")) }
-            a.avvisa(&tr!("Categoria cambiata"), Some((tr!("Sempre, da questo mittente"), Box::new(move |a: &Rc<App>| a.categoria(rif, id, true)))));
+    fn category(self: &Rc<Self>, mail_ref: Vec<MailRef>, id: String, sender: bool) {
+        let v = json!({"messages": mail_ref, "topic": if id.is_empty() { Value::Null } else { id.as_str().into() }, "sender": sender});
+        self.submit("POST", "api/topics/said".into(), v, move |a, _| {
+            a.load(false, false); a.folders();
+            if sender { return a.of(&tr!("Fatto: vale anche per i prossimi messaggi.")) }
+            a.notify(&tr!("Categoria cambiata"), Some((tr!("Sempre, da questo mittente"), Box::new(move |a: &Rc<App>| a.category(mail_ref, id, true)))));
         });
     }
-    fn menu_cartella(self: &Rc<Self>, v: VoceCartella, x: f32, y: f32) {
-        if v.tipo != "posta" && v.tipo != "titolo" || v.id == stato::ARGOMENTO { return }
-        let d = Dove::di((!v.id.is_empty()).then_some(&v.id), if v.tipo == "titolo" { "INBOX" } else { &v.cartella });
-        self.apri_menu(x, y, vec![voce("letto", "i_tutti_letti", tr!("Segna tutto come letto"))], move |a, _| a.tutto_letto(d));
+    fn folder_menu(self: &Rc<Self>, v: FolderEntry, x: f32, y: f32) {
+        if v.variant != "posta" && v.variant != "titolo" || v.id == state::TOPIC { return }
+        let d = Where::of((!v.id.is_empty()).then_some(&v.id), if v.variant == "titolo" { "INBOX" } else { &v.mail_folder });
+        self.open_menu(x, y, vec![entry("letto", "i_all_read", tr!("Segna tutto come letto"))], move |a, _| a.mark_all_read(d));
     }
-    fn tutto_letto(self: &Rc<Self>, d: Dove) {
-        self.manda("POST", "api/folders/read".into(), json!({"accountId": d.casella, "folder": d.cartella}), |a, v| {
-            a.p.borrow_mut().giro += 1; a.leggi(false, false); a.cartelle();
-            if v["pending"] == true { return a.di(&tr!("Segno tutto come letto: ti avviso quando ho finito")) }
-            let rif: Vec<Rif> = v["marked"].as_array().into_iter().flatten().flat_map(|m| m["uids"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|n| Some(Rif { account_id: m["accountId"].as_str()?.into(), folder: m["folder"].as_str()?.into(), uid: n.as_i64()?, uid_validity: m["uidValidity"].as_str()?.into() })).collect::<Vec<_>>()).collect();
-            if rif.is_empty() { a.di(&tr!("Era già tutto letto")) } else { a.avvisa(&tr!("Segnati come letti: {0}", rif.len()), Some((tr!("Annulla§disfa"), Box::new(move |a| for l in rif.chunks(1000) { a.agisci(l.to_vec(), json!({"type": "seen", "value": false}), None) })))) }
+    fn mark_all_read(self: &Rc<Self>, d: Where) {
+        self.submit("POST", "api/folders/read".into(), json!({"accountId": d.mailbox, "folder": d.mail_folder}), |a, v| {
+            a.p.borrow_mut().round += 1; a.load(false, false); a.folders();
+            if v["pending"] == true { return a.of(&tr!("Segno tutto come letto: ti avviso quando ho finito")) }
+            let mail_ref: Vec<MailRef> = v["marked"].as_array().into_iter().flatten().flat_map(|m| m["uids"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|n| Some(MailRef { account_id: m["accountId"].as_str()?.into(), folder: m["folder"].as_str()?.into(), uid: n.as_i64()?, uid_validity: m["uidValidity"].as_str()?.into() })).collect::<Vec<_>>()).collect();
+            if mail_ref.is_empty() { a.of(&tr!("Era già tutto letto")) } else { a.notify(&tr!("Segnati come letti: {0}", mail_ref.len()), Some((tr!("Annulla§disfa"), Box::new(move |a| for l in mail_ref.chunks(1000) { a.act(l.to_vec(), json!({"type": "seen", "value": false}), None) })))) }
         });
     }
 
     // ---- reading ----
-    pub fn chiudi_lettura(&self) { *self.aperta.borrow_mut() = None; *self.letto.borrow_mut() = None; self.f.set_aperta(false) }
+    pub fn close_reading(&self) { *self.opened.borrow_mut() = None; *self.read.borrow_mut() = None; self.f.set_opened(false) }
     /// The next one in its place, as when tidying up one after the other.
-    fn dopo_aperta(self: &Rc<Self>) {
-        let n = self.aperta.borrow().as_ref().and_then(|a| self.righe.borrow().iter().position(|r| r.capo.rif == a.capo.rif));
-        self.chiudi_lettura();
-        self.mossa.set(None);
-        let p = self.p.borrow().righe();
+    fn after_open(self: &Rc<Self>) {
+        let n = self.opened.borrow().as_ref().and_then(|a| self.rows.borrow().iter().position(|r| r.lead.mail_ref == a.lead.mail_ref));
+        self.close_reading();
+        self.move_step.set(None);
+        let p = self.p.borrow().rows();
         let Some(r) = n.and_then(|n| p.get(n).or(p.last()).cloned()) else { return };
-        self.apri_riga(r, false);
+        self.open_row(r, false);
     }
-    fn segui_aperta(&self) {
-        let mut a = self.aperta.borrow_mut();
+    fn follow_open(&self) {
+        let mut a = self.opened.borrow_mut();
         let Some(r) = a.as_mut() else { return };
         let p = self.p.borrow();
-        for m in r.filo.iter_mut().chain(&mut r.membri).chain([&mut r.capo]) { if let Some(x) = p.messaggi.iter().chain(&p.altri).find(|x| x.rif == m.rif) { *m = x.clone() } }
-        self.f.set_aperta_stella(r.stella());
+        for m in r.thread.iter_mut().chain(&mut r.members).chain([&mut r.lead]) { if let Some(x) = p.mails.iter().chain(&p.rest).find(|x| x.mail_ref == m.mail_ref) { *m = x.clone() } }
+        self.f.set_open_star(r.star());
     }
-    pub fn apri_riga(self: &Rc<Self>, r: Riga, segna: bool) {
-        if r.capo.draft { return crate::scrivi::bozza(self, &r.capo.rif) }
-        let n = r.filo.iter().position(|m| !m.seen).unwrap_or(r.filo.len() - 1);
-        self.f.set_oggetto(if r.capo.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { testo(&r.capo.subject) });
-        self.f.set_aperta_stella(r.stella()); self.f.set_aperta(true);
+    pub fn open_row(self: &Rc<Self>, r: Row, mark: bool) {
+        if r.lead.draft { return crate::composer::draft(self, &r.lead.mail_ref) }
+        let n = r.thread.iter().position(|m| !m.seen).unwrap_or(r.thread.len() - 1);
+        self.f.set_subject_line(if r.lead.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { caption(&r.lead.subject) });
+        self.f.set_open_star(r.star()); self.f.set_opened(true);
         let mut foto = vec![];
-        { let p = self.p.borrow(); let ora = chrono::Local::now();
-          self.f.set_filo(modello(r.filo.iter().map(|m| { let c = m.from.first().cloned().unwrap_or_default(); let a = m.to.iter().map(|x| if p.mio(&x.address) { tr!("io") } else { x.vista().to_string() }).collect::<Vec<_>>().join(", ");
-              VoceFilo { chiave: "".into(), chi: if p.mio(&c.address) { tr!("io").into() } else { testo(c.vista()) }, a: tr!("a {0}", if a.is_empty() { tr!("(nascosti)") } else { a }).into(), data: tempo::breve(tempo::istante(&m.date).unwrap_or(m.arrived), ora).into(), anteprima: testo(&m.snippet), iniziali: temi::iniziali(c.vista()).into(), tinta: temi::tinta_di(&c.address), foto: self.foto_di(&c, &mut foto).unwrap_or_default(), letta: m.seen } }).collect())); }
-        for (e, v) in foto { self.chiedi_foto(e, v) }
-        let gia = r.letta();
-        *self.aperta.borrow_mut() = Some(r.clone());
-        self.mostra(n as i32, None);
-        if segna && !gia && self.p.borrow().preferenza("markReadOnOpen") != false { self.segna_lette(&[r], true) } else { self.disegna() }
+        { let p = self.p.borrow(); let now = chrono::Local::now();
+          self.f.set_thread(model(r.thread.iter().map(|m| { let c = m.from.first().cloned().unwrap_or_default(); let a = m.to.iter().map(|x| if p.own(&x.address) { tr!("io") } else { x.view().to_string() }).collect::<Vec<_>>().join(", ");
+              ThreadEntry { key: "".into(), who: if p.own(&c.address) { tr!("io").into() } else { caption(c.view()) }, a: tr!("a {0}", if a.is_empty() { tr!("(nascosti)") } else { a }).into(), data: dates::short(dates::instant(&m.date).unwrap_or(m.arrived), now).into(), preview: caption(&m.snippet), initials: themes::initials(c.view()).into(), tint: themes::tint_of(&c.address), foto: self.photo_of(&c, &mut foto).unwrap_or_default(), is_read: m.seen } }).collect())); }
+        for (e, v) in foto { self.ask_photos(e, v) }
+        let already = r.is_read();
+        *self.opened.borrow_mut() = Some(r.clone());
+        self.show(n as i32, None);
+        if mark && !already && self.p.borrow().preference("markReadOnOpen") != false { self.mark_read(&[r], true) } else { self.draw() }
     }
-    fn chiave_letto(&self, r: &Rif) -> String { let p = self.p.borrow(); format!("m {} {} {} {}", stato::chiesto(r), lingua::adesso(), p.preferenza("alwaysShowImages"), p.preferenza("blockTrackers")) }
+    fn read_key(&self, r: &MailRef) -> String { let p = self.p.borrow(); format!("m {} {} {} {}", state::asked_for(r), language::right_now(), p.preference("alwaysShowImages"), p.preference("blockTrackers")) }
     /// `modo`: "&remote=1" with the pictures; None: as the settings say.
-    fn mostra(self: &Rc<Self>, n: i32, modo: Option<&'static str>) {
-        let Some(m) = self.aperta.borrow().as_ref().and_then(|r| r.filo.get(n as usize).cloned()) else { return };
-        self.f.set_quale(n); self.f.set_leggo(true); self.f.set_errore_lettura("".into()); self.f.set_allegati(modello(vec![])); self.f.set_note(modello(vec![])); self.f.set_a_tutti(false); self.scudo(&Value::Null);
-        *self.letto.borrow_mut() = None; self.bianco.set(false);
-        let (api, s, rif, k) = (self.api.clone(), self.scorta.clone(), m.rif.clone(), (modo.is_none() && stato::tenibile(&m)).then(|| self.chiave_letto(&m.rif)));
-        let r2 = rif.clone();
-        self.fai(async move {
-            if let Some(v) = k.as_ref().and_then(|k| s.leggi(k, 30 * scorta::GIORNO)).and_then(|b| serde_json::from_slice(&b).ok()) { return Ok(v) }
-            let g = s.giro();
-            let mut v = api.leggi(&format!("api/message?{}{}", stato::chiesto(&rif), modo.unwrap_or(""))).await?;
-            incorpora(&api, &rif, &mut v).await;
-            if let Some(k) = k { s.scrivi(&k, v.to_string().as_bytes(), g) }
+    fn show(self: &Rc<Self>, n: i32, way: Option<&'static str>) {
+        let Some(m) = self.opened.borrow().as_ref().and_then(|r| r.thread.get(n as usize).cloned()) else { return };
+        self.f.set_which(n); self.f.set_reading(true); self.f.set_reading_error("".into()); self.f.set_attachments(model(vec![])); self.f.set_notes(model(vec![])); self.f.set_to_all(false); self.shield(&Value::Null);
+        *self.read.borrow_mut() = None; self.white.set(false);
+        let (api, s, mail_ref, k) = (self.api.clone(), self.stash.clone(), m.mail_ref.clone(), (way.is_none() && state::keepable(&m)).then(|| self.read_key(&m.mail_ref)));
+        let r2 = mail_ref.clone();
+        self.run(async move {
+            if let Some(v) = k.as_ref().and_then(|k| s.load(k, 30 * stash::DAY)).and_then(|b| serde_json::from_slice(&b).ok()) { return Ok(v) }
+            let g = s.round();
+            let mut v = api.load(&format!("api/message?{}{}", state::asked_for(&mail_ref), way.unwrap_or(""))).await?;
+            embed(&api, &mail_ref, &mut v).await;
+            if let Some(k) = k { s.write_down(&k, v.to_string().as_bytes(), g) }
             Ok(v)
         }, move |a, r| {
             // Meanwhile another one may have been opened.
-            if a.corrente().is_none_or(|x| x != r2) { return }
-            a.f.set_leggo(false);
-            match r { Ok(v) => { *a.letto.borrow_mut() = Some(v); a.disegna_letto(); a.controlla(false) } Err(Errore::Server { scaduto: true, .. }) => a.f.set_errore_lettura(tr!("Il messaggio non è più qui.").into()), Err(e) => a.f.set_errore_lettura(e.spiega().into()) }
+            if a.current().is_none_or(|x| x != r2) { return }
+            a.f.set_reading(false);
+            match r { Ok(v) => { *a.read.borrow_mut() = Some(v); a.draw_reading(); a.check(false) } Err(Error::Server { expired: true, .. }) => a.f.set_reading_error(tr!("Il messaggio non è più qui.").into()), Err(e) => a.f.set_reading_error(e.explain().into()) }
         });
     }
-    pub fn corrente(&self) -> Option<Rif> { self.aperta.borrow().as_ref().and_then(|r| r.filo.get(self.f.get_quale() as usize)).map(|m| m.rif.clone()) }
-    fn disegna_letto(&self) {
-        self.disegna_testo();
-        let l = self.letto.borrow();
+    pub fn current(&self) -> Option<MailRef> { self.opened.borrow().as_ref().and_then(|r| r.thread.get(self.f.get_which() as usize)).map(|m| m.mail_ref.clone()) }
+    fn draw_reading(&self) {
+        self.draw_text();
+        let l = self.read.borrow();
         let Some(d) = l.as_ref() else { return };
         let p = self.p.borrow();
         let c = self.f.global::<C>();
-        self.f.set_allegati(modello(d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(n, a)| Allegato { indice: n as i32, nome: a["filename"].as_str().unwrap_or("").into(), peso: file::peso(a["size"].as_i64().unwrap_or(0)).into(), icona: file::icona(a["mimeType"].as_str().unwrap_or("")).into() }).collect()));
-        let persone = |k: &str| serde_json::from_value::<Vec<Persona>>(d[k].clone()).unwrap_or_default();
-        let mut altri: Vec<String> = [persone("from"), persone("to"), persone("cc")].concat().iter().filter(|x| !p.mio(&x.address)).map(|x| x.address.to_lowercase()).collect();
-        altri.sort(); altri.dedup();
-        self.f.set_a_tutti(altri.len() > 1);
-        let mut note = vec![];
-        let nota = |id: &str, i: &str, t: String, tinta: Color, azione: String, altra: String| Nota { id: id.into(), icona: i.into(), testo: t.into(), tinta, azione: azione.into(), altra: altra.into() };
-        if let Some(t) = d["snoozedUntil"].as_str().and_then(tempo::istante) { note.push(nota("riporta", "i_sveglia", tr!("Posticipato: torna nella posta in arrivo {0}.", tempo::torna(t)), c.get_accento(), tr!("Riporta ora"), String::new())) }
-        if let Some(s) = d["spam"].as_array().filter(|s| !s.is_empty()) { note.push(nota("spam", "i_scudo_attento", s.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(" "), c.get_notifica(), tr!("È spam"), tr!("Non è spam"))) }
-        if let Some(k) = d["code"].as_str() { note.push(nota("codice", "i_chiave", tr!("Codice: {0}", k), c.get_accento(), tr!("Copia"), String::new())) }
+        self.f.set_attachments(model(d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(n, a)| Attachment { position: n as i32, label: a["filename"].as_str().unwrap_or("").into(), weight: file::weight(a["size"].as_i64().unwrap_or(0)).into(), glyph: file::glyph(a["mimeType"].as_str().unwrap_or("")).into() }).collect()));
+        let people = |k: &str| serde_json::from_value::<Vec<Person>>(d[k].clone()).unwrap_or_default();
+        let mut rest: Vec<String> = [people("from"), people("to"), people("cc")].concat().iter().filter(|x| !p.own(&x.address)).map(|x| x.address.to_lowercase()).collect();
+        rest.sort(); rest.dedup();
+        self.f.set_to_all(rest.len() > 1);
+        let mut notes = vec![];
+        let hint = |id: &str, i: &str, t: String, tint: Color, action: String, other: String| Note { id: id.into(), glyph: i.into(), caption: t.into(), tint, action: action.into(), other: other.into() };
+        if let Some(t) = d["snoozedUntil"].as_str().and_then(dates::instant) { notes.push(hint("riporta", "i_alarm", tr!("Posticipato: torna nella posta in arrivo {0}.", dates::come_back(t)), c.get_accent(), tr!("Riporta ora"), String::new())) }
+        if let Some(s) = d["spam"].as_array().filter(|s| !s.is_empty()) { notes.push(hint("spam", "i_shield_warning", s.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(" "), c.get_notification(), tr!("È spam"), tr!("Non è spam"))) }
+        if let Some(k) = d["code"].as_str() { notes.push(hint("codice", "i_key", tr!("Codice: {0}", k), c.get_accent(), tr!("Copia"), String::new())) }
         if d["remoteContentBlocked"].as_i64().unwrap_or(0) > 0 {
-            let dominio = if d["allowlistSkipped"].is_null() { d["senderDomain"]["display"].as_str() } else { None };
-            note.push(nota("immagini", "i_senza_immagini", tr!("Immagini esterne bloccate"), c.get_tenue(), tr!("Mostra"), dominio.map(|x| tr!("Sempre da {0}", x)).unwrap_or_default()));
+            let domain = if d["allowlistSkipped"].is_null() { d["senderDomain"]["display"].as_str() } else { None };
+            notes.push(hint("immagini", "i_no_images", tr!("Immagini esterne bloccate"), c.get_muted(), tr!("Mostra"), domain.map(|x| tr!("Sempre da {0}", x)).unwrap_or_default()));
         }
-        if let Some(t) = d["trackers"].as_object() { let chi = t["names"].as_array().into_iter().flatten().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", "); note.push(nota("pixel", "i_pixel", if t["blocked"] == true { tr!("Pixel di tracciamento bloccati: {0}", chi) } else { tr!("Pixel di tracciamento: {0}", chi) }, c.get_tenue(), String::new(), String::new())) }
-        if d["unsubscribe"].is_object() { note.push(nota("disdici", "i_giornale", tr!("È una newsletter."), c.get_giornale(), tr!("Disiscriviti"), tr!("Non è una newsletter"))) }
-        self.f.set_note(modello(note));
+        if let Some(t) = d["trackers"].as_object() { let who = t["names"].as_array().into_iter().flatten().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(", "); notes.push(hint("pixel", "i_pixel", if t["blocked"] == true { tr!("Pixel di tracciamento bloccati: {0}", who) } else { tr!("Pixel di tracciamento: {0}", who) }, c.get_muted(), String::new(), String::new())) }
+        if d["unsubscribe"].is_object() { notes.push(hint("disdici", "i_newsletter", tr!("È una newsletter."), c.get_newsletter(), tr!("Disiscriviti"), tr!("Non è una newsletter"))) }
+        self.f.set_notes(model(notes));
     }
     /// The text in the web view, with the theme's colours.
-    fn disegna_testo(&self) {
-        let l = self.letto.borrow();
+    fn draw_text(&self) {
+        let l = self.read.borrow();
         let Some(d) = l.as_ref() else { return };
-        let t = self.tema();
-        let (html, disegnato) = match d["html"].as_str() { Some(h) => (h.to_string(), d["htmlStyle"] == "designed"), None => (documento::da_testo(d["text"].as_str().unwrap_or("")), false) };
-        let modo = if t.scuro && !self.bianco.get() { Modo::Scuro } else { Modo::Chiaro };
-        self.pagina.mostra(documento::documento(&html, d["css"].as_str().unwrap_or(""), modo, disegnato, &t.foglio(), self.dati.leggi().scala as f32 / 100.0));
+        let t = self.theme();
+        let (html, drawn) = match d["html"].as_str() { Some(h) => (h.to_string(), d["htmlStyle"] == "designed"), None => (document::from_text(d["text"].as_str().unwrap_or("")), false) };
+        let way = if t.dark && !self.white.get() { Way::Dark } else { Way::Light };
+        self.page.show(document::document(&html, d["css"].as_str().unwrap_or(""), way, drawn, &t.sheet(), self.store.load().zoom as f32 / 100.0));
     }
-    fn nota(self: &Rc<Self>, id: &str, altra: bool) {
-        let (Some(rif), Some(r)) = (self.corrente(), self.aperta.borrow().clone()) else { return };
-        let d = self.letto.borrow().clone().unwrap_or_default();
-        let n = self.f.get_quale();
-        let mittente = d["from"][0]["address"].as_str().unwrap_or("").to_string();
-        match (id, altra) {
-            ("riporta", _) => self.comando("riporta", vec![r], 0.0, 0.0),
-            ("spam", false) => self.comando("spam", vec![r], 0.0, 0.0),
-            ("spam", true) => self.manda("POST", "api/not-spam".into(), json!({"messages": [rif]}), move |a, _| { a.di(&tr!("Fatto: ne terrò conto.")); a.leggi(false, false); a.mostra(n, Some("")) }),
-            ("codice", _) => { self.f.invoke_copia(d["code"].as_str().unwrap_or("").into()); self.di(&tr!("Copiato")) }
-            ("immagini", false) => self.mostra(n, Some("&remote=1")),
-            ("immagini", true) => self.manda("POST", "api/image-domains".into(), json!({"domain": d["senderDomain"]["domain"]}), move |a, _| { a.scorta.svuota(); a.mostra(n, None) }),
-            ("disdici", true) => self.manda("POST", "api/categories".into(), json!({"address": mittente, "category": "notification"}), move |a, _| { a.di(&tr!("Fatto: vale anche per i prossimi messaggi.")); a.leggi(false, false); a.mostra(n, Some("")) }),
+    fn hint(self: &Rc<Self>, id: &str, other: bool) {
+        let (Some(mail_ref), Some(r)) = (self.current(), self.opened.borrow().clone()) else { return };
+        let d = self.read.borrow().clone().unwrap_or_default();
+        let n = self.f.get_which();
+        let sender = d["from"][0]["address"].as_str().unwrap_or("").to_string();
+        match (id, other) {
+            ("riporta", _) => self.command("riporta", vec![r], 0.0, 0.0),
+            ("spam", false) => self.command("spam", vec![r], 0.0, 0.0),
+            ("spam", true) => self.submit("POST", "api/not-spam".into(), json!({"messages": [mail_ref]}), move |a, _| { a.of(&tr!("Fatto: ne terrò conto.")); a.load(false, false); a.show(n, Some("")) }),
+            ("codice", _) => { self.f.invoke_copy(d["code"].as_str().unwrap_or("").into()); self.of(&tr!("Copiato")) }
+            ("immagini", false) => self.show(n, Some("&remote=1")),
+            ("immagini", true) => self.submit("POST", "api/image-domains".into(), json!({"domain": d["senderDomain"]["domain"]}), move |a, _| { a.stash.empty_out(); a.show(n, None) }),
+            ("disdici", true) => self.submit("POST", "api/categories".into(), json!({"address": sender, "category": "notification"}), move |a, _| { a.of(&tr!("Fatto: vale anche per i prossimi messaggi.")); a.load(false, false); a.show(n, Some("")) }),
             ("disdici", false) => { let u = d["unsubscribe"].clone(); let s = |k: &str| u[k].as_str().unwrap_or("").to_string(); match u["kind"].as_str() {
-                Some("clic") => self.chiedi(&tr!("Disiscriviti"), &tr!("Chiedere a {0} di non mandarti più questi messaggi? Chi li manda saprà che li hai aperti. Se è spam, meglio di no.", s("host")), &tr!("Disiscriviti"), false, move |a| a.manda("POST", "api/message/unsubscribe".into(), json!(rif), |a, _| a.di(&tr!("Richiesta accettata. Può servire qualche giorno perché smettano.")))),
-                Some("mail") => crate::scrivi::a_chi(self, &s("mailto")),
-                _ => file::fuori(&s("url")),
+                Some("clic") => self.ask(&tr!("Disiscriviti"), &tr!("Chiedere a {0} di non mandarti più questi messaggi? Chi li manda saprà che li hai aperti. Se è spam, meglio di no.", s("host")), &tr!("Disiscriviti"), false, move |a| a.submit("POST", "api/message/unsubscribe".into(), json!(mail_ref), |a, _| a.of(&tr!("Richiesta accettata. Può servire qualche giorno perché smettano.")))),
+                Some("mail") => crate::composer::to_whom(self, &s("mailto")),
+                _ => file::outside(&s("url")),
             } }
             _ => {}
         }
     }
     /// Viruses and signs of fraud: by itself it only colours the shield; touched, it says what it found.
-    fn controlla(self: &Rc<Self>, chiesto: bool) {
-        let Some(rif) = self.corrente() else { return };
-        let mio = self.letto.borrow().as_ref().is_some_and(|d| d["from"].as_array().into_iter().flatten().any(|x| self.p.borrow().mio(x["address"].as_str().unwrap_or(""))));
-        if mio && !chiesto { return }
-        if let Some(v) = self.controllo.borrow().get(&rif).cloned() { self.scudo(&v); if chiesto { self.esito(&v) } return }
-        let (api, corpo) = (self.api.clone(), { let mut v = json!(rif); v["once"] = true.into(); v });
-        self.fai(async move { api.manda("POST", "api/message/check", corpo).await }, move |a, r| match r {
-            Ok(v) => { a.controllo.borrow_mut().insert(rif.clone(), v.clone()); if a.corrente() == Some(rif) { a.scudo(&v); if chiesto || v["verdict"] == "danger" { a.esito(&v) } } }
-            Err(e) => if chiesto { a.di(&tr!("Controllo non riuscito: {0}", e.spiega())) },
+    fn check(self: &Rc<Self>, asked_for: bool) {
+        let Some(mail_ref) = self.current() else { return };
+        let own = self.read.borrow().as_ref().is_some_and(|d| d["from"].as_array().into_iter().flatten().any(|x| self.p.borrow().own(x["address"].as_str().unwrap_or(""))));
+        if own && !asked_for { return }
+        if let Some(v) = self.checker.borrow().get(&mail_ref).cloned() { self.shield(&v); if asked_for { self.outcome(&v) } return }
+        let (api, body) = (self.api.clone(), { let mut v = json!(mail_ref); v["once"] = true.into(); v });
+        self.run(async move { api.submit("POST", "api/message/check", body).await }, move |a, r| match r {
+            Ok(v) => { a.checker.borrow_mut().insert(mail_ref.clone(), v.clone()); if a.current() == Some(mail_ref) { a.shield(&v); if asked_for || v["verdict"] == "danger" { a.outcome(&v) } } }
+            Err(e) => if asked_for { a.of(&tr!("Controllo non riuscito: {0}", e.explain())) },
         });
     }
-    fn scudo(&self, v: &Value) { let c = self.f.global::<C>(); let (i, t) = match v["verdict"].as_str() { Some("ok") => ("i_scudo", c.get_successo()), Some("danger") => ("i_scudo_no", c.get_pericolo()), Some(_) => ("i_scudo_attento", c.get_notifica()), None => ("i_scudo_vuoto", c.get_testo2()) }; self.f.set_scudo(i.into()); self.f.set_scudo_tinta(t) }
-    fn esito(&self, v: &Value) {
+    fn shield(&self, v: &Value) { let c = self.f.global::<C>(); let (i, t) = match v["verdict"].as_str() { Some("ok") => ("i_shield", c.get_successo()), Some("danger") => ("i_shield_off", c.get_danger()), Some(_) => ("i_shield_warning", c.get_notification()), None => ("i_shield_empty", c.get_text2()) }; self.f.set_shield(i.into()); self.f.set_shield_tint(t) }
+    fn outcome(&self, v: &Value) {
         let c = self.f.global::<C>();
-        let (t, tinta) = match v["verdict"].as_str() { Some("ok") => (tr!("Non ho trovato niente di sospetto"), c.get_successo()), Some("danger") => (tr!("Questo messaggio è pericoloso"), c.get_pericolo()), _ => (tr!("Fai attenzione"), c.get_notifica()) };
-        let mut righe = vec![t]; righe.extend(v["notes"].as_array().into_iter().flatten().filter_map(|n| n["text"].as_str()).map(|x| format!("• {x}")));
-        let mut l: Vec<Nota> = self.f.get_note().iter().filter(|n| n.id != "esito").collect();
-        l.insert(0, Nota { id: "esito".into(), icona: self.f.get_scudo(), testo: righe.join("\n").into(), tinta, azione: "".into(), altra: "".into() });
-        self.f.set_note(modello(l));
+        let (t, tint) = match v["verdict"].as_str() { Some("ok") => (tr!("Non ho trovato niente di sospetto"), c.get_successo()), Some("danger") => (tr!("Questo messaggio è pericoloso"), c.get_danger()), _ => (tr!("Fai attenzione"), c.get_notification()) };
+        let mut rows = vec![t]; rows.extend(v["notes"].as_array().into_iter().flatten().filter_map(|n| n["text"].as_str()).map(|x| format!("• {x}")));
+        let mut l: Vec<Note> = self.f.get_notes().iter().filter(|n| n.id != "esito").collect();
+        l.insert(0, Note { id: "esito".into(), glyph: self.f.get_shield(), caption: rows.join("\n").into(), tint, action: "".into(), other: "".into() });
+        self.f.set_notes(model(l));
     }
-    fn allegato(self: &Rc<Self>, n: i32, salva: bool) {
-        let Some(rif) = self.corrente() else { return };
-        let Some(x) = self.letto.borrow().as_ref().and_then(|d| d["attachments"].get(n as usize).cloned()) else { return };
-        let nome = file::nome_sicuro(x["filename"].as_str().unwrap_or(""));
-        let quale = match x["part"].as_str() { Some(p) => format!("part={}", q(p)), None => format!("index={}", x["index"].as_i64().unwrap_or(n as i64)) };
+    fn attachment(self: &Rc<Self>, n: i32, save: bool) {
+        let Some(mail_ref) = self.current() else { return };
+        let Some(x) = self.read.borrow().as_ref().and_then(|d| d["attachments"].get(n as usize).cloned()) else { return };
+        let label = file::safe_name(x["filename"].as_str().unwrap_or(""));
+        let which = match x["part"].as_str() { Some(p) => format!("part={}", q(p)), None => format!("index={}", x["index"].as_i64().unwrap_or(n as i64)) };
         let api = self.api.clone();
-        self.di(&tr!("Scarico {0}…", nome));
+        self.of(&tr!("Scarico {0}…", label));
         // What can run isn't opened from here.
-        let salva = salva || file::eseguibile(&nome);
-        self.fai(async move { let b = api.byte(&format!("api/attachment?{}&{quale}", stato::chiesto(&rif))).await?; file::salva(&nome, &b, !salva).map_err(|e| Errore::Server { testo: e.to_string(), stato: 0, scaduto: false, codice: false }) }, move |a, r| match r {
-            Ok(f) if salva => { let d = f.parent().map(|p| p.to_path_buf()).unwrap_or_default(); a.avvisa(&tr!("Salvato: {0}", f.file_name().unwrap_or_default().to_string_lossy()), Some((tr!("Apri la cartella"), Box::new(move |_| file::apri(&d))))) }
-            Ok(f) => { a.f.set_avviso_aperto(false); file::apri(&f) }
-            Err(e) => a.sbaglio(&e),
+        let save = save || file::executable(&label);
+        self.run(async move { let b = api.byte(&format!("api/attachment?{}&{which}", state::asked_for(&mail_ref))).await?; file::save(&label, &b, !save).map_err(|e| Error::Server { caption: e.to_string(), status: 0, expired: false, code: false }) }, move |a, r| match r {
+            Ok(f) if save => { let d = f.parent().map(|p| p.to_path_buf()).unwrap_or_default(); a.notify(&tr!("Salvato: {0}", f.file_name().unwrap_or_default().to_string_lossy()), Some((tr!("Apri la cartella"), Box::new(move |_| file::open(&d))))) }
+            Ok(f) => { a.f.set_notice_open(false); file::open(&f) }
+            Err(e) => a.mistake(&e),
         });
     }
 
     // ---- search ----
-    fn cercando(self: &Rc<Self>, t: &str) {
-        self.disegna_filtri(t);
-        let (scritto, _) = filtri::scrivendo(t);
-        let quante = if scritto.is_empty() { 50 } else { 5 };
-        let recenti: Vec<Suggerimento> = filtri::recenti(&self.p.borrow().ricerche, t, quante).iter().map(|x| Suggerimento { tipo: "recente".into(), testo: x.into(), ..Default::default() }).collect();
+    fn searching(self: &Rc<Self>, t: &str) {
+        self.draw_filters(t);
+        let (written, _) = filters::typing(t);
+        let count = if written.is_empty() { 50 } else { 5 };
+        let recents: Vec<Suggestion> = filters::recents(&self.p.borrow().lookups, t, count).iter().map(|x| Suggestion { variant: "recente".into(), caption: x.into(), ..Default::default() }).collect();
         // The contacts found before stay until the new ones arrive: nothing flickers.
-        let prima: Vec<Suggerimento> = if scritto.is_empty() { vec![] } else { self.f.get_suggerimenti().iter().filter(|s| s.tipo == "contatto").collect() };
-        self.f.set_suggerimenti(modello(recenti.iter().cloned().chain(prima).collect()));
-        let giro = self.ricerca.get() + 1; self.ricerca.set(giro);
-        if scritto.is_empty() { return self.timer_cerca.stop() }
-        self.timer_cerca.start(TimerMode::SingleShot, Duration::from_millis(140), move || con(|a| {
-            let (api, s) = (a.api.clone(), scritto.clone());
-            a.fai(async move { api.leggi(&format!("api/recipients?q={}", q(&s))).await }, move |a, r| {
+        let before: Vec<Suggestion> = if written.is_empty() { vec![] } else { self.f.get_suggestions().iter().filter(|s| s.variant == "contatto").collect() };
+        self.f.set_suggestions(model(recents.iter().cloned().chain(before).collect()));
+        let round = self.lookup.get() + 1; self.lookup.set(round);
+        if written.is_empty() { return self.search_timer.stop() }
+        self.search_timer.start(TimerMode::SingleShot, Duration::from_millis(140), move || with(|a| {
+            let (api, s) = (a.api.clone(), written.clone());
+            a.run(async move { api.load(&format!("api/recipients?q={}", q(&s))).await }, move |a, r| {
                 let Ok(v) = r else { return };
-                if a.ricerca.get() != giro || !a.f.get_ricerca_aperta() { return }
-                let l: Vec<Persona> = serde_json::from_value(v).unwrap_or_default();
+                if a.lookup.get() != round || !a.f.get_search_open() { return }
+                let l: Vec<Person> = serde_json::from_value(v).unwrap_or_default();
                 let mut foto = vec![];
-                let mut tutti: Vec<Suggerimento> = a.f.get_suggerimenti().iter().filter(|s| s.tipo == "recente").collect();
-                tutti.extend(l.iter().take(6).map(|p| Suggerimento { tipo: "contatto".into(), testo: testo(p.vista()), nota: if p.name.is_empty() { "".into() } else { testo(&p.address) }, iniziali: temi::iniziali(p.vista()).into(), tinta: temi::tinta_di(&p.address), foto: a.foto_di(p, &mut foto).unwrap_or_default() }));
-                a.f.set_suggerimenti(modello(tutti));
-                for (e, v) in foto { a.chiedi_foto(e, v) }
+                let mut all: Vec<Suggestion> = a.f.get_suggestions().iter().filter(|s| s.variant == "recente").collect();
+                all.extend(l.iter().take(6).map(|p| Suggestion { variant: "contatto".into(), caption: caption(p.view()), hint: if p.name.is_empty() { "".into() } else { caption(&p.address) }, initials: themes::initials(p.view()).into(), tint: themes::tint_of(&p.address), foto: a.photo_of(p, &mut foto).unwrap_or_default() }));
+                a.f.set_suggestions(model(all));
+                for (e, v) in foto { a.ask_photos(e, v) }
             });
         }));
     }
-    fn disegna_filtri(&self, t: &str) {
-        let v = |f: Filtro, id: &str, i: &str, n: String| { let x = f.valore(t); VoceSopra { segno: x.is_some(), nota: if matches!(f, Filtro::Allegati | Filtro::NonLetti | Filtro::Stella) { "".into() } else { x.unwrap_or_default().into() }, ..voce(id, i, n) } };
-        self.f.set_filtri(modello(vec![v(Filtro::Da, "0", "i_utente", tr!("Da")), v(Filtro::A, "1", "i_invia", tr!("A")), v(Filtro::Oggetto, "2", "i_testo", tr!("Oggetto")), v(Filtro::Allegati, "3", "i_allegato", tr!("Allegati")), v(Filtro::NonLetti, "4", "i_non_letto", tr!("Da leggere")), v(Filtro::Stella, "5", "i_stella", tr!("Contrassegnate")), v(Filtro::Dopo, "6", "i_calendario", tr!("Dopo il")), v(Filtro::Prima, "7", "i_calendario", tr!("Prima del"))]));
+    fn draw_filters(&self, t: &str) {
+        let v = |f: Filter, id: &str, i: &str, n: String| { let x = f.value(t); PopupEntry { tick: x.is_some(), hint: if matches!(f, Filter::Attachments | Filter::UnreadOnly | Filter::Star) { "".into() } else { x.unwrap_or_default().into() }, ..entry(id, i, n) } };
+        self.f.set_filters(model(vec![v(Filter::From, "0", "i_user", tr!("Da")), v(Filter::A, "1", "i_send", tr!("A")), v(Filter::Subject, "2", "i_text", tr!("Oggetto")), v(Filter::Attachments, "3", "i_attachment", tr!("Allegati")), v(Filter::UnreadOnly, "4", "i_unread", tr!("Da leggere")), v(Filter::Star, "5", "i_star", tr!("Contrassegnate")), v(Filter::After, "6", "i_calendar", tr!("Dopo il")), v(Filter::Before, "7", "i_calendar", tr!("Prima del"))]));
     }
-    fn filtro(self: &Rc<Self>, id: &str) {
-        let Some(f) = id.parse::<usize>().ok().and_then(|n| filtri::TUTTI.get(n)) else { return };
-        let t = self.f.get_cerca();
-        let nuovo = if f.valore(&t).is_some() { f.senza(&t) } else { f.con(&t, lingua::adesso(), "") };
-        let pronto = f.valore(&nuovo).is_some() || f.valore(&t).is_some();
-        self.f.set_cerca(nuovo.as_str().into());
-        self.cercando(&nuovo);
-        if pronto && !self.f.get_ricerca_aperta() { self.cerca(&nuovo, false) }
+    fn filter(self: &Rc<Self>, id: &str) {
+        let Some(f) = id.parse::<usize>().ok().and_then(|n| filters::ALL.get(n)) else { return };
+        let t = self.f.get_search();
+        let newer = if f.value(&t).is_some() { f.without(&t) } else { f.with(&t, language::right_now(), "") };
+        let ready = f.value(&newer).is_some() || f.value(&t).is_some();
+        self.f.set_search(newer.as_str().into());
+        self.searching(&newer);
+        if ready && !self.f.get_search_open() { self.search(&newer, false) }
     }
-    fn suggerito(self: &Rc<Self>, s: Suggerimento) {
-        if s.tipo == "recente" { return self.cerca(&s.testo, true) }
-        let indirizzo = if s.nota.is_empty() { &s.testo } else { &s.nota };
-        let t = filtri::con_persona(&self.f.get_cerca(), indirizzo);
-        self.cerca(&t, true);
+    fn suggested(self: &Rc<Self>, s: Suggestion) {
+        if s.variant == "recente" { return self.search(&s.caption, true) }
+        let addr = if s.hint.is_empty() { &s.caption } else { &s.hint };
+        let t = filters::with_person(&self.f.get_search(), addr);
+        self.search(&t, true);
     }
-    fn cerca(self: &Rc<Self>, t: &str, ricorda: bool) {
+    fn search(self: &Rc<Self>, t: &str, remember: bool) {
         let t = t.trim();
-        self.f.set_ricerca_aperta(false); self.f.set_cerca(t.into()); self.disegna_filtri(t); self.f.invoke_fuoco_elenco();
-        let d = Dove { cerca: t.into(), ..self.p.borrow().dove.clone() };
-        if ricorda { self.ricorda(t) }
-        if d != self.p.borrow().dove { self.vai(d) }
+        self.f.set_search_open(false); self.f.set_search(t.into()); self.draw_filters(t); self.f.invoke_focus_list();
+        let d = Where { search: t.into(), ..self.p.borrow().place.clone() };
+        if remember { self.remember(t) }
+        if d != self.p.borrow().place { self.go(d) }
     }
-    fn ricorda(self: &Rc<Self>, t: &str) {
+    fn remember(self: &Rc<Self>, t: &str) {
         if t.is_empty() { return }
-        { let mut p = self.p.borrow_mut(); p.ricerche.retain(|x| !x.eq_ignore_ascii_case(t)); p.ricerche.insert(0, t.into()); p.ricerche.truncate(50) }
+        { let mut p = self.p.borrow_mut(); p.lookups.retain(|x| !x.eq_ignore_ascii_case(t)); p.lookups.insert(0, t.into()); p.lookups.truncate(50) }
         let (api, v) = (self.api.clone(), json!({"q": t}));
-        self.fai(async move { api.manda("POST", "api/searches", v).await }, |a, r| if let Ok(v) = r { a.metti_ricerche(&v) });
+        self.run(async move { api.submit("POST", "api/searches", v).await }, |a, r| if let Ok(v) = r { a.put_lookups(&v) });
     }
-    fn metti_ricerche(&self, v: &Value) { if let Ok(l) = serde_json::from_value(v.clone()) { self.p.borrow_mut().ricerche = l } }
+    fn put_lookups(&self, v: &Value) { if let Ok(l) = serde_json::from_value(v.clone()) { self.p.borrow_mut().lookups = l } }
 
     // ---- wiring ----
-    fn tasto(self: &Rc<Self>, t: &str, ctrl: bool, maiusc: bool) -> bool {
+    fn icon_button(self: &Rc<Self>, t: &str, ctrl: bool, shift_key: bool) -> bool {
         use slint::platform::Key;
         let e = |k: Key| t == SharedString::from(k).as_str();
-        if self.f.get_foglio_aperto() { if e(Key::Escape) { crate::foglio::indietro(self); return true } return false }
-        if self.f.get_scrivo() { if e(Key::Escape) { crate::scrivi::chiudi(self); return true } return false }
-        let righe = self.righe.borrow().len() as i32;
-        let qui = self.aperta.borrow().as_ref().and_then(|a| self.righe.borrow().iter().position(|r| r.ha(&a.capo.rif))).map(|n| n as i32);
-        let muovi = |d: i32| if righe > 0 { let n = qui.map_or(0, |q| (q + d).clamp(0, righe - 1)); if Some(n) != qui && let Some(r) = self.riga(n) { self.apri_riga(r, true); self.f.invoke_porta_a(n) } };
-        let aperta = self.aperta.borrow().clone();
-        let su = |id: &str| if let Some(r) = aperta.clone() { self.comando(id, vec![r], self.f.get_mail_x() + 180.0, 60.0) };
-        if e(Key::DownArrow) || t == "j" { muovi(1) } else if e(Key::UpArrow) || t == "k" { muovi(-1) }
-        else if e(Key::Escape) { if self.f.get_menu_aperto() { self.f.set_menu_aperto(false) } else if !self.segnate.borrow().is_empty() { self.segnate.borrow_mut().clear(); self.disegna() } else if !self.f.get_cerca().is_empty() { self.chiudi_ricerca() } else { self.chiudi_lettura(); self.disegna() } }
-        else if e(Key::Delete) || t == "#" { if self.segnate.borrow().is_empty() { su("elimina") } else { self.elimina(self.scelte()) } }
-        else if e(Key::F5) || ctrl && t == "r" { self.leggi(false, true); self.cartelle() }
-        else if ctrl && (t == "f" || t == "k") || t == "/" { self.f.invoke_fuoco_ricerca(); self.cercando(&self.f.get_cerca()) }
-        else if ctrl && t == "n" || t == "c" && !ctrl { crate::scrivi::nuovo(self) }
-        else if ctrl && t == "p" { self.pagina.stampa() }
-        else if ctrl && t == "a" { let l = self.righe.borrow().iter().map(|r| r.capo.rif.clone()).collect(); *self.segnate.borrow_mut() = l; self.disegna() }
+        if self.f.get_sheet_open() { if e(Key::Escape) { crate::sheet::back(self); return true } return false }
+        if self.f.get_composing() { if e(Key::Escape) { crate::composer::close(self); return true } return false }
+        let rows = self.rows.borrow().len() as i32;
+        let here = self.opened.borrow().as_ref().and_then(|a| self.rows.borrow().iter().position(|r| r.has(&a.lead.mail_ref))).map(|n| n as i32);
+        let move_it = |d: i32| if rows > 0 { let n = here.map_or(0, |q| (q + d).clamp(0, rows - 1)); if Some(n) != here && let Some(r) = self.row(n) { self.open_row(r, true); self.f.invoke_bring_a(n) } };
+        let opened = self.opened.borrow().clone();
+        let up = |id: &str| if let Some(r) = opened.clone() { self.command(id, vec![r], self.f.get_mail_x() + 180.0, 60.0) };
+        if e(Key::DownArrow) || t == "j" { move_it(1) } else if e(Key::UpArrow) || t == "k" { move_it(-1) }
+        else if e(Key::Escape) { if self.f.get_menu_is_open() { self.f.set_menu_is_open(false) } else if !self.marked.borrow().is_empty() { self.marked.borrow_mut().clear(); self.draw() } else if !self.f.get_search().is_empty() { self.close_search() } else { self.close_reading(); self.draw() } }
+        else if e(Key::Delete) || t == "#" { if self.marked.borrow().is_empty() { up("elimina") } else { self.delete(self.choices()) } }
+        else if e(Key::F5) || ctrl && t == "r" { self.load(false, true); self.folders() }
+        else if ctrl && (t == "f" || t == "k") || t == "/" { self.f.invoke_focus_search(); self.searching(&self.f.get_search()) }
+        else if ctrl && t == "n" || t == "c" && !ctrl { crate::composer::newer(self) }
+        else if ctrl && t == "p" { self.page.print_out() }
+        else if ctrl && t == "a" { let l = self.rows.borrow().iter().map(|r| r.lead.mail_ref.clone()).collect(); *self.marked.borrow_mut() = l; self.draw() }
         else if ctrl { return false }
-        else if t == "r" { su("rispondi") } else if t == "a" || maiusc && t == "R" { su("tutti") } else if t == "f" { su("inoltra") }
-        else if t == "e" { su("archivia") } else if t == "u" { su("nonletto") } else if t == "s" { if let Some(r) = &aperta { self.comando(if r.stella() { "nostella" } else { "stella" }, vec![r.clone()], 0.0, 0.0) } }
-        else if t == "x" { if let Some(n) = qui { self.segna(n) } } else { return false }
+        else if t == "r" { up("rispondi") } else if t == "a" || shift_key && t == "R" { up("tutti") } else if t == "f" { up("inoltra") }
+        else if t == "e" { up("archivia") } else if t == "u" { up("nonletto") } else if t == "s" { if let Some(r) = &opened { self.command(if r.star() { "nostella" } else { "stella" }, vec![r.clone()], 0.0, 0.0) } }
+        else if t == "x" { if let Some(n) = here { self.mark(n) } } else { return false }
         true
     }
-    fn segna(self: &Rc<Self>, n: i32) { if let Some(r) = self.riga(n) { let mut s = self.segnate.borrow_mut(); if !s.remove(&r.capo.rif) { s.insert(r.capo.rif); } drop(s); self.disegna() } }
-    fn chiudi_ricerca(self: &Rc<Self>) { self.f.set_ricerca_aperta(false); self.f.set_cerca("".into()); self.f.invoke_fuoco_elenco(); if !self.p.borrow().dove.cerca.is_empty() { let d = Dove { cerca: String::new(), ..self.p.borrow().dove.clone() }; self.vai(d) } }
-    fn collega(self: &Rc<Self>) {
+    fn mark(self: &Rc<Self>, n: i32) { if let Some(r) = self.row(n) { let mut s = self.marked.borrow_mut(); if !s.remove(&r.lead.mail_ref) { s.insert(r.lead.mail_ref); } drop(s); self.draw() } }
+    fn close_search(self: &Rc<Self>) { self.f.set_search_open(false); self.f.set_search("".into()); self.f.invoke_focus_list(); if !self.p.borrow().place.search.is_empty() { let d = Where { search: String::new(), ..self.p.borrow().place.clone() }; self.go(d) } }
+    fn link_up(self: &Rc<Self>) {
         // A cycle would keep everything alive forever: callbacks look the app up instead of holding it.
         let f = &self.f;
-        f.on_pc_cambiato(|| con(|a| a.colori()));
-        f.on_collega(|t| con(|a| a.prova_server(&t, None)));
-        f.on_conferma_certificato(|| con(|a| { let c = a.certificato.borrow_mut().take(); if let Some((k, u)) = c { a.f.set_impronta("".into()); a.prova_server(&u, Some(k)) } }));
-        f.on_cambia_server(|| con(|a| { a.certificato.borrow_mut().take(); a.f.set_impronta("".into()); a.f.set_errore("".into()); a.f.set_indirizzo("".into()); a.f.set_schermata("collega".into()) }));
-        f.on_entra(|u, p, k| con(|a| a.entra(&u, &p, &k)));
-        f.on_sblocca(|| con(|a| crate::blocco::sblocca(a)));
-        f.on_larghezze(|| con(|a| { let (m, e) = (a.f.get_menu_largo(), a.f.get_elenco_largo()); a.dati.cambia(|i| { i.menu_largo = m; i.elenco_largo = e }) }));
-        f.on_vai(|v| con(|a| { if crate::scrivi::aperto() { crate::scrivi::chiudi(a) } a.voce_menu(v) }));
-        f.on_destro_cartella(|v, x, y| con(|a| a.menu_cartella(v, x, y)));
-        f.on_piede(|q| con(|a| a.piede(&q)));
-        f.on_apri(|n, piu| con(|a| if piu || !a.segnate.borrow().is_empty() { a.segna(n) } else if let Some(r) = a.riga(n) { if !a.p.borrow().dove.cerca.is_empty() { let t = a.p.borrow().dove.cerca.clone(); a.ricorda(&t) } a.apri_riga(r, true) }));
-        f.on_segna(|n| con(|a| a.segna(n)));
-        f.on_stella(|n| con(|a| if let Some(r) = a.riga(n) { let si = !r.stella(); a.stelle(&[r], si) }));
-        f.on_archivia(|n| con(|a| if let Some(r) = a.riga(n) { a.archivia(&[r]) }));
-        f.on_elimina(|n| con(|a| if let Some(r) = a.riga(n) { a.elimina(vec![r]) }));
-        f.on_destro_riga(|n, x, y| con(|a| if let Some(r) = a.riga(n) { a.menu_riga(r, x, y, false) }));
-        f.on_ancora(|| con(|a| a.ancora()));
-        f.on_rileggi(|| con(|a| { a.leggi(false, true); a.cartelle() }));
-        f.on_solo_non_letti(|| con(|a| { let d = a.p.borrow().dove.clone(); a.vai(Dove { non_letti: !d.non_letti, ..d }) }));
-        f.on_tutto_letto(|| con(|a| { let d = a.p.borrow().dove.clone(); a.chiedi(&tr!("Segna tutto come letto"), &a.f.get_titolo(), &tr!("Segna letto"), false, move |a| a.tutto_letto(d)) }));
-        f.on_scrivi(|| con(crate::scrivi::nuovo));
-        f.on_gruppo(|q| con(|a| if q == "niente" { a.segnate.borrow_mut().clear(); a.disegna() } else { let l = a.scelte(); a.comando(&q, l, a.f.get_menu_w() + 180.0, 108.0) }));
-        f.on_cercando(|t| con(|a| a.cercando(&t)));
-        f.on_cerca_ora(|t| con(|a| a.cerca(&t, true)));
-        f.on_suggerito(|s| con(|a| a.suggerito(s)));
-        f.on_togli_recente(|t| con(|a| { a.p.borrow_mut().ricerche.retain(|x| *x != t.as_str()); a.cercando(&a.f.get_cerca()); a.manda("POST", "api/searches/remove".into(), json!({"q": t.as_str()}), |a, v| a.metti_ricerche(&v)) }));
-        f.on_filtro(|id| con(|a| a.filtro(&id)));
-        f.on_chiudi_ricerca(|| con(|a| a.chiudi_ricerca()));
-        f.on_mostra(|n| con(|a| a.mostra(n, None)));
-        f.on_comando(|id, x, y| con(|a| { let Some(r) = a.aperta.borrow().clone() else { return }; match id.as_str() { "altro" => a.menu_riga(r, x, y, true), "controlla" => a.controlla(true), "sfondo" => { a.bianco.set(!a.bianco.get()); a.disegna_testo() } "stella" if r.stella() => a.comando("nostella", vec![r], x, y), id => a.comando(id, vec![r], x, y) } }));
-        f.on_allegato(|n, q| con(|a| a.allegato(n, q == "salva")));
-        f.on_nota(|id, altra| con(|a| a.nota(&id, altra)));
-        f.on_scelta(|id| con(|a| { let s = a.menu.borrow_mut().take(); if let Some(s) = s { s(a, &id) } }));
-        f.on_risposta(|si| con(|a| { let d = a.domanda.borrow_mut().take(); if si && let Some(d) = d { d(a) } }));
-        f.on_avviso_tocco(|| con(|a| { a.f.set_avviso_aperto(false); let v = a.avviso.borrow_mut().take(); if let Some(v) = v { v(a) } }));
-        f.on_foglio_fai(|id, q, x, y| con(|a| crate::foglio::tocco(a, &id, &q, (x, y))));
-        f.on_foglio_scritto(|k, t| crate::foglio::scrivi(&k, t.as_str()));
-        f.on_foglio_chiudi(|| con(crate::foglio::indietro));
-        f.on_s_fai(|q, x, y| con(|a| crate::scrivi::tocco(a, &q, x, y)));
-        f.on_s_scritto(|q, t| con(|a| crate::scrivi::scritto(a, &q, &t)));
-        f.on_s_contatto(|t| con(|a| crate::scrivi::contatto(a, &t)));
-        f.on_s_togli(|n| con(|a| crate::scrivi::togli(a, n as usize)));
-        f.on_tasto(|t, c, m| { let mut r = false; con(|a| r = a.tasto(&t, c, m)); r });
+        f.on_pc_changed(|| with(|a| a.colors()));
+        f.on_link_up(|t| with(|a| a.test_server(&t, None)));
+        f.on_confirm_certificate(|| with(|a| { let c = a.certificate.borrow_mut().take(); if let Some((k, u)) = c { a.f.set_fingerprint("".into()); a.test_server(&u, Some(k)) } }));
+        f.on_change_server(|| with(|a| { a.certificate.borrow_mut().take(); a.f.set_fingerprint("".into()); a.f.set_error("".into()); a.f.set_addr("".into()); a.f.set_screen("collega".into()) }));
+        f.on_enter(|u, p, k| with(|a| a.enter(&u, &p, &k)));
+        f.on_unlock(|| with(|a| crate::lock::unlock(a)));
+        f.on_widths(|| with(|a| { let (m, e) = (a.f.get_menu_width(), a.f.get_list_width()); a.store.change(|i| { i.menu_width = m; i.list_width = e }) }));
+        f.on_go(|v| with(|a| { if crate::composer::is_open() { crate::composer::close(a) } a.entry_menu(v) }));
+        f.on_folder_context(|v, x, y| with(|a| a.folder_menu(v, x, y)));
+        f.on_footer(|q| with(|a| a.footer(&q)));
+        f.on_open(|n, plus| with(|a| if plus || !a.marked.borrow().is_empty() { a.mark(n) } else if let Some(r) = a.row(n) { if !a.p.borrow().place.search.is_empty() { let t = a.p.borrow().place.search.clone(); a.remember(&t) } a.open_row(r, true) }));
+        f.on_mark(|n| with(|a| a.mark(n)));
+        f.on_star(|n| with(|a| if let Some(r) = a.row(n) { let yes = !r.star(); a.stars(&[r], yes) }));
+        f.on_archivia(|n| with(|a| if let Some(r) = a.row(n) { a.archivia(&[r]) }));
+        f.on_delete(|n| with(|a| if let Some(r) = a.row(n) { a.delete(vec![r]) }));
+        f.on_row_context(|n, x, y| with(|a| if let Some(r) = a.row(n) { a.row_menu(r, x, y, false) }));
+        f.on_again(|| with(|a| a.again()));
+        f.on_reload(|| with(|a| { a.load(false, true); a.folders() }));
+        f.on_only_unread(|| with(|a| { let d = a.p.borrow().place.clone(); a.go(Where { unread_only: !d.unread_only, ..d }) }));
+        f.on_mark_all_read(|| with(|a| { let d = a.p.borrow().place.clone(); a.ask(&tr!("Segna tutto come letto"), &a.f.get_heading(), &tr!("Segna letto"), false, move |a| a.mark_all_read(d)) }));
+        f.on_write_down(|| with(crate::composer::newer));
+        f.on_group(|q| with(|a| if q == "niente" { a.marked.borrow_mut().clear(); a.draw() } else { let l = a.choices(); a.command(&q, l, a.f.get_menu_w() + 180.0, 108.0) }));
+        f.on_searching(|t| with(|a| a.searching(&t)));
+        f.on_search_now(|t| with(|a| a.search(&t, true)));
+        f.on_suggested(|s| with(|a| a.suggested(s)));
+        f.on_remove_recent(|t| with(|a| { a.p.borrow_mut().lookups.retain(|x| *x != t.as_str()); a.searching(&a.f.get_search()); a.submit("POST", "api/searches/remove".into(), json!({"q": t.as_str()}), |a, v| a.put_lookups(&v)) }));
+        f.on_filter(|id| with(|a| a.filter(&id)));
+        f.on_close_search(|| with(|a| a.close_search()));
+        f.on_show(|n| with(|a| a.show(n, None)));
+        f.on_command(|id, x, y| with(|a| { let Some(r) = a.opened.borrow().clone() else { return }; match id.as_str() { "altro" => a.row_menu(r, x, y, true), "controlla" => a.check(true), "sfondo" => { a.white.set(!a.white.get()); a.draw_text() } "stella" if r.star() => a.command("nostella", vec![r], x, y), id => a.command(id, vec![r], x, y) } }));
+        f.on_attachment(|n, q| with(|a| a.attachment(n, q == "salva")));
+        f.on_hint(|id, other| with(|a| a.hint(&id, other)));
+        f.on_chosen(|id| with(|a| { let s = a.menu.borrow_mut().take(); if let Some(s) = s { s(a, &id) } }));
+        f.on_answer(|yes| with(|a| { let d = a.question.borrow_mut().take(); if yes && let Some(d) = d { d(a) } }));
+        f.on_notice_tap(|| with(|a| { a.f.set_notice_open(false); let v = a.notice.borrow_mut().take(); if let Some(v) = v { v(a) } }));
+        f.on_sheet_action(|id, q, x, y| with(|a| crate::sheet::tap(a, &id, &q, (x, y))));
+        f.on_sheet_typed(|k, t| crate::sheet::write_down(&k, t.as_str()));
+        f.on_sheet_close(|| with(crate::sheet::back));
+        f.on_s_action(|q, x, y| with(|a| crate::composer::tap(a, &q, x, y)));
+        f.on_s_typed(|q, t| with(|a| crate::composer::written(a, &q, &t)));
+        f.on_s_contact(|t| with(|a| crate::composer::contact(a, &t)));
+        f.on_s_remove(|n| with(|a| crate::composer::remove(a, n as usize)));
+        f.on_icon_button(|t, c, m| { let mut r = false; with(|a| r = a.icon_button(&t, c, m)); r });
     }
-    fn voce_menu(self: &Rc<Self>, v: VoceCartella) {
-        match v.tipo.as_str() {
-            "titolo" => { let id = v.id.to_string(); let si = !v.aperta; self.chiuse.borrow_mut().insert(id, si); self.disegna_cartelle() }
-            "posta" => { crate::altro::chiudi(self); self.f.set_cerca("".into()); self.f.set_ricerca_aperta(false); self.chiudi_lettura(); self.vai(Dove::di((!v.id.is_empty()).then_some(&v.id), &v.cartella)) }
-            t => crate::altro::apri(self, t),
+    fn entry_menu(self: &Rc<Self>, v: FolderEntry) {
+        match v.variant.as_str() {
+            "titolo" => { let id = v.id.to_string(); let yes = !v.opened; self.shut.borrow_mut().insert(id, yes); self.draw_folders() }
+            "posta" => { crate::more::close(self); self.f.set_search("".into()); self.f.set_search_open(false); self.close_reading(); self.go(Where::of((!v.id.is_empty()).then_some(&v.id), &v.mail_folder)) }
+            t => crate::more::open(self, t),
         }
     }
-    fn piede(self: &Rc<Self>, q: &str) {
+    fn footer(self: &Rc<Self>, q: &str) {
         match q {
-            "tema" => { let ora = self.dati.leggi().tema; let voci = std::iter::once("system").chain(temi::TEMI.iter().map(|t| t.id)).map(|id| VoceSopra { segno: ora == id, ..voce(id, if id == "system" { "i_computer" } else if temi::tema(id, false).scuro { "i_luna" } else { "i_sole" }, temi::nome(id)) }).collect(); self.apri_menu(self.f.get_menu_largo() - 40.0, 54.0, voci, |a, id| a.preferenza("theme", id.into())) }
-            "esci" => self.chiedi(&tr!("Esci"), &tr!("Uscire da Posta su questo computer?"), &tr!("Esci"), true, |a| { let api = a.api.clone(); a.rt.spawn(async move { let _ = api.apri("POST", "auth/logout", Corpo::Niente, 10).await; poi(|a| { a.dati.entra(None); a.uscito() }) }); }),
-            q => crate::altro::apri(self, q),
+            "tema" => { let now = self.store.load().theme; let entries = std::iter::once("system").chain(themes::THEMES.iter().map(|t| t.id)).map(|id| PopupEntry { tick: now == id, ..entry(id, if id == "system" { "i_computer" } else if themes::theme(id, false).dark { "i_moon" } else { "i_sun" }, themes::label(id)) }).collect(); self.open_menu(self.f.get_menu_width() - 40.0, 54.0, entries, |a, id| a.preference("theme", id.into())) }
+            "esci" => self.ask(&tr!("Esci"), &tr!("Uscire da Posta su questo computer?"), &tr!("Esci"), true, |a| { let api = a.api.clone(); a.rt.spawn(async move { let _ = api.open("POST", "auth/logout", Body::Nothing, 10).await; then(|a| { a.store.enter(None); a.gone_out() }) }); }),
+            q => crate::more::open(self, q),
         }
     }
     /// The server wants them all together, and gives them back as they are now.
-    pub fn preferenza(self: &Rc<Self>, k: &str, v: Value) { self.preferenza_poi(k, v, |_| {}) }
-    pub fn preferenza_poi(self: &Rc<Self>, k: &str, v: Value, poi: impl FnOnce(&Rc<App>) + Send + 'static) {
-        let mut tutte = self.p.borrow().io["preferences"].clone();
-        if !tutte.is_object() { return }
-        tutte[k] = v;
-        let dopo = tutte.clone();
-        self.manda("PUT", "api/preferences".into(), tutte, move |a, r| { a.p.borrow_mut().io["preferences"] = if r["theme"].is_string() { r } else { dopo }; a.segui(); poi(a) });
+    pub fn preference(self: &Rc<Self>, k: &str, v: Value) { self.set_preference(k, v, |_| {}) }
+    pub fn set_preference(self: &Rc<Self>, k: &str, v: Value, then: impl FnOnce(&Rc<App>) + Send + 'static) {
+        let mut all_ones = self.p.borrow().io["preferences"].clone();
+        if !all_ones.is_object() { return }
+        all_ones[k] = v;
+        let after = all_ones.clone();
+        self.submit("PUT", "api/preferences".into(), all_ones, move |a, r| { a.p.borrow_mut().io["preferences"] = if r["theme"].is_string() { r } else { after }; a.follow(); then(a) });
     }
-    fn prova_server(self: &Rc<Self>, t: &str, chiave: Option<String>) {
-        let u = match rete::indirizzo(t) { Ok(u) => u, Err(e) => return self.f.set_errore(e.into()) };
-        self.f.set_errore("".into()); self.f.set_attesa(true);
-        self.rt.spawn(async move { let r = rete::prova(&u, chiave.as_deref()).await; poi(move |a| {
-            a.f.set_attesa(false);
+    fn test_server(self: &Rc<Self>, t: &str, key: Option<String>) {
+        let u = match net::addr(t) { Ok(u) => u, Err(e) => return self.f.set_error(e.into()) };
+        self.f.set_error("".into()); self.f.set_waiting(true);
+        self.rt.spawn(async move { let r = net::try_out(&u, key.as_deref()).await; then(move |a| {
+            a.f.set_waiting(false);
             match r {
-                Ok(None) => { a.dati.cambia(|i| { i.indirizzo = u.to_string(); i.chiave = chiave; i.ultimo = 0 }); a.f.set_indirizzo("".into()); a.f.set_schermata("accesso".into()) }
-                Ok(Some(c)) => { *a.certificato.borrow_mut() = Some((c.chiave, u.to_string())); a.f.set_impronta(c.impronta.into()) }
-                Err(e) => a.f.set_errore(e.into()),
+                Ok(None) => { a.store.change(|i| { i.addr = u.to_string(); i.key = key; i.latest = 0 }); a.f.set_addr("".into()); a.f.set_screen("accesso".into()) }
+                Ok(Some(c)) => { *a.certificate.borrow_mut() = Some((c.key, u.to_string())); a.f.set_fingerprint(c.fingerprint.into()) }
+                Err(e) => a.f.set_error(e.into()),
             }
         }) });
     }
-    fn entra(self: &Rc<Self>, u: &str, p: &str, k: &str) {
-        self.f.set_errore("".into()); self.f.set_attesa(true);
+    fn enter(self: &Rc<Self>, u: &str, p: &str, k: &str) {
+        self.f.set_error("".into()); self.f.set_waiting(true);
         let (api, v) = (self.api.clone(), json!({"username": u.trim(), "password": p, "code": k.trim()}));
-        self.rt.spawn(async move { let r = api.manda("POST", "auth/password/login", v).await; poi(move |a| {
-            a.f.set_attesa(false);
+        self.rt.spawn(async move { let r = api.submit("POST", "auth/password/login", v).await; then(move |a| {
+            a.f.set_waiting(false);
             match r {
-                Ok(_) if a.dati.accesso().is_some() => { a.f.set_codice(false); a.comincia(); crate::avvisi::sveglia() }
-                Ok(_) => a.f.set_errore(Errore::Uscito.spiega().into()),
-                Err(Errore::Server { codice: true, testo, .. }) => { if a.f.get_codice() { a.f.set_errore(testo.into()) } a.f.set_codice(true) }
-                Err(e) => a.f.set_errore(e.spiega().into()),
+                Ok(_) if a.store.sign_in().is_some() => { a.f.set_code(false); a.begin(); crate::notices::wake() }
+                Ok(_) => a.f.set_error(Error::GoneOut.explain().into()),
+                Err(Error::Server { code: true, caption, .. }) => { if a.f.get_code() { a.f.set_error(caption.into()) } a.f.set_code(true) }
+                Err(e) => a.f.set_error(e.explain().into()),
             }
         }) });
     }
     // ---- the window ----
     /// The title bar follows the theme too.
-    fn barra(&self) {
+    fn bar(&self) {
         #[cfg(windows)]
         {
             use windows::Win32::{Foundation::HWND, Graphics::Dwm::{DWMWA_CAPTION_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute}};
-            let h = crate::blocco::finestra(self);
+            let h = crate::lock::window(self);
             if h == 0 { return }
-            let t = self.tema(); let (scuro, f) = (t.scuro as i32, t.tinte[0]);
+            let t = self.theme(); let (dark, f) = (t.dark as i32, t.tints[0]);
             // Windows wants the colour the other way round; before Windows 11 it ignores it.
             let bgr = (f & 0xff) << 16 | f & 0xff00 | f >> 16;
-            unsafe { let _ = DwmSetWindowAttribute(HWND(h as *mut _), DWMWA_USE_IMMERSIVE_DARK_MODE, (&raw const scuro).cast(), 4); let _ = DwmSetWindowAttribute(HWND(h as *mut _), DWMWA_CAPTION_COLOR, (&raw const bgr).cast(), 4); }
+            unsafe { let _ = DwmSetWindowAttribute(HWND(h as *mut _), DWMWA_USE_IMMERSIVE_DARK_MODE, (&raw const dark).cast(), 4); let _ = DwmSetWindowAttribute(HWND(h as *mut _), DWMWA_CAPTION_COLOR, (&raw const bgr).cast(), 4); }
         }
     }
     /// The first time it's shown: all of it on the screen, whole if the screen is small.
-    fn dentro_schermo(&self) {
+    fn on_screen_area(&self) {
         use slint::winit_030::{WinitWindowAccessor, winit::dpi::PhysicalPosition};
         self.f.window().with_winit_window(|w| {
             let (Some(m), Ok(p)) = (w.current_monitor(), w.outer_position()) else { return };
-            match posto_giusto((p.x, p.y), w.outer_size().into(), m.position().into(), m.size().into()) { None => w.set_maximized(true), Some((x, y)) if (x, y) != (p.x, p.y) => w.set_outer_position(PhysicalPosition::new(x, y)), _ => {} }
+            match right_spot((p.x, p.y), w.outer_size().into(), m.position().into(), m.size().into()) { None => w.set_maximized(true), Some((x, y)) if (x, y) != (p.x, p.y) => w.set_outer_position(PhysicalPosition::new(x, y)), _ => {} }
         });
     }
-    pub fn davanti(self: &Rc<Self>) {
-        thread_local!(static VISTA: Cell<bool> = const { Cell::new(false) });
-        let prima = !VISTA.replace(true);
+    pub fn front(self: &Rc<Self>) {
+        thread_local!(static VIEW: Cell<bool> = const { Cell::new(false) });
+        let before = !VIEW.replace(true);
         let _ = self.f.show();
-        self.barra();
-        if prima { slint::Timer::single_shot(Duration::from_millis(60), || con(|a| { a.barra(); a.dentro_schermo() })) }
+        self.bar();
+        if before { slint::Timer::single_shot(Duration::from_millis(60), || with(|a| { a.bar(); a.on_screen_area() })) }
         self.f.window().set_minimized(false);
         #[cfg(windows)]
-        { let h = crate::blocco::finestra(self); if h != 0 { unsafe { let _ = windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow(windows::Win32::Foundation::HWND(h as *mut _)); } } }
-        if crate::blocco::chiuso(self) { self.blocca(); crate::blocco::sblocca(self) }
+        { let h = crate::lock::window(self); if h != 0 { unsafe { let _ = windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow(windows::Win32::Foundation::HWND(h as *mut _)); } } }
+        if crate::lock::closed(self) { self.lock_it(); crate::lock::unlock(self) }
     }
-    pub fn nascondi(&self) {
+    pub fn hide(&self) {
         let w = self.f.window();
-        if !w.is_maximized() && !w.is_minimized() { let s = w.size().to_logical(w.scale_factor()); self.dati.cambia(|i| i.finestra = (s.width as u32, s.height as u32)) }
+        if !w.is_maximized() && !w.is_minimized() { let s = w.size().to_logical(w.scale_factor()); self.store.change(|i| i.window = (s.width as u32, s.height as u32)) }
         let _ = self.f.hide();
     }
     /// The mail goes off the screen, and out of the web view too.
-    pub fn blocca(&self) { self.f.set_errore("".into()); self.f.set_schermata("blocco".into()) }
-    pub fn scrive(&self) -> bool { crate::scrivi::aperto() }
-    pub fn occupata(&self) -> bool { self.scrive() || self.f.window().is_visible() && !self.f.window().is_minimized() }
+    pub fn lock_it(&self) { self.f.set_error("".into()); self.f.set_screen("blocco".into()) }
+    pub fn writes(&self) -> bool { crate::composer::is_open() }
+    pub fn busy(&self) -> bool { self.writes() || self.f.window().is_visible() && !self.f.window().is_minimized() }
     /// Something may have changed on the server.
-    pub fn rinfresca(self: &Rc<Self>) { if self.f.get_schermata() == "posta" && self.dati.accesso().is_some() { self.leggi(false, false); self.cartelle() } }
+    pub fn refresh(self: &Rc<Self>) { if self.f.get_screen() == "posta" && self.store.sign_in().is_some() { self.load(false, false); self.folders() } }
     /// A notification was touched: "/?open=account.validity.uid", in some folder.
-    pub fn apri_avviso(self: &Rc<Self>, u: &str) {
-        self.davanti();
-        if self.f.get_schermata() != "posta" { return }
-        let Some(x) = stato::da_avviso(u) else { return };
-        if x.impostazioni { return crate::altro::apri(self, "impostazioni") }
-        let Some((casella, validita, uid)) = x.quale else { return };
-        self.vai(Dove::di(x.una.then_some(casella.as_str()), &x.cartella));
-        let rif = Rif { account_id: casella, folder: x.cartella, uid, uid_validity: validita };
+    pub fn open_notice(self: &Rc<Self>, u: &str) {
+        self.front();
+        if self.f.get_screen() != "posta" { return }
+        let Some(x) = state::from_notification(u) else { return };
+        if x.settings { return crate::more::open(self, "impostazioni") }
+        let Some((mailbox, validity, uid)) = x.which else { return };
+        self.go(Where::of(x.una.then_some(mailbox.as_str()), &x.mail_folder));
+        let mail_ref = MailRef { account_id: mailbox, folder: x.mail_folder, uid, uid_validity: validity };
         let api = self.api.clone();
-        let r2 = rif.clone();
-        self.fai(async move { api.leggi(&format!("api/message?{}", stato::chiesto(&r2))).await }, move |a, r| match r {
-            Ok(v) => { let m = stato::da_letto(&rif, &v); let r = Riga::sola(m); a.apri_riga(r, true) }
-            Err(e) => a.sbaglio(&e),
+        let r2 = mail_ref.clone();
+        self.run(async move { api.load(&format!("api/message?{}", state::asked_for(&r2))).await }, move |a, r| match r {
+            Ok(v) => { let m = state::from_read(&mail_ref, &v); let r = Row::alone(m); a.open_row(r, true) }
+            Err(e) => a.mistake(&e),
         });
     }
     /// At every turn of the window: the web view follows its place.
-    pub fn giro(self: &Rc<Self>) { let f = &self.f; let k = f.window().scale_factor(); self.pagina.segui(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visibile(), file::fuori_da_pagina); crate::scrivi::segui(self) }
+    pub fn round(self: &Rc<Self>) { let f = &self.f; let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible(), file::outside_page); crate::composer::follow(self) }
 }
 /// Goes to the network's thread and back without being touched there.
-struct SoloQui<T>(T);
-unsafe impl<T> Send for SoloQui<T> {}
+struct OnlyHere<T>(T);
+unsafe impl<T> Send for OnlyHere<T> {}
 
 /// Where a window goes so that it stays on its screen; None: it doesn't fit. The bar at the bottom takes some room.
-fn posto_giusto(p: (i32, i32), g: (u32, u32), schermo: (i32, i32), misura: (u32, u32)) -> Option<(i32, i32)> {
-    let (l, a) = (misura.0 as i32 - g.0 as i32, misura.1 as i32 - 60 - g.1 as i32);
-    (l >= 0 && a >= 0).then(|| (p.0.clamp(schermo.0, schermo.0 + l), p.1.clamp(schermo.1, schermo.1 + a)))
+fn right_spot(p: (i32, i32), g: (u32, u32), display: (i32, i32), measure: (u32, u32)) -> Option<(i32, i32)> {
+    let (l, a) = (measure.0 as i32 - g.0 as i32, measure.1 as i32 - 60 - g.1 as i32);
+    (l >= 0 && a >= 0).then(|| (p.0.clamp(display.0, display.0 + l), p.1.clamp(display.1, display.1 + a)))
 }
-pub fn voce(id: &str, icona: &str, nome: String) -> VoceSopra { VoceSopra { id: id.into(), icona: icona.into(), nome: nome.into(), nota: "".into(), rosso: false, segno: false, tinta: NIENTE } }
-fn icona_uso(u: &str) -> &'static str { match u { "inbox" => "i_arrivo", "sent" => "i_invia", "drafts" => "i_bozze", "archive" => "i_archivia", "all" => "i_tutte", "junk" => "i_spam", "trash" => "i_elimina", "flagged" => "i_stella", "snoozed" => "i_sveglia", _ => "i_cartella" } }
-async fn pagina(api: &Api, via: &str) -> Esito<stato::Pagina> { let v = api.leggi(via).await?; serde_json::from_value(v).map_err(|e| Errore::Server { testo: e.to_string(), stato: 0, scaduto: false, codice: false }) }
+pub fn entry(id: &str, glyph: &str, label: String) -> PopupEntry { PopupEntry { id: id.into(), glyph: glyph.into(), label: label.into(), hint: "".into(), red: false, tick: false, tint: NOTHING } }
+fn icon_usage(u: &str) -> &'static str { match u { "inbox" => "i_inbox", "sent" => "i_send", "drafts" => "i_drafts", "archive" => "i_archive", "all" => "i_all", "junk" => "i_spam", "trash" => "i_delete", "flagged" => "i_star", "snoozed" => "i_alarm", _ => "i_folder" } }
+async fn page(api: &Api, via: &str) -> Outcome<state::Page> { let v = api.load(via).await?; serde_json::from_value(v).map_err(|e| Error::Server { caption: e.to_string(), status: 0, expired: false, code: false }) }
 /// In large messages the pictures inside the text come apart: they are put back in their place.
-pub async fn incorpora(api: &Api, rif: &Rif, v: &mut Value) {
+pub async fn embed(api: &Api, mail_ref: &MailRef, v: &mut Value) {
     use base64::{Engine, engine::general_purpose::STANDARD};
     if v["partial"] != true { return }
     let Some(mut html) = v["html"].as_str().map(String::from) else { return };
     for a in v["attachments"].as_array().cloned().unwrap_or_default() {
         let (Some(p), Some(t)) = (a["part"].as_str(), a["mimeType"].as_str().filter(|t| t.starts_with("image/") && !t.contains('"'))) else { continue };
-        let segno = format!("data-posta-part=\"{p}\"");
-        if !html.contains(&segno) || a["size"].as_i64().unwrap_or(0) > 20 << 20 { continue }
-        if let Ok(b) = api.byte(&format!("api/attachment?{}&part={}", stato::chiesto(rif), q(p))).await { html = html.replace(&segno, &format!("src=\"data:{t};base64,{}\"", STANDARD.encode(b))) }
+        let tick = format!("data-posta-part=\"{p}\"");
+        if !html.contains(&tick) || a["size"].as_i64().unwrap_or(0) > 20 << 20 { continue }
+        if let Ok(b) = api.byte(&format!("api/attachment?{}&part={}", state::asked_for(mail_ref), q(p))).await { html = html.replace(&tick, &format!("src=\"data:{t};base64,{}\"", STANDARD.encode(b))) }
     }
     v["html"] = html.into();
 }
 /// Only the rows that changed are touched, so the list stays where it is.
-fn aggiorna<T: Clone + PartialEq + 'static>(m: &VecModel<T>, l: Vec<T>) {
-    let prima = m.row_count();
-    for (n, x) in l.iter().take(prima).enumerate() { if m.row_data(n).as_ref() != Some(x) { m.set_row_data(n, x.clone()) } }
-    if l.len() > prima { m.extend(l.into_iter().skip(prima)) } else { while m.row_count() > l.len() { m.remove(m.row_count() - 1); } }
+fn update<T: Clone + PartialEq + 'static>(m: &VecModel<T>, l: Vec<T>) {
+    let before = m.row_count();
+    for (n, x) in l.iter().take(before).enumerate() { if m.row_data(n).as_ref() != Some(x) { m.set_row_data(n, x.clone()) } }
+    if l.len() > before { m.extend(l.into_iter().skip(before)) } else { while m.row_count() > l.len() { m.remove(m.row_count() - 1); } }
 }
 
 #[cfg(test)]
-mod prove {
+mod tests {
     use super::*;
     #[test]
-    fn finestra_sullo_schermo() {
+    fn window_on_the_screen() {
         let s = (1920, 1080);
-        assert_eq!(posto_giusto((900, 500), (1280, 820), (0, 0), s), Some((640, 200)));
-        assert_eq!(posto_giusto((100, 50), (1280, 820), (0, 0), s), Some((100, 50)));
-        assert_eq!(posto_giusto((0, 0), (1280, 820), (-1920, 0), s), Some((-1280, 0)));
-        assert_eq!(posto_giusto((0, 0), (1280, 820), (0, 0), (1024, 768)), None);
+        assert_eq!(right_spot((900, 500), (1280, 820), (0, 0), s), Some((640, 200)));
+        assert_eq!(right_spot((100, 50), (1280, 820), (0, 0), s), Some((100, 50)));
+        assert_eq!(right_spot((0, 0), (1280, 820), (-1920, 0), s), Some((-1280, 0)));
+        assert_eq!(right_spot((0, 0), (1280, 820), (0, 0), (1024, 768)), None);
     }
 }

@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""A pretend Posta server with invented mail, to try the program without a real one: python3 tests/fake_server.py [port].
+Any name and password will do. It keeps what one does (read, starred, moved) until it's closed. Its texts are made up."""
+import json, sys, time, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs, unquote
+
+ORA = time.time()
+def iso(s): return datetime.datetime.fromtimestamp(s, datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+CHI = [('Ada Lovelace', 'ada@example.com'), ('Bottega Verdi', 'novita@bottega.example'), ('Ida Neri', 'ida@example.org'), ('Trasporti Rapidi', 'spedizioni@trasporti.example'), ('Marco Galli', 'marco@example.net'), ('Banca Esempio', 'avvisi@banca.example')]
+OGG = [('Programma di sabato', 'Ci vediamo alle dieci davanti alla stazione, poi si prosegue a piedi fino al lago.'), ('Le novità di dicembre', 'Tre idee per la tavola delle feste e la spedizione gratuita fino a domenica.'), ('Preventivo per la cucina', 'Ti allego il preventivo aggiornato con le misure nuove del piano.'), ('Il tuo pacco è in consegna', 'Il corriere passerà oggi tra le 14 e le 18.'), ('Re: Libro in prestito', 'Certo, tienilo pure fino a gennaio, non ho fretta.'), ('Estratto conto disponibile', 'Il documento di novembre è pronto nella tua area riservata.')]
+IO = {'id': 'u1', 'name': 'Prova', 'username': 'prova', 'manager': True, 'twoFactor': False, 'hasPassword': True, 'version': '1.13', 'oauth': ['microsoft'], 'accountDefaults': {}, 'preferences': {'theme': 'light', 'accent': 'blue', 'language': None, 'markReadOnOpen': True, 'blockTrackers': True, 'alwaysShowImages': False, 'contactPhotos': True, 'askTracking': False, 'smartInbox': True, 'pageSize': 50, 'spamFilter': True, 'notifyPeopleOnly': False, 'notificationContent': 'preview', 'undoSendSeconds': 10, 'signature': 'Prova', 'signatures': {}}}
+CASELLE = [{'id': 'casa', 'name': 'Casa', 'email': 'prova@example.com', 'color': '#0a64f0', 'provider': 'imap', 'displayName': 'Prova Esempio', 'appendSent': True, 'oauth': None, 'imap': {'host': 'imap.example.com', 'port': 993, 'tls': 'tls', 'user': 'prova'}, 'smtp': {'host': 'smtp.example.com', 'port': 465, 'tls': 'tls', 'user': 'prova'}}, {'id': 'lavoro', 'name': 'Lavoro', 'email': 'prova@lavoro.example', 'color': '#c2570c', 'provider': 'imap', 'displayName': 'Prova Esempio', 'appendSent': True, 'oauth': None, 'imap': {'host': 'imap.example.com', 'port': 993, 'tls': 'tls', 'user': 'prova'}, 'smtp': {'host': 'smtp.example.com', 'port': 465, 'tls': 'tls', 'user': 'prova'}}]
+USI = [('INBOX', 'Posta in arrivo', None), ('Sent', 'Sent', 'sent'), ('Drafts', 'Drafts', 'drafts'), ('Archive', 'Archive', 'archive'), ('Junk', 'Junk', 'junk'), ('Trash', 'Trash', 'trash'), ('Viaggi', 'Viaggi', None)]
+MAIL = []
+for n in range(60):
+    c, (o, t) = CHI[n % 6], OGG[n % 6]
+    MAIL.append({'accountId': 'casa' if n % 3 else 'lavoro', 'folder': 'INBOX', 'uid': 1000 - n, 'uidValidity': '1', 'messageId': f'<{n}@example>', 'inReplyTo': None, 'references': [], 'subject': o, 'from': [{'name': c[0], 'address': c[1], 'photo': ''}], 'to': [{'name': 'Prova', 'address': 'prova@example.com'}],
+                 'date': iso(ORA - n * 9000), 'arrived': int((ORA - n * 9000) * 1000), 'snippet': t, 'seen': n > 4 or n == 2, 'flagged': n in (2, 8), 'answered': n == 5, 'draft': False, 'hasAttachments': n % 6 == 2, 'size': 4000, 'category': 'newsletter' if n % 6 == 1 else 'person'})
+HTML = {1: '<table width="100%" style="background:#f3efe6"><tr><td align="center"><table width="560" style="background:#ffffff;font-family:sans-serif"><tr><td style="background:#1f5c43;color:#ffffff;padding:28px;font-size:26px;text-align:center">Bottega Verdi</td></tr><tr><td style="padding:28px;color:#333333;font-size:16px;line-height:1.5"><h2>Le novità di dicembre</h2>Tre idee per la tavola delle feste e la spedizione gratuita fino a domenica.<p><a href="https://bottega.example/" style="background:#1f5c43;color:#ffffff;padding:12px 24px;text-decoration:none">Guarda le idee</a></p></td></tr></table></td></tr></table>'}
+CHIESTE = []; SALVATI = {}
+def agenda(n, nome, tinta, scrive): return {'id': n, 'name': nome, 'color': tinta, 'visible': True, 'writable': scrive}
+ALTRO = {
+    '/api/calendars': [{'id': 's1', 'name': 'Prova', 'kind': 'caldav', 'host': 'cal.example.com', 'user': 'prova', 'calendars': [agenda('c1', 'Personale', '#0a64f0', True)]}, {'id': 's2', 'name': 'Eventi in città', 'kind': 'ics', 'host': 'citta.example', 'user': '', 'calendars': [agenda('c2', 'Eventi in città', '#bd4d08', False)]}],
+    '/api/subscriptions': {'senders': [{'accountId': 'casa', 'address': 'novita@bottega.example', 'name': 'Bottega Verdi', 'count': 14, 'last': iso(ORA - 9000), 'message': None, 'unsubscribe': {'kind': 'click'}, 'unsubscribedAt': None}, {'accountId': 'casa', 'address': 'offerte@viaggi.example', 'name': 'Viaggi Esempio', 'count': 6, 'last': iso(ORA - 90000), 'message': None, 'unsubscribe': {'kind': 'mail', 'mailto': 'mailto:via@viaggi.example?subject=Cancellami'}, 'unsubscribedAt': iso(ORA - 900000)}], 'mailboxes': [{'accountId': 'casa', 'scanned': 900, 'total': 900, 'scanning': False, 'complete': True, 'limited': False, 'error': None}]},
+    '/api/tracked': {'messages': [{'accountId': 'casa', 'messageId': '<1@x>', 'subject': 'Preventivo', 'to': [{'name': 'Ida Neri', 'address': 'ida@example.org'}], 'sentAt': iso(ORA - 90000), 'reads': {'opens': 2, 'first': iso(ORA - 80000), 'last': iso(ORA - 4000)}}, {'accountId': 'casa', 'messageId': '<2@x>', 'subject': 'Auguri', 'to': [{'name': '', 'address': 'marco@example.net'}], 'sentAt': iso(ORA - 190000), 'reads': {'opens': 0}}]},
+    '/api/outbox': [{'id': 'o7', 'accountId': 'casa', 'subject': 'Auguri di buon anno', 'to': [{'name': 'Ida Neri', 'address': 'ida@example.org'}], 'sendAt': iso(ORA + 90000), 'scheduled': True, 'state': 'waiting', 'attempts': 0, 'error': None}],
+    '/api/2fa': {'enabled': False, 'recoveryCodes': 0}, '/api/passkeys': {'available': True, 'passkeys': [{'id': 'p1', 'name': 'Telefono', 'createdAt': iso(ORA - 9000000), 'lastUsed': iso(ORA - 9000)}]},
+    '/api/sessions': [{'id': 'a', 'userAgent': 'Windows NT 10.0 PostaApp/1.13', 'ip': '192.0.2.1', 'lastUsed': iso(ORA), 'current': True}, {'id': 'b', 'userAgent': 'Linux; Android 16 PostaApp/1.13', 'ip': '192.0.2.7', 'lastUsed': iso(ORA - 9000), 'current': False}],
+    '/api/security-events': [{'kind': 'login', 'at': iso(ORA - 9000), 'ip': '192.0.2.7', 'userAgent': 'Android PostaApp/1.13', 'detail': '', 'failed': False}, {'kind': 'wrong-password', 'at': iso(ORA - 99000), 'ip': '198.51.100.4', 'userAgent': 'Mozilla/5.0 (Windows NT 10.0) Firefox/140', 'detail': '', 'failed': True}],
+    '/api/assistants': {'url': 'https://posta.example.com/mcp', 'tokens': [{'id': 'k1', 'name': 'Claude', 'scopes': ['mail:read', 'calendar:read'], 'accounts': None, 'expiresAt': None, 'lastUsed': None, 'lastIp': None}]}, '/api/assistants/activity': [],
+    '/api/server/oauth': [{'provider': 'google', 'clientId': None, 'fixed': False, 'redirect': 'https://posta.example.com/auth/google/callback'}, {'provider': 'microsoft', 'clientId': '12345678-1234-1234-1234-1234567890ab', 'fixed': False, 'redirect': 'https://posta.example.com/auth/microsoft/callback'}],
+    '/api/drives': {'drives': [{'id': 'd1', 'kind': 'google', 'email': 'prova@example.com'}], 'available': []}, '/api/drives/check': {'google': 'none'}, '/api/spam': {'spam': 14, 'ham': 220, 'errors': []},
+    '/api/star-rules': [{'id': 'r1', 'all': True, 'conditions': [{'in': 'subject', 'words': 'fattura'}]}], '/api/pixel-allowed': ['novita@bottega.example'], '/api/image-domains': [{'domain': 'example.org', 'display': 'example.org'}],
+}
+
+class R(BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+    def log_message(self, *a): pass
+    def di(self, v, stato=200, **testate):
+        b = v if isinstance(v, bytes) else json.dumps(v).encode()
+        self.send_response(stato); self.send_header('content-length', str(len(b)))
+        for k, x in testate.items(): self.send_header(k.replace('_', '-'), x)
+        self.end_headers(); self.wfile.write(b)
+    def corpo(self):
+        b = self.rfile.read(int(self.headers.get('content-length') or 0))
+        try: return json.loads(b)
+        except ValueError: return {'grezzo': b.decode('utf-8', 'replace')}
+    def trova(self, v): return [m for m in MAIL if m['accountId'] == v.get('accountId') and m['folder'] == v.get('folder') and m['uid'] in ([v['uid']] if 'uid' in v else v.get('uids', []))]
+    def tutto(self):
+        u = urlparse(self.path); p = unquote(u.path); d = {k: x[0] for k, x in parse_qs(u.query).items()}; met = self.command
+        v = self.corpo() if met != 'GET' else {}
+        CHIESTE.append((met, p, v))
+        if p == '/chieste': return self.di([[a, b, c] for a, b, c in CHIESTE])
+        if p == '/auth/methods': return self.di({'password': True, 'registration': False})
+        if p == '/auth/password/login': return self.di({'ok': True}, set_cookie='posta=prova; Path=/; HttpOnly')
+        if 'posta=prova' not in (self.headers.get('cookie') or ''): return self.di({'error': 'Accesso scaduto'}, 401)
+        if p == '/api/me': return self.di(IO)
+        if p == '/api/preferences': IO['preferences'].update(v); return self.di(IO['preferences'])
+        if p == '/api/accounts': return self.di(CASELLE)
+        if p == '/api/folders': return self.di([{'accountId': c['id'], 'folders': [{'path': a, 'name': b, 'delimiter': '/', 'parentPath': '', 'specialUse': s, 'selectable': True, 'unread': sum(not m['seen'] for m in MAIL if m['accountId'] == c['id'] and m['folder'] == a), 'total': 1} for a, b, s in USI]} for c in CASELLE])
+        if p == '/api/messages':
+            usi = {'\\Sent': 'Sent', '\\Junk': 'Junk', '\\Trash': 'Trash', '\\Drafts': 'Drafts'}; f = d.get('folder', 'INBOX'); q = d.get('q', '').lower()
+            l = [m for m in MAIL if (not d.get('accountId') or m['accountId'] == d['accountId']) and (m['flagged'] if f == '\\Flagged' else m['folder'] == usi.get(f, f)) and not (d.get('unread') and m['seen']) and (not q or q.split(':')[-1] in (m['subject'] + m['snippet'] + m['from'][0]['name'] + m['from'][0]['address']).lower())]
+            da = int(d.get('cursor') or 0)
+            return self.di({'messages': l[da:da + 25], 'related': [], 'cursor': str(da + 25) if len(l) > da + 25 else None, 'errors': [], 'pending': []})
+        if p == '/api/messages/actions':
+            a = v.get('action') or v; toccati = [m for r in v.get('messages', []) for m in self.trova(r)]; via = {'archive': 'Archive', 'delete': 'Trash', 'move': a.get('destination')}
+            undo = []
+            for m in toccati:
+                if a['type'] == 'seen': m['seen'] = a['value']
+                elif a['type'] == 'flagged': m['flagged'] = a['value']
+                elif a['type'] in via: undo.append({'accountId': m['accountId'], 'folder': via[a['type']], 'uids': [m['uid']], 'uidValidity': '1', 'restoreTo': m['folder']}); m['folder'] = via[a['type']]
+            return self.di({'undo': undo})
+        if p == '/api/message':
+            l = self.trova({'accountId': d.get('accountId'), 'folder': d.get('folder'), 'uid': int(d.get('uid', 0))})
+            if not l: return self.di({'error': 'Il messaggio non è più qui.', 'stale': True}, 404)
+            m = l[0]; n = 1000 - m['uid']; h = HTML.get(n % 6)
+            return self.di({**m, 'cc': [], 'bcc': [], 'replyTo': [], 'text': m['snippet'] + '\n\nA presto!\n' + m['from'][0]['name'], 'html': h, 'css': '', 'htmlStyle': 'designed' if h else None, 'remoteContentBlocked': 2 if h else 0, 'remoteContentLoaded': False, 'senderDomain': {'domain': m['from'][0]['address'].split('@')[1], 'display': m['from'][0]['address'].split('@')[1]}, 'attachments': [{'filename': 'preventivo.pdf', 'mimeType': 'application/pdf', 'size': 182000, 'index': 0, 'inline': False}] if m['hasAttachments'] else [], **({'unsubscribe': {'kind': 'clic', 'host': 'bottega.example'}} if h else {})})
+        if p == '/api/message/check': return self.di({'verdict': 'ok', 'notes': []})
+        if p == '/api/attachment': return self.di(b'%PDF-1.4 prova')
+        if p == '/api/topics': return self.di({'available': True, 'on': True, 'preparing': False, 'removed': 0, 'suggestions': [{'name': 'Banca Esempio', 'words': '@banca.example'}], 'topics': [{'id': 't1', 'name': 'Acquisti', 'unread': 1, 'total': 12, 'hidden': False, 'rules': []}]})
+        if p == '/api/starred/unread': return self.di({'unread': 1})
+        if p == '/api/searches': return self.di(['da:ada@example.com', 'preventivo'])
+        if p == '/api/recipients': return self.di([{'name': a, 'address': b} for a, b in CHI if d.get('q', '').lower() in (a + b).lower()])
+        if p == '/api/send-limit': return self.di({'files': 18 << 20})
+        if p == '/api/send': return self.di({'queued': {'id': 'o1', 'sendAt': iso(time.time() + 10), 'scheduled': False}})
+        if p == '/api/drafts': return self.di({'draft': None})
+        if p.startswith('/api/autosaves/'):
+            if met == 'PUT': SALVATI[p] = v
+            elif met == 'DELETE': SALVATI.pop(p, None)
+            elif p not in SALVATI: return self.di({'error': 'Non c’è più'}, 404)
+            else: return self.di(SALVATI[p])
+            return self.di({'ok': True})
+        if p in ALTRO and met == 'GET': return self.di(ALTRO[p])
+        if p == '/api/events':
+            g = datetime.date.today()
+            def e(n, d, a, b, t, **x):
+                f = lambda h: datetime.datetime.combine(g + datetime.timedelta(days=d), datetime.time.fromisoformat(h)).astimezone(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+                return {'calendarId': 'c1', 'href': f'/{n}.ics', 'etag': None, 'editable': True, 'uid': n, 'title': t, 'start': f(a), 'end': f(b), 'allDay': False, 'location': '', 'description': '', 'tentative': False, 'recurring': False, 'repeat': None, 'repeatUntil': None, 'recurrenceId': None, 'organizer': None, 'attendees': [], **x}
+            giorno = {'allDay': True, 'start': (g + datetime.timedelta(days=2)).isoformat(), 'end': (g + datetime.timedelta(days=4)).isoformat(), 'calendarId': 'c2', 'editable': False}
+            return self.di({'events': [e('1', 0, '09:00', '10:00', 'Riunione', location='Sala grande', attendees=['ida@example.org']), e('2', 0, '09:30', '11:00', 'Telefonata con Marco'), e('3', 1, '14:00', '15:30', 'Dentista'), e('4', 3, '18:00', '20:00', 'Cena con Ida', recurring=True, repeat='weekly'), e('5', 2, '00:00', '00:00', 'Fiera del libro', **giorno)], 'errors': []})
+        if p == '/api/notifications':
+            self.send_response(200); self.send_header('content-type', 'text/event-stream'); self.send_header('connection', 'close'); self.end_headers()
+            try:
+                self.wfile.write(b'event: pronto\ndata: 1\n\n'); self.wfile.flush()
+                while True: time.sleep(50); self.wfile.write(b':\n\n'); self.wfile.flush()
+            except OSError: return
+        if p == '/api/avatar': return self.di({'error': 'no'}, 404)
+        if p == '/auth/logout': return self.di({'ok': True}, set_cookie='posta=; Max-Age=0; Path=/')
+        return self.di([] if met == 'GET' else {'ok': True})
+    do_GET = do_POST = do_PUT = do_DELETE = tutto
+
+if __name__ == '__main__': ThreadingHTTPServer(('127.0.0.1', int(sys.argv[1]) if len(sys.argv) > 1 else 8099), R).serve_forever()

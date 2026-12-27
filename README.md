@@ -32,7 +32,7 @@ You need a Posta server: the app does nothing without one. [**posta-webui**](htt
 
 **[Download the latest version](https://github.com/vinciraia99/posta-windows/releases/latest)**
 
-- **Windows 10 or 11 (64-bit)**: run `PostaPC-…-installa.exe`. It installs for you only, without administrator rights. Windows may say the app is not recognised, because it isn't signed with a paid certificate: "More info", "Run anyway".
+- **Windows 10 or 11 (64-bit)**: run `PostaPC-…-setup.exe`. It installs for you only, without administrator rights. Windows may say the app is not recognised, because it isn't signed with a paid certificate: "More info", "Run anyway".
 - **Linux (64-bit)**: make `PostaPC-…-x86_64.AppImage` executable and open it.
 
 Then type the address of your server. The app looks for new versions by itself, and installs only what is signed with this project's key.
@@ -60,7 +60,7 @@ cargo test
 cargo build --release
 ```
 
-`python3 prove/finto.py` starts a pretend server with invented mail on `http://localhost:8099`.
+`python3 tests/fake_server.py` starts a pretend server with invented mail on `http://localhost:8099`.
 
 ## License and credits
 
@@ -86,7 +86,7 @@ Serve un server Posta: senza, l'app non fa niente. Quello per cui è fatta è [*
 
 **[Scarica l'ultima versione](https://github.com/vinciraia99/posta-windows/releases/latest)**
 
-- **Windows 10 o 11 (64 bit)**: apri `PostaPC-…-installa.exe`. Si installa solo per te, senza permessi da amministratore. Windows può dire che l'app non è riconosciuta, perché non è firmata con un certificato a pagamento: «Ulteriori informazioni», «Esegui comunque».
+- **Windows 10 o 11 (64 bit)**: apri `PostaPC-…-setup.exe`. Si installa solo per te, senza permessi da amministratore. Windows può dire che l'app non è riconosciuta, perché non è firmata con un certificato a pagamento: «Ulteriori informazioni», «Esegui comunque».
 - **Linux (64 bit)**: rendi eseguibile `PostaPC-…-x86_64.AppImage` e aprilo.
 
 Poi scrivi l'indirizzo del tuo server. L'app cerca da sola le versioni nuove, e installa solo ciò che è firmato con la chiave di questo progetto.
@@ -114,7 +114,7 @@ cargo test
 cargo build --release
 ```
 
-`python3 prove/finto.py` avvia un server finto con posta inventata su `http://localhost:8099`.
+`python3 tests/fake_server.py` avvia un server finto con posta inventata su `http://localhost:8099`.
 
 ## Licenza e riconoscimenti
 
