@@ -32,6 +32,8 @@ fn click(a: &Rc<App>, what_is: &str) {
     let f = &a.f;
     let (x, y, w, h) = (f.get_mail_x(), f.get_mail_y(), f.get_mail_w(), f.get_mail_h());
     let (x, y) = match what_is { "indietro" => (x + 32.0, y + 32.0), "altro" => (x + w - 36.0, y + 32.0), "voce" => (x + w - 150.0, y + 80.0), "pixel" => (x + w - 89.0, y + 134.0), "scudo" => (x + w - 181.0, y + 134.0), "sfondo" => (x + w - 135.0, y + 134.0), "nomi" => (x + 100.0, y + 128.0), "rispondi" => (x + w - 60.0, y + h - 37.0), "allegato" => (x + 90.0, y + 180.0), _ => (x + w / 4.0, y + h * 0.75) };
+    // Under the text being written: the clock, after the button that sends.
+    let (x, y) = if what_is == "orologio" { (f.get_editor_x() + 142.0, f.window().size().height as f32 / f.window().scale_factor() - 32.0) } else { (x, y) };
     let k = f.window().scale_factor();
     let Some(Ok(p)) = f.window().with_winit_window(|w| w.inner_position()) else { return };
     let _ = std::fs::write(std::path::PathBuf::from(std::env::var("POSTA_PC_SEGNI").unwrap_or(".".into())).join("mouse"), format!("{} {}{right}", p.x + (x * k) as i32, p.y + (y * k) as i32));
@@ -59,9 +61,10 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "archivia" => f.invoke_command("archivia".into(), 0.0, 0.0),
         "scrivi" => crate::composer::newer(a),
         // The message being written: "campo a ida", "testo Ciao", "componi invia".
-        "campo" => if let Some((k, t)) = arg.split_once(' ') { match k { "a" => f.set_s_a(t.into()), "cc" => f.set_s_cc(t.into()), _ => f.set_s_subject(t.into()) } crate::composer::written(a, k, t) },
+        "campo" => if let Some((k, t)) = arg.split_once(' ') { match k { "a" => f.set_s_a(t.into()), "cc" => { f.set_s_more(true); f.set_s_cc(t.into()) } _ => f.set_s_subject(t.into()) } crate::composer::written(a, k, t) },
         "contatto" => crate::composer::contact(a, arg),
         "componi" => crate::composer::tap(a, arg, 700.0, 300.0),
+        "scegli" => crate::composer::pick(arg),
         "editore" => println!("editore: {} lettere", crate::composer::try_out()),
         "altro" => crate::more::open(a, arg),
         x => crate::more::try_out(a, x, arg),

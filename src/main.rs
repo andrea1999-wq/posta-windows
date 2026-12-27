@@ -33,6 +33,7 @@ mod walkthrough;
 mod net;
 mod stash;
 mod composer;
+mod panel;
 mod security;
 mod state;
 mod themes;

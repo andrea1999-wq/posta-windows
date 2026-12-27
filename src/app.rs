@@ -91,6 +91,8 @@ impl App {
     }
 
     // ---- look ----
+    /// For what is drawn inside a page: bottom, caption, muted, border, accent, full, danger, veil.
+    pub fn tints(&self) -> [slint::Color; 8] { let c = self.f.global::<C>(); [c.get_surface(), c.get_caption(), c.get_muted(), c.get_border(), c.get_accent(), c.get_full(), c.get_danger(), c.get_veil()] }
     pub fn theme(&self) -> &'static themes::Theme { let s = self.f.get_pc_dark(); themes::theme(&self.store.load().theme, s) }
     /// How the window is laid out: chosen on this computer.
     pub fn arrange(&self) {
@@ -414,7 +416,7 @@ impl App {
         let usage = self.p.borrow().usage(&r.lead.mail_ref.account_id, &r.lead.mail_ref.folder).to_string();
         let my_ones = matches!(usage.as_str(), "sent" | "drafts");
         let mut v = vec![];
-        if !read { v.push(entry("rispondi", "i_reply", tr!("Rispondi"))); v.push(entry("inoltra", "i_forward", tr!("Inoltra"))) }
+        if !read { v.push(entry("rispondi", "i_reply", tr!("Rispondi"))); v.push(entry("tutti", "i_reply_all", tr!("Rispondi a tutti"))); v.push(entry("inoltra", "i_forward", tr!("Inoltra"))) }
         v.push(if r.is_read() { entry("nonletto", "i_unread", tr!("Segna da leggere")) } else { entry("letto", "i_read", tr!("Segna letto")) });
         v.push(if r.star() { PopupEntry { tint: self.f.global::<C>().get_star(), ..entry("nostella", "i_star_full", tr!("Togli il contrassegno")) } } else { entry("stella", "i_star", tr!("Contrassegna")) });
         if usage != "archive" { v.push(entry("archivia", "i_archive", tr!("Archivia"))) }
@@ -621,7 +623,7 @@ impl App {
                 header::Person { who: x.who.into(), to: x.a.into(), date: dates::instant(&m.date).map_or_else(|| x.data.to_string(), |t| dates::short(t, now)), preview: m.snippet.clone(), initials: x.initials.into(), tint: x.tint, photo: if with_photo && f.photo.as_deref() != Some("") { self.stash.load(&format!("foto {} {}", f.address.to_lowercase(), f.photo.as_deref().unwrap_or("")), 30 * stash::DAY) } else { None } } }).collect(),
             attachments: d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(position, a)| header::Attachment { position, label: a["filename"].as_str().unwrap_or("").into(), weight: file::weight(a["size"].as_i64().unwrap_or(0)), glyph: file::glyph(a["mimeType"].as_str().unwrap_or("")).into(), invoice: a["invoice"] == true }).collect(),
             menu: self.message_entries(r, true).into_iter().map(|e| header::Entry { id: e.id.into(), glyph: e.glyph.into(), label: e.label.into(), red: e.red }).collect(),
-            tints: [c.get_surface(), c.get_caption(), c.get_muted(), c.get_border(), c.get_accent(), c.get_full(), c.get_danger(), c.get_veil()], zoom: self.scale.get(),
+            tints: self.tints(), zoom: self.scale.get(),
         }
     }
     fn renew_header(&self, or_all: bool) { self.renew_open(or_all, false) }
@@ -872,9 +874,6 @@ impl App {
         f.on_open(|n, plus| with(|a| if let Some(r) = a.row(n) { if plus || !a.marked.borrow().is_empty() { return a.mark(r) } if !a.p.borrow().place.search.is_empty() { let t = a.p.borrow().place.search.clone(); a.remember(&t) } a.open_row(r, true) }));
         f.on_mark(|n| with(|a| if let Some(r) = a.row(n) { a.mark(r) }));
         f.on_group_action(|id, q| with(|a| { let l = a.group_rows(&id); if q == "letto" { a.mark_read(&l, true) } else { a.archive(&l) } }));
-        f.on_star(|n| with(|a| if let Some(r) = a.row(n) { let yes = !r.star(); a.stars(&[r], yes) }));
-        f.on_archive(|n| with(|a| if let Some(r) = a.row(n) { a.archive(&[r]) }));
-        f.on_delete(|n| with(|a| if let Some(r) = a.row(n) { a.delete(vec![r]) }));
         f.on_row_context(|n, x, y| with(|a| if let Some(r) = a.row(n) { a.row_menu(r, x, y) }));
         f.on_more_rows(|| with(|a| a.again()));
         f.on_reload(|| with(|a| { a.load(false, true); a.folders() }));

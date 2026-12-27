@@ -8,7 +8,7 @@ $s = Start-Process python -ArgumentList 'tests/fake_server.py','8099' -PassThru 
 Start-Sleep 2
 $env:POSTA_PC_DATI = "$pwd/foto/dati"; $env:POSTA_PC_SEGNI = "$pwd/foto/segni"; $env:POSTA_PC_PASSI = (Get-Content tests/steps.txt -Raw).Trim()
 $p = Start-Process target/debug/PostaPC.exe -PassThru -RedirectStandardOutput foto/detto.txt -RedirectStandardError foto/errori.txt
-$fine = (Get-Date).AddSeconds(300)
+$fine = (Get-Date).AddSeconds(420)
 while (-not $p.HasExited -and (Get-Date) -lt $fine) {
   if (Test-Path foto/segni/mouse) {
     # Still being written: at the next turn.

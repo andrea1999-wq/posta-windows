@@ -1,6 +1,6 @@
 //! Writing a message: new, a reply, forwarded, or a draft taken up again. The same steps as web/src/components/Composer.tsx.
-//! The fields are in the window (ui/scrivi.slint); the text is in a web view of its own, with `editor.js` as its only script.
-use crate::{MainWindow, Ready, Suggestion, api::{Error, Outcome, q}, app::{App, Run, with, model, then, entry}, uploads::{self, Link}, conversations::{Person, MailRef, Row}, recipients as dest, document::{self, Way}, events, file, sheet::{self, Card, list, s}, state, themes, dates};
+//! The fields are in the window (ui/compose.slint); the text is in a web view of its own, with `editor.js` as its only script.
+use crate::{MainWindow, Chip, Ready, panel::{Panel, Field, choice}, Suggestion, api::{Error, Outcome, q}, app::{App, Run, with, model, then, entry}, uploads::{self, Link}, conversations::{Person, MailRef, Row}, recipients as dest, document::{self, Way}, events, file, sheet::{self, Card, list, s}, state, themes, dates};
 use regex::Regex;
 use serde_json::{Value, json};
 use slint::{ComponentHandle, Timer, TimerMode};
@@ -15,6 +15,8 @@ struct Rises { how_many: usize, weight: u64, done_all: u64, still: Arc<AtomicBoo
 /// What the message starts from.
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Start { mailbox: String, a: String, cc: String, ccn: String, subject_line: String, html: String, answers: Option<String>, chain: Vec<Value>, draft: Option<Value>, forwarded: Option<Value>, reply_to_of: Option<Value>, old: Vec<Value>, lacking: Vec<String> }
+/// Which choice ("" for none) and what was written in the fields.
+type Answer = Box<dyn FnOnce(&Rc<App>, &str, &Value)>;
 #[derive(Default)]
 struct State {
     round: u64, i: Start, /** The text as the page last said it. */ html: String, ready: bool, sending: bool, resumed: bool,
@@ -22,6 +24,8 @@ struct State {
     /** Its automatic save on the server. */ id: String, new_all: Vec<Newer>, linked: Vec<Link>, /** In no draft and no message sent. */ orphans: Vec<String>, rises: Option<Rises>, pixel: i32,
     /** Bytes the attachments can weigh in all with each mailbox; an older server doesn't say it. */ limits: HashMap<String, i64>,
     field: String, found: Vec<Person>, search: u64, waiting: Option<(u64, Box<dyn FnOnce(&Rc<App>)>)>, readings: u64,
+    /** The recipients already in their boxes: To, Cc, Bcc. What is being written after them is in the window. */ chips: [Vec<String>; 3],
+    /** What to do with the answer to the menu or question open over the text. */ panel: Option<(u64, Answer)>,
 }
 struct Editore { v: WebView, place: Spot, yes: bool, hits: u8 }
 thread_local! {
@@ -167,7 +171,8 @@ fn placeholder(a: &Rc<App>) -> u64 {
     let f = &a.f;
     sheet::close(a); f.set_search_open(false); f.set_menu_is_open(false);
     for x in [MainWindow::set_s_a, MainWindow::set_s_cc, MainWindow::set_s_ccn, MainWindow::set_s_subject, MainWindow::set_s_state, MainWindow::set_s_weight, MainWindow::set_s_from] { x(f, "".into()) }
-    f.set_s_title(tr!("Nuovo messaggio").into()); f.set_s_more(false); f.set_s_frozen(true); f.set_s_ready(false); f.set_s_pixel(0); f.set_s_suggestions(model(vec![])); f.set_s_attachments(model(vec![]));
+    f.set_s_title(tr!("Nuovo messaggio").into()); f.set_s_more(false); f.set_s_frozen(true); f.set_s_ready(false); f.set_s_pixel(0); f.set_s_suggestions(model(vec![])); f.set_s_attachments(model(vec![])); f.set_s_veil(0);
+    for x in [MainWindow::set_s_a_chips, MainWindow::set_s_cc_chips, MainWindow::set_s_ccn_chips] { x(f, model(vec![])) }
     f.set_s_eye(preferences(a)["askTracking"] == false);
     f.set_composing(true);
     round
@@ -176,7 +181,8 @@ fn fill(a: &Rc<App>, mut i: Start) {
     { let p = a.p.borrow(); if !p.mailboxes.iter().any(|c| c.id == i.mailbox) { i.mailbox = p.mailboxes.first().map(|c| c.id.clone()).unwrap_or_default() } }
     if i.mailbox.is_empty() { via(a); return a.of(&tr!("Aggiungi una casella di posta per cominciare.")) }
     let f = &a.f;
-    f.set_s_a(i.a.as_str().into()); f.set_s_cc(i.cc.as_str().into()); f.set_s_ccn(i.ccn.as_str().into()); f.set_s_subject(i.subject_line.as_str().into()); f.set_s_more(!i.cc.is_empty() || !i.ccn.is_empty());
+    for (k, t) in [("a", &i.a), ("cc", &i.cc), ("ccn", &i.ccn)] { put_people(a, k, dest::pieces(t), "") }
+    f.set_s_subject(i.subject_line.as_str().into()); f.set_s_more(!i.cc.is_empty() || !i.ccn.is_empty());
     heading(a);
     if !i.lacking.is_empty() { a.of(&tr!("Riallega questi file: {0}", i.lacking.join(", "))) }
     st(|s| { s.html = i.html.clone(); s.i = i });
@@ -239,10 +245,11 @@ fn arrived(a: &Rc<App>, round: u64, t: &str) {
             st(|s| { s.html = v["v"].as_str().unwrap_or("").into(); s.ready = true; s.latest = Some(Instant::now()) });
             a.f.set_s_frozen(false);
             let now = fingerprint(a); st(|s| { s.saved = now.clone(); s.before = now });
-            if a.f.get_s_a().is_empty() { focus(a, "a") } else { in_text() }
+            if field(a, "a").is_empty() { focus(a, "a") } else { in_text() }
         }
         "html" => { st(|s| s.html = v["v"].as_str().unwrap_or("").into()); }
         "letto" => { let f = st(|s| { if s.waiting.as_ref().is_none_or(|x| Some(x.0) != v["v"]["n"].as_u64()) { return None } s.html = v["v"]["html"].as_str().unwrap_or("").into(); s.waiting.take() }).flatten(); if let Some((_, f)) = f { f(a) } }
+        "scelto" => { let v = &v["v"]; answered(a, v["n"].as_u64(), s(v, "id"), &v["v"]) }
         "tasto" => tap(a, s(&v, "v"), 0.0, 0.0),
         _ => {}
     }
@@ -257,15 +264,29 @@ fn with_text(f: impl FnOnce(&Rc<App>) + 'static) {
 
 // ---- the fields ----
 
-fn fields(a: &App) -> [String; 4] { let f = &a.f; [f.get_s_a(), f.get_s_cc(), f.get_s_ccn(), f.get_s_subject()].map(Into::into) }
+fn nth(k: &str) -> usize { match k { "a" => 0, "cc" => 1, _ => 2 } }
+/// What is still being written in a field, after its boxes.
+fn typed(a: &App, k: &str) -> String { match k { "a" => a.f.get_s_a(), "cc" => a.f.get_s_cc(), _ => a.f.get_s_ccn() }.into() }
+/// The recipients of a field, as the server reads them.
+fn field(a: &App, k: &str) -> String { let mut l = st(|s| s.chips[nth(k)].clone()).unwrap_or_default(); l.push(typed(a, k)); dest::clean(&l.join(", ")) }
+fn put_people(a: &App, k: &str, l: Vec<String>, rest: &str) {
+    let chips = model(l.iter().map(|x| { let p = dest::load(x); Chip { label: p.view().into(), address: p.address.as_str().into(), wrong: !dest::is_valid(&p.address) } }).collect());
+    let t = rest.into();
+    match k { "a" => { a.f.set_s_a_chips(chips); a.f.set_s_a(t) } "cc" => { a.f.set_s_cc_chips(chips); a.f.set_s_cc(t) } _ => { a.f.set_s_ccn_chips(chips); a.f.set_s_ccn(t) } }
+    st(|s| s.chips[nth(k)] = l);
+}
+fn chips(k: &str) -> Vec<String> { st(|s| s.chips[nth(k)].clone()).unwrap_or_default() }
+/// What was being written becomes a box too.
+fn finish(a: &App, k: &str) { let t = typed(a, k); if !t.trim().is_empty() { let mut l = chips(k); l.extend(dest::pieces(&t)); put_people(a, k, l, "") } }
+fn fields(a: &App) -> [String; 4] { [field(a, "a"), field(a, "cc"), field(a, "ccn"), a.f.get_s_subject().into()] }
 fn fingerprint(a: &App) -> String { let c = fields(a).join("\0"); st(|s| format!("{c}\0{}\0{}\0{}\0{}", s.i.mailbox, s.html, s.i.old.len(), s.new_all.iter().map(|n| n.label.as_str()).collect::<Vec<_>>().join("/"))).unwrap_or_default() }
 fn touched(a: &App) -> bool { let now = fingerprint(a); st(|s| s.ready && (s.resumed || now != s.before)).unwrap_or(false) }
-fn put_field(a: &App, k: &str, t: &str) { match k { "a" => a.f.set_s_a(t.into()), "cc" => a.f.set_s_cc(t.into()), "ccn" => a.f.set_s_ccn(t.into()), _ => {} } }
-fn field(a: &App, k: &str) -> String { let c = fields(a); match k { "a" => c[0].clone(), "cc" => c[1].clone(), _ => c[2].clone() } }
 fn without_suggestions(a: &App) { st(|s| { s.search += 1; s.found.clear() }); a.f.set_s_suggestions(model(vec![])) }
 pub fn written(a: &Rc<App>, k: &str, t: &str) {
     if k == "oggetto" { return heading(a) }
-    let word = dest::typing(t);
+    let (done, rest) = dest::take(t);
+    if !done.is_empty() { let mut l = chips(k); l.extend(done); put_people(a, k, l, &rest); focus(a, k) }
+    let word = rest.trim().to_string();
     if word.is_empty() { return without_suggestions(a) }
     let Some(round) = st(|s| { s.field = k.into(); s.search += 1; s.search }) else { return };
     T.with(|x| x.1.start(TimerMode::SingleShot, Duration::from_millis(140), move || { let word = word.clone(); with(|a| {
@@ -273,7 +294,7 @@ pub fn written(a: &Rc<App>, k: &str, t: &str) {
         a.run(async move { api.load(&format!("api/recipients?q={}", q(&word))).await }, move |a, r| {
             if st(|s| s.search) != Some(round) { return }
             // Those already in the field aren't proposed again.
-            let already: Vec<String> = dest::split_up(&fields(a)[..3].join(",")).iter().map(|x| dest::load(x).address.to_lowercase()).collect();
+            let already: Vec<String> = ["a", "cc", "ccn"].iter().flat_map(|k| chips(k)).collect::<Vec<_>>().iter().map(|x| dest::load(x).address.to_lowercase()).collect();
             let l: Vec<Person> = r.ok().and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default();
             let l: Vec<Person> = l.into_iter().filter(|p| !already.contains(&p.address.to_lowercase())).take(5).collect();
             a.f.set_s_suggestions(model(l.iter().map(|p| Suggestion { variant: "contatto".into(), caption: p.view().into(), hint: if p.name.trim().is_empty() { "".into() } else { p.address.as_str().into() }, initials: themes::initials(p.view()).into(), tint: themes::tint_of(&p.address), ..Default::default() }).collect()));
@@ -284,7 +305,7 @@ pub fn written(a: &Rc<App>, k: &str, t: &str) {
 pub fn contact(a: &Rc<App>, addr: &str) {
     let Some((k, p)) = st(|s| (s.field.clone(), s.found.iter().find(|p| p.address == addr).cloned())) else { return };
     let p = p.unwrap_or_else(|| dest::load(addr));
-    put_field(a, &k, &dest::with(&field(a, &k), &dest::whole(&p)));
+    let mut l = chips(&k); l.push(dest::whole(&p)); put_people(a, &k, l, "");
     without_suggestions(a); focus(a, &k);
 }
 pub fn remove(a: &Rc<App>, n: usize) {
@@ -309,6 +330,22 @@ fn draw(a: &App) {
         (l, max.filter(|_| with_weight).map(|m| tr!("{0} su {1} al massimo", file::weight(now), file::weight(m))).unwrap_or_default(), max.is_some_and(|m| now > m))
     }) else { return };
     a.f.set_s_attachments(model(l)); a.f.set_s_weight(t.into()); a.f.set_s_too_heavy(too_much);
+}
+
+// ---- menus and questions over the text ----
+
+/// `at`: where in the window the button is, for a menu.
+fn panel(a: &Rc<App>, at: f32, p: Panel, f: impl FnOnce(&Rc<App>, &str, &Value) + 'static) {
+    let Some(n) = st(|s| { s.readings += 1; s.panel = Some((s.readings, Box::new(f))); s.readings }) else { return };
+    without_suggestions(a);
+    a.f.set_s_veil(if p.menu { 1 } else { 2 });
+    js(&format!("posta.pannello({n},{},{},{})", a.f.window().scale_factor(), at - a.f.get_editor_x(), text_js(&p.html(a.tints()))));
+    V.with_borrow(|v| if let Some(v) = v { let _ = v.v.focus(); });
+}
+fn answered(a: &Rc<App>, n: Option<u64>, id: &str, v: &Value) {
+    let Some(f) = st(|s| if s.panel.as_ref().is_some_and(|p| Some(p.0) == n) { s.panel.take() } else { None }).flatten() else { return };
+    a.f.set_s_veil(0);
+    (f.1)(a, id, v)
 }
 
 // ---- files ----
@@ -362,7 +399,7 @@ fn upload(a: &Rc<App>, drive: Value, l: Vec<Newer>) {
 
 fn shared(a: &App) -> Value {
     let [t, cc, ccn, subject_line] = fields(a);
-    st(|s| json!({"accountId": s.i.mailbox, "to": dest::clean(&t), "cc": dest::clean(&cc), "bcc": dest::clean(&ccn), "subject": subject_line, "html": s.html, "inReplyTo": s.i.answers, "references": s.i.chain, "replaceDraft": s.i.draft, "answering": s.i.reply_to_of})).unwrap_or_default()
+    st(|s| json!({"accountId": s.i.mailbox, "to": t, "cc": cc, "bcc": ccn, "subject": subject_line, "html": s.html, "inReplyTo": s.i.answers, "references": s.i.chain, "replaceDraft": s.i.draft, "answering": s.i.reply_to_of})).unwrap_or_default()
 }
 /// Which of the attachments already on the server go with it.
 fn forward_it(r: &Option<Value>, old: &[Value]) -> Value {
@@ -392,23 +429,25 @@ fn stop(a: &App, yes: bool) { st(|s| s.sending = yes); a.f.set_s_frozen(yes); if
 fn send(a: &Rc<App>, moment: Option<i64>) {
     if !st(|s| s.ready && !s.sending).unwrap_or(false) { return }
     let c = fields(a);
-    if c[..3].iter().all(|x| dest::clean(x).is_empty()) { focus(a, "a"); return a.of(&tr!("Aggiungi almeno un destinatario")) }
+    if c[..3].iter().all(|x| x.is_empty()) { focus(a, "a"); return a.of(&tr!("Aggiungi almeno un destinatario")) }
     if let Some(x) = c[..3].iter().find_map(|x| dest::wrong(x)) { return a.of(&tr!("Questo indirizzo non va: {0}", x)) }
     if st(|s| s.rises.is_some()).unwrap_or(false) { return a.of(&tr!("Aspetta che finisca il caricamento, o fermalo.")) }
     // With another mailbox chosen, what was fine before may be too much.
     if let Some((now, max)) = st(|s| limit(s).map(|m| (weight(s), m))).flatten().filter(|x| x.0 > x.1) { return a.of(&tr!("Gli allegati pesano {0}: con questa casella possono pesare al massimo {1} in tutto.", file::weight(now), file::weight(max))) }
-    let question = move |a: &Rc<App>| if asks_pixel(a) { question_pixel(a, tr!("No, invia e basta"), move |a, n| parts(a, moment, n)) } else { parts(a, moment, st(|s| s.pixel).unwrap_or(0)) };
-    if c[3].trim().is_empty() { a.ask(&tr!("Senza oggetto?"), &tr!("Il messaggio non ha un oggetto."), &tr!("Invia lo stesso"), false, question) } else { question(a) }
+    // Over the button that sends, the first below the text.
+    let question = move |a: &Rc<App>| if asks_pixel(a) { question_pixel(a, a.f.get_editor_x() + 22.0, None, move |a, n| parts(a, moment, n)) } else { parts(a, moment, st(|s| s.pixel).unwrap_or(0)) };
+    if !c[3].trim().is_empty() { return question(a) }
+    let p = Panel { heading: tr!("Senza oggetto?"), caption: tr!("Il messaggio non ha un oggetto."), choices: vec![choice("invia", "i_send", tr!("Invia lo stesso")).look("first"), choice("", "i_write", tr!("Continua a scrivere"))], ..Default::default() };
+    panel(a, 0.0, p, move |a, id, _| if id == "invia" { question(a) } else { focus(a, "oggetto") });
 }
 fn asks_pixel(a: &App) -> bool { preferences(a)["askTracking"] != false }
-fn question_pixel(a: &Rc<App>, no: String, f: impl Fn(&Rc<App>, i32) + 'static) {
-    let f = Rc::new(f);
-    sheet::open(a, "pixel di lettura");
-    let mut c = Card::new(tr!("Vuoi sapere se viene aperto?"));
-    c.tab();
-    for (n, i, t, hint) in [(0, "i_send", no, tr!("Nessun tracciamento.")), (1, "i_eye_off", tr!("Sì, nascosto"), tr!("Chi riceve non viene avvisato, ma può scoprirlo.")), (2, "i_eye", tr!("Sì, con un avviso"), tr!("Una riga in fondo al messaggio lo dice a chi riceve."))] { let f = f.clone(); c.entry(sheet::Entry::of(t).glyph(i).hint(hint).tap(move |a| { sheet::close(a); f(a, n) })); }
-    c.caption(tr!("Chi blocca le immagini non risulta. Nell'Unione Europea di regola serve il consenso di chi riceve."));
-    c.show(a, "pixel di lettura");
+/// `now`: the choice in use, when it isn't asked at every send.
+fn question_pixel(a: &Rc<App>, at: f32, now: Option<i32>, f: impl FnOnce(&Rc<App>, i32) + 'static) {
+    let no = if now.is_some() { ("i_eye_off", tr!("No, senza pixel")) } else { ("i_send", tr!("No, invia e basta")) };
+    let l = [(no.0, no.1, tr!("Nessun tracciamento.")), ("i_eye_off", tr!("Sì, nascosto"), tr!("Chi riceve non viene avvisato, ma può scoprirlo.")), ("i_eye", tr!("Sì, con un avviso"), tr!("Una riga in fondo al messaggio lo dice a chi riceve."))];
+    let choices = l.into_iter().enumerate().map(|(n, (i, t, hint))| crate::panel::Choice { tick: now == Some(n as i32), ..choice(&n.to_string(), i, t).hint(hint) }).collect();
+    let p = Panel { menu: true, heading: tr!("Vuoi sapere se viene aperto?"), choices, note: tr!("Chi blocca le immagini non risulta. Nell'Unione Europea di regola serve il consenso di chi riceve."), ..Default::default() };
+    panel(a, at, p, move |a, id, _| match id.parse() { Ok(n) => f(a, n), Err(_) => in_text() });
 }
 fn parts(a: &Rc<App>, moment: Option<i64>, pixel: i32) {
     if !st(|s| s.ready && !s.sending).unwrap_or(false) { return }
@@ -503,55 +542,62 @@ pub fn close(a: &Rc<App>) {
     if !st(|s| s.ready).unwrap_or(false) { return via(a) }
     with_text(|a| {
         if !touched(a) { return leave(a) }
-        sheet::open(a, "salvare");
-        let mut c = Card::new(tr!("Salvare la bozza?"));
-        c.tab(); c.caption(tr!("Il messaggio non è stato inviato."));
-        c.icon_button("tasto", "i_drafts", tr!("Salva bozza"), |a| { sheet::close(a); save_draft(a, true) }).icon_button("tasto2", "i_write", tr!("Continua a scrivere"), |a| { sheet::close(a); in_text() }).icon_button("rosso", "i_delete", tr!("Butta via"), |a| { sheet::close(a); leave(a) });
-        c.show(a, "salvare");
+        let choices = vec![choice("bozza", "i_drafts", tr!("Salva bozza")).look("first"), choice("", "i_write", tr!("Continua a scrivere")), choice("butta", "i_delete", tr!("Butta via")).look("red")];
+        panel(a, 0.0, Panel { heading: tr!("Salvare la bozza?"), caption: tr!("Il messaggio non è stato inviato."), choices, ..Default::default() }, |a, id, _| match id { "bozza" => save_draft(a, true), "butta" => leave(a), _ => in_text() });
     });
 }
-fn later(a: &Rc<App>, x: f32, y: f32) {
-    let mut l: Vec<_> = dates::redirects(chrono::Local::now()).into_iter().map(|(n, t)| crate::PopupEntry { hint: dates::come_back(t).into(), ..entry(&t.to_string(), "i_clock", n) }).collect();
-    l.push(entry("scegli", "i_calendar_now", tr!("Scegli giorno e ora…")));
-    a.open_menu(x, y, l, |a, id| match id.parse::<i64>() { Ok(t) => send(a, Some(t)), Err(_) => { sheet::open(a, "quando"); moment(a) } });
+fn later(a: &Rc<App>, at: f32) {
+    let mut choices: Vec<_> = dates::redirects(chrono::Local::now()).into_iter().map(|(n, t)| choice(&t.to_string(), "i_clock", n).hint(dates::come_back(t))).collect();
+    choices.push(choice("scegli", "i_calendar_now", tr!("Scegli giorno e ora…")));
+    panel(a, at, Panel { menu: true, heading: tr!("Programma l'invio"), choices, ..Default::default() }, |a, id, _| match id.parse::<i64>() { Ok(t) => send(a, Some(t)), Err(_) if id == "scegli" => moment(a, (events::today() + chrono::Days::new(1)).to_string(), "09:00".into(), String::new()), Err(_) => in_text() });
 }
-fn moment(a: &Rc<App>) {
-    let mut c = Card::new(tr!("Programma l'invio"));
-    c.tab(); c.field("giorno", tr!("Giorno"), "31/12/2027", &events::written(events::today() + chrono::Days::new(1))).field("ora", tr!("Ora"), "9:00", "9:00").mistakes();
-    c.below("tasto", "i_send", tr!("Programma"), |a| {
-        use chrono::{Datelike, TimeZone};
-        let t = events::read_day(&sheet::v("giorno"), events::today().year()).zip(events::read_time(&sheet::v("ora"))).and_then(|(g, h)| chrono::Local.from_local_datetime(&g.and_time(h)).earliest()).map(|t| t.timestamp_millis());
-        match t.filter(|t| *t > chrono::Local::now().timestamp_millis()) { Some(t) => { sheet::close(a); send(a, Some(t)) } None => { sheet::write_down("errore", tr!("Scegli un momento che deve ancora venire.")); moment(a) } }
+/// The day and the time as the page writes them, or typed by hand where it has no calendar.
+fn instant_of(day: &str, time: &str) -> Option<i64> {
+    use chrono::{Datelike, TimeZone};
+    let (g, h) = events::read_day(day, events::today().year()).zip(events::read_time(time))?;
+    chrono::Local.from_local_datetime(&g.and_time(h)).earliest().map(|t| t.timestamp_millis())
+}
+fn moment(a: &Rc<App>, day: String, time: String, mistake: String) {
+    let fields = vec![Field { id: "giorno", label: tr!("Giorno"), value: day, kind: "date" }, Field { id: "ora", label: tr!("Ora"), value: time, kind: "time" }];
+    let choices = vec![choice("programma", "i_send", tr!("Programma")).look("first"), choice("", "i_close", tr!("Annulla"))];
+    panel(a, 0.0, Panel { heading: tr!("Programma l'invio"), mistake, fields, choices, ..Default::default() }, |a, id, v| {
+        if id != "programma" { return in_text() }
+        let (day, time) = (s(v, "giorno"), s(v, "ora"));
+        match instant_of(day, time).filter(|t| *t > chrono::Local::now().timestamp_millis()) { Some(t) => send(a, Some(t)), None => moment(a, day.into(), time.into(), tr!("Scegli un momento che deve ancora venire.")) }
     });
-    c.show(a, "quando");
 }
-fn link_up(a: &Rc<App>) {
-    sheet::open(a, "link");
-    fn done(a: &Rc<App>) {
-        let u = sheet::v("link").trim().to_string();
-        if !["https://", "http://", "mailto:"].iter().any(|p| u.len() > p.len() && u.get(..p.len()).is_some_and(|x| x.eq_ignore_ascii_case(p))) { return a.of(&tr!("I link devono iniziare con https://, http:// o mailto:")) }
-        sheet::close(a); in_text(); js(&format!("posta.stile('link',{})", text_js(&u)));
-    }
-    let mut c = Card::new(tr!("Link"));
-    c.tab(); c.field_submit("link", tr!("Indirizzo del link (https://…)"), "https://…", "", done);
-    c.below("tasto", "", tr!("Aggiungi"), done);
-    c.show(a, "link");
+fn link_up(a: &Rc<App>, value: String, mistake: String) {
+    let fields = vec![Field { id: "link", label: tr!("Indirizzo del link (https://…)"), value, kind: "text" }];
+    let choices = vec![choice("aggiungi", "i_link", tr!("Aggiungi")).look("first"), choice("", "i_close", tr!("Annulla"))];
+    panel(a, 0.0, Panel { heading: tr!("Link"), mistake, fields, choices, ..Default::default() }, |a, id, v| {
+        let u = s(v, "link").trim();
+        if id != "aggiungi" { return in_text() }
+        if !["https://", "http://", "mailto:"].iter().any(|p| u.len() > p.len() && u.get(..p.len()).is_some_and(|x| x.eq_ignore_ascii_case(p))) { return link_up(a, u.into(), tr!("I link devono iniziare con https://, http:// o mailto:")) }
+        in_text(); js(&format!("posta.stile('link',{})", text_js(u)));
+    });
 }
 pub fn tap(a: &Rc<App>, what: &str, x: f32, y: f32) {
     if !is_open() { return }
     let (what, remainder) = what.split_once(' ').unwrap_or((what, ""));
     match what {
         "chiudi" => close(a),
-        "butta" => if !st(|s| s.sending).unwrap_or(true) { if touched(a) { a.ask(&tr!("Butta via"), &tr!("Buttare questo messaggio?"), &tr!("Butta via"), true, |a| leave(a)) } else { leave(a) } },
+        // A click outside the menu or the question.
+        "niente" => js("posta.scegli('')"),
+        "finito" => finish(a, remainder),
+        "butta" => if !st(|s| s.sending).unwrap_or(true) {
+            if !touched(a) { return leave(a) }
+            let choices = vec![choice("butta", "i_delete", tr!("Butta via")).look("red"), choice("", "i_write", tr!("Continua a scrivere"))];
+            panel(a, 0.0, Panel { heading: tr!("Buttare questo messaggio?"), choices, ..Default::default() }, |a, id, _| if id == "butta" { leave(a) } else { in_text() })
+        },
         _ if !st(|s| s.ready && !s.sending).unwrap_or(false) => {}
         "bozza" => save_draft(a, false),
         "invia" => send(a, None),
-        "tardi" => later(a, x, y),
+        "tardi" => later(a, x),
         "allega" => a.run(async { Ok(rfd::AsyncFileDialog::new().pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect::<Vec<_>>()) }, |a, r| if let Ok(l) = r { add(a, l) }),
-        "pixel" => question_pixel(a, tr!("No, senza pixel"), |a, n| { st(|s| s.pixel = n); a.f.set_s_pixel(n) }),
+        "pixel" => question_pixel(a, x, st(|s| s.pixel), |a, n| { st(|s| s.pixel = n); a.f.set_s_pixel(n) }),
         "testo" => in_text(),
-        "link" => link_up(a),
-        "stile" => if remainder == "link" { link_up(a) } else { V.with_borrow(|v| if let Some(v) = v { let _ = v.v.focus(); }); js(&format!("posta.stile({})", text_js(remainder))) },
+        "link" => link_up(a, String::new(), String::new()),
+        "stile" => if remainder == "link" { link_up(a, String::new(), String::new()) } else { V.with_borrow(|v| if let Some(v) = v { let _ = v.v.focus(); }); js(&format!("posta.stile({})", text_js(remainder))) },
         "da" => {
             let now = st(|s| s.i.mailbox.clone()).unwrap_or_default();
             let l: Vec<_> = a.p.borrow().mailboxes.iter().map(|c| crate::PopupEntry { tick: c.id == now, ..entry(&c.id, "i_mailboxes", c.email.clone()) }).collect();
@@ -560,14 +606,28 @@ pub fn tap(a: &Rc<App>, what: &str, x: f32, y: f32) {
         "avanti" => {
             // The first proposal, if someone is being written; otherwise the next field.
             let first = st(|s| (s.field == remainder).then(|| s.found.first().map(|p| p.address.clone())).flatten()).flatten();
-            if let Some(p) = first && !dest::is_valid(&dest::typing(&field(a, remainder))) { return contact(a, &p) }
-            let t = field(a, remainder); if !dest::typing(&t).is_empty() { put_field(a, remainder, &(dest::clean(&t) + ", ")) }
+            let t = typed(a, remainder);
+            if let Some(p) = first && !t.trim().is_empty() && !dest::is_valid(t.trim()) { return contact(a, &p) }
+            // Written down, there may be another one to write.
+            if !t.trim().is_empty() { finish(a, remainder); return without_suggestions(a) }
             without_suggestions(a);
             focus(a, match remainder { "a" if a.f.get_s_more() => "cc", "cc" => "ccn", _ => "oggetto" });
+        }
+        // The last box goes back to being text.
+        "indietro" => { let mut l = chips(remainder); if let Some(x) = l.pop() { put_people(a, remainder, l, &x); focus(a, remainder) } }
+        "togli" | "correggi" => {
+            let Some((k, n)) = remainder.split_once(' ').and_then(|(k, n)| Some((k, n.parse::<usize>().ok()?))) else { return };
+            if what == "correggi" { finish(a, k) }
+            let mut l = chips(k); if n >= l.len() { return }
+            let x = l.remove(n);
+            if what == "togli" { let t = typed(a, k); put_people(a, k, l, &t) } else { put_people(a, k, l, &x); focus(a, k) }
         }
         _ => {}
     }
 }
+/// For the tour of the screens: the answer to what is open over the text.
+#[cfg(debug_assertions)]
+pub fn pick(id: &str) { js(&format!("posta.scegli({})", text_js(id))) }
 /// For the tour of the screens: how many letters the page has said so far.
 #[cfg(debug_assertions)]
 pub fn try_out() -> usize { S.with_borrow(|s| s.as_ref().map_or(0, |s| if s.ready { s.html.len() } else { 0 })) }
@@ -613,6 +673,13 @@ mod tests {
         assert_eq!((m.a.as_str(), m.cc.as_str(), m.html.as_str()), ("a@b.c, d@e.f, ", "g@h.i", "<p>uno<br>due&lt;b&gt;</p>"));
         assert!(m.subject_line.starts_with("Città+x") && !m.subject_line.contains(['\r', '\n']) && m.ccn.is_empty());
         assert_eq!(from_mailto("100%", "").a, "100%, ");
+    }
+    #[test]
+    fn a_chosen_moment() {
+        let t = instant_of("2027-03-05", "09:30").unwrap();
+        assert_eq!(chrono::DateTime::from_timestamp_millis(t).unwrap().with_timezone(&chrono::Local).format("%d/%m/%Y %H:%M").to_string(), "05/03/2027 09:30");
+        assert_eq!(instant_of("5/3/2027", "9.30"), Some(t));
+        assert!(instant_of("", "09:30").is_none() && instant_of("2027-03-05", "").is_none());
     }
     #[test]
     fn signatures() {

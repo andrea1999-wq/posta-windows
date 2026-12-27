@@ -32,16 +32,17 @@ pub fn whole(p: &Person) -> String {
     if n.contains(|c: char| ",;<>\"\\@()".contains(c)) { format!("\"{}\" <{}>", n.replace('\\', "\\\\").replace('"', "\\\""), p.address) } else { format!("{n} <{}>", p.address) }
 }
 pub fn written_all(l: &[Person]) -> String { l.iter().map(|p| whole(p) + ", ").collect() }
-/// What is still being written, after the last finished piece.
-pub fn typing(t: &str) -> String { split_up(t).pop().unwrap_or_default().trim().into() }
-/// The chosen contact in place of what was being written.
-pub fn with(t: &str, chosen_one: &str) -> String {
-    let mut l = split_up(t); l.pop();
-    let mut o: String = l.iter().map(|x| x.trim()).filter(|x| !x.is_empty()).map(|x| format!("{x}, ")).collect();
-    o += chosen_one; o + ", "
+/// The pieces with something in them.
+pub fn pieces(t: &str) -> Vec<String> { split_up(t).iter().map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect() }
+/// While writing: the recipients that are finished, by a comma or by a space after a whole address, and what is left.
+pub fn take(t: &str) -> (Vec<String>, String) {
+    let mut l = split_up(t);
+    if l.last().is_some_and(|x| x.ends_with(char::is_whitespace) && is_valid(&load(x).address)) { l.push(String::new()) }
+    let rest = l.pop().unwrap_or_default();
+    (l.iter().map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect(), rest.trim_start().into())
 }
 /// For the server: without empty pieces.
-pub fn clean(t: &str) -> String { split_up(t).iter().map(|x| x.trim()).filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", ") }
+pub fn clean(t: &str) -> String { pieces(t).join(", ") }
 /// The first piece that can't be an address.
 pub fn wrong(t: &str) -> Option<String> { split_up(t).into_iter().map(|x| x.trim().to_string()).find(|x| !x.is_empty() && !is_valid(&load(x).address)) }
 
@@ -62,8 +63,11 @@ mod tests {
     }
     #[test]
     fn while_typing() {
-        assert_eq!(typing("a@b.c, an"), "an"); assert_eq!(typing("a@b.c, "), "");
-        assert_eq!(with("a@b.c, an", "Anna <x@y.z>"), "a@b.c, Anna <x@y.z>, "); assert_eq!(with("an", "x@y.z"), "x@y.z, ");
+        let l = |x: &[&str]| x.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(take("a@b.c, an"), (l(&["a@b.c"]), "an".into())); assert_eq!(take("an"), (vec![], "an".into()));
+        // A space closes a whole address, not a name.
+        assert_eq!(take("a@b.c "), (l(&["a@b.c"]), "".into())); assert_eq!(take("Anna "), (vec![], "Anna ".into()));
+        assert_eq!(take("\"Rossi, Anna\" <anna@b.c>; b@c.d;"), (l(&["\"Rossi, Anna\" <anna@b.c>", "b@c.d"]), "".into()));
         assert_eq!(wrong("a@b.c, boh, "), Some("boh".into())); assert_eq!(wrong("a@b.c, "), None);
     }
 }

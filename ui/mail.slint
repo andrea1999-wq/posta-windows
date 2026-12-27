@@ -2,8 +2,8 @@ import { C, T, I } from "theme.slint";
 import { Glyph, IconButton, Button, Field, Avatar, MenuEntry, Splitter, Dots } from "parts.slint";
 import { ListView, ScrollView, Palette } from "std-widgets.slint";
 import { Sheet, Action, Piece, TabCard, CalendarItem, Day, Lock, G } from "sheet.slint";
-import { Write, Ready, Suggestion } from "compose.slint";
-export { Suggestion, Action, Piece, TabCard, CalendarItem, Day, Lock, G, Ready }
+import { Write, Ready, Suggestion, Chip } from "compose.slint";
+export { Suggestion, Action, Piece, TabCard, CalendarItem, Day, Lock, G, Ready, Chip }
 export { C, T, I }
 
 export struct FolderEntry { variant: string, id: string, mail-folder: string, glyph: string, label: string, number: int, chosen: bool, red: bool, indent: int, tint: color, opened: bool,
@@ -21,7 +21,7 @@ component MailRow inherits Rectangle {
     property <length> head: r.group == "" ? 0px : 38px;
     height: r.fresh || r.leaving ? 0px : tall + head; opacity: r.fresh || r.leaving ? 0 : 1; clip: true;
     animate height, opacity { duration: 180ms; easing: ease-out; }
-    callback group(string); callback open(bool); callback mark(); callback star(); callback archive(); callback delete(); callback right(length, length);
+    callback group(string); callback open(bool); callback mark(); callback right(length, length);
     if r.group != "": Rectangle { y: 0; height: 38px; background: C.surface2;
         HorizontalLayout { padding-left: 19px; padding-right: 8px; spacing: 8px;
             VerticalLayout { alignment: center; Glyph { measure: 16px; label: r.group == "person" ? "i_people" : r.group == "notification" ? "i_bell" : r.group == "newsletter" ? "i_newsletter" : "i_read"; tint: r.group == "person" ? C.accent : r.group == "notification" ? C.notification : r.group == "newsletter" ? C.newsletter : C.muted; } }
@@ -62,14 +62,6 @@ component MailRow inherits Rectangle {
             if lines > 0: Text { text: r.preview; height: lines * 16px; font-size: 12.5px; color: C.muted; wrap: lines > 1 ? word-wrap : no-wrap; overflow: elide; min-width: 20px; }
         }
     }
-    // On top of the text, only with the mouse on the row.
-    Rectangle { visible: t.has-hover || q.has-hover; x: parent.width - self.width - 10px; y: (parent.height - self.height) / 2; width: 114px; height: 36px; border-radius: 18px; background: C.surface; border-width: 1px; border-color: C.border;
-        q := TouchArea { }
-        HorizontalLayout { alignment: center;
-            IconButton { glyph: r.star ? "i_star_full" : "i_star"; hint: r.star ? T.t("Togli il contrassegno") : T.t("Contrassegna"); tint: r.star ? C.star : C.text2; inner: 17px; run => { star(); } }
-            IconButton { glyph: "i_archive"; hint: T.t("Archivia"); inner: 17px; run => { archive(); } }
-            IconButton { glyph: "i_delete"; hint: T.t("Elimina"); inner: 17px; run => { delete(); } }
-        } }
     Rectangle { y: parent.height - 1px; x: 72px; width: parent.width - 72px; height: 1px; background: C.border; }
     }
 }
@@ -112,7 +104,7 @@ export component MainWindow inherits Window {
     in property <[FolderEntry]> folders; in property <string> user-name; callback go(FolderEntry); callback folder-context(FolderEntry, length, length); callback footer(string);
     in property <[color]> tints; in property <[string]> tint-names; in property <int> tint: -1; in-out property <bool> tints-open; callback tint-chosen(int);
     in property <[ListRow]> rows; in property <string> heading; in property <string> placeholder; in property <bool> upload; in property <bool> others; in property <bool> many; in property <bool> unread-only; in property <int> marked;
-    callback open(int, bool); callback mark(int); callback star(int); callback archive(int); callback delete(int); callback row-context(int, length, length); callback more-rows(); callback reload(); callback only-unread(); callback mark-all-read(); callback write-down(); callback group(string);
+    callback open(int, bool); callback mark(int); callback row-context(int, length, length); callback more-rows(); callback reload(); callback only-unread(); callback mark-all-read(); callback write-down(); callback group(string);
     in-out property <string> search; in-out property <bool> search-open; in property <[Suggestion]> suggestions; in property <[PopupEntry]> filters;
     callback searching(string); callback search-now(string); callback suggested(Suggestion); callback remove-recent(string); callback filter(string); callback close-search();
     in property <bool> opened; in property <string> subject-line; in property <[ThreadEntry]> thread; in-out property <int> which; in property <bool> reading; in property <string> reading-error;
@@ -137,15 +129,19 @@ export component MainWindow inherits Window {
     in-out property <bool> sheet-open; in property <string> sheet-title; in property <bool> sheet-back; in property <bool> sheet-wide; in property <bool> sheet-busy; in property <int> sheet-round; in property <[TabCard]> sheet-cards; in property <[Piece]> sheet-above; in property <[Piece]> sheet-footer;
     callback sheet-action(string, string, length, length); callback sheet-typed(string, string); callback sheet-close();
     // The message being written (src/composer.rs).
-    in-out property <bool> composing; in-out property <string> s-a; in-out property <string> s-cc; in-out property <string> s-ccn; in-out property <string> s-subject; in-out property <bool> s-more; in property <string> s-from; in property <string> s-title; in property <string> s-state; in property <string> s-weight; in property <bool> s-too-heavy; in property <int> s-pixel; in property <bool> s-eye; in property <bool> s-frozen; in property <bool> s-ready; in property <[Suggestion]> s-suggestions; in property <[Ready]> s-attachments;
+    in-out property <bool> composing; in-out property <string> s-a; in-out property <string> s-cc; in-out property <string> s-ccn; in property <[Chip]> s-a-chips; in property <[Chip]> s-cc-chips; in property <[Chip]> s-ccn-chips; /** A menu (1) or a question (2) is drawn over the text, inside its page. */ in property <int> s-veil; in-out property <string> s-subject; in-out property <bool> s-more; in property <string> s-from; in property <string> s-title; in property <string> s-state; in property <string> s-weight; in property <bool> s-too-heavy; in property <int> s-pixel; in property <bool> s-eye; in property <bool> s-frozen; in property <bool> s-ready; in property <[Suggestion]> s-suggestions; in property <[Ready]> s-attachments;
     callback s-action(string, length, length); callback s-typed(string, string); callback s-contact(string); callback s-remove(int);
-    out property <bool> editor-visible: screen == "posta" && composing && !sheet-open && s-ready && !question-open && !(menu-is-open && menu-sx + 260px > sc.text-x && menu-top + menu-height > sc.text-y && menu-top < sc.text-y + sc.text-h);
-    out property <length> editor-x: sc.text-x; out property <length> editor-y: sc.text-y; out property <length> editor-w: sc.text-w; out property <length> editor-h: sc.text-h - (notice-open ? 64px : 0px);
+    // A menu of ours that comes down over the text pushes it, instead of making it vanish.
+    property <length> pushed: menu-is-open && menu-sx + 260px > sc.text-x && menu-top < sc.text-y + sc.text-h ? max(0px, menu-top + menu-height + 8px - sc.text-y) : 0px;
+    out property <bool> editor-visible: screen == "posta" && composing && !sheet-open && s-ready && !question-open && pushed + 60px < sc.text-h;
+    out property <length> editor-x: sc.text-x; out property <length> editor-y: sc.text-y + pushed; out property <length> editor-w: sc.text-w; out property <length> editor-h: sc.text-h - pushed - (notice-open ? 64px : 0px);
     public function s-focus(q: string) { sc.take-focus(q); }
 
     // Where the message goes: the web view is a window of its own above ours, so it steps aside for what must cover it.
     property <length> menu-height: min(root.height - 16px, menu.length * 38px + 12px);
-    property <length> menu-sx: max(8px, min(menu-x, root.width - 268px)); property <length> menu-top: max(8px, min(menu-y, root.height - menu-height - 8px));
+    // Next to an open message there is room over the list: there the menu covers nothing that would have to vanish.
+    property <bool> menu-beside: opened && !composing && !sheet-open && spot.absolute-position.x >= 276px;
+    property <length> menu-sx: max(8px, min(menu-x, (menu-beside ? spot.absolute-position.x : root.width) - 268px)); property <length> menu-top: max(8px, min(menu-y, root.height - menu-height - 8px));
     property <bool> menu-covers: menu-is-open && menu-sx + 260px > spot.absolute-position.x && menu-top + menu-height > spot.absolute-position.y;
     out property <bool> mail-visible: screen == "posta" && opened && !reading && reading-error == "" && !menu-covers && !question-open && !composing && !sheet-open;
     out property <length> mail-x: spot.absolute-position.x; out property <length> mail-y: spot.absolute-position.y; out property <length> mail-w: spot.width; out property <length> mail-h: spot.height - (notice-open ? 64px : 0px);
@@ -258,7 +254,7 @@ export component MainWindow inherits Window {
                     Rectangle { height: 2px; clip: true; background: C.border; if upload: Rectangle { width: 30%; x: (parent.width + self.width) * mod(animation-tick() / 1.1s, 1) - self.width; background: C.accent; } }
                     Rectangle { vertical-stretch: 1; clip: true;
                         if rows.length > 0: l := ListView { content-y <=> list-y; init => { list-height = self.visible-height; } changed visible-height => { list-height = self.visible-height; }
-                            for r[i] in rows: MailRow { r: r; tall: row-tall; lines: preview-lines; group(q) => { group-action(r.group, q); } many: root.many; choosing: marked > 0; open(plus) => { buttons.focus(); root.open(i, plus); } mark => { root.mark(i); } star => { root.star(i); } archive => { root.archive(i); } delete => { root.delete(i); } right(x, y) => { row-context(i, x, y); } }
+                            for r[i] in rows: MailRow { r: r; tall: row-tall; lines: preview-lines; group(q) => { group-action(r.group, q); } many: root.many; choosing: marked > 0; open(plus) => { buttons.focus(); root.open(i, plus); } mark => { root.mark(i); } right(x, y) => { row-context(i, x, y); } }
                             scrolled => { if (others && !root.upload && -self.content-y + self.visible-height > self.content-height - 900px) { root.more-rows(); } } }
                         if rows.length == 0 && placeholder != "": VerticalLayout { alignment: center; spacing: 12px; padding: 30px;
                             HorizontalLayout { alignment: center; Glyph { label: search != "" ? "i_search" : "i_inbox"; measure: 40px; tint: C.muted; } }
@@ -299,12 +295,14 @@ export component MainWindow inherits Window {
     }
 
     sc := Write { visible: screen == "posta" && composing; x: menu-w + 7px; width: root.width - self.x; height: root.height;
-        a <=> s-a; cc <=> s-cc; ccn <=> s-ccn; subject-line <=> s-subject; rest <=> s-more; origin: s-from; heading: s-title; status: s-state; weight: s-weight; too-heavy: s-too-heavy; pixel: s-pixel; eye: s-eye; still: s-frozen; suggestions: s-suggestions; attachments: s-attachments;
+        a <=> s-a; cc <=> s-cc; ccn <=> s-ccn; a-chips: s-a-chips; cc-chips: s-cc-chips; ccn-chips: s-ccn-chips; subject-line <=> s-subject; rest <=> s-more; origin: s-from; heading: s-title; status: s-state; weight: s-weight; too-heavy: s-too-heavy; pixel: s-pixel; eye: s-eye; still: s-frozen; suggestions: s-suggestions; attachments: s-attachments;
         run(q, x, y) => { s-action(q, x, y); } written(q, t) => { s-typed(q, t); } contact(t) => { s-contact(t); } remove(n) => { s-remove(n); } }
     if screen == "posta" && sheet-open: Sheet { property <float> k: 0; init => { k = 1; } animate k { duration: 200ms; easing: ease-out; } opacity: k; x: menu-w + 7px + (1 - k) * 36px; width: root.width - menu-w - 7px; height: root.height;
         heading: sheet-title; back: sheet-back; wide: sheet-wide; waiting: sheet-busy; cards: sheet-cards; above: sheet-above; footer: sheet-footer; run(a, b, x, y) => { sheet-action(a, b, x, y); } written(a, b) => { sheet-typed(a, b); } close => { sheet-close(); } round: sheet-round; }
 
     // ---- above everything ----
+    // The menu itself is in the page of the text (`posta.pannello` in src/editor.js): here a click outside closes it.
+    if composing && s-veil > 0: Rectangle { background: s-veil == 2 ? #0a0c146b : transparent; TouchArea { clicked => { s-action("niente", 0, 0); } } }
     if notice-open: Rectangle { property <float> k: 0; init => { k = 1; } animate k { duration: 180ms; easing: ease-out; } opacity: k; y: parent.height - 62px * k; width: av.preferred-width; height: 46px; border-radius: 23px; background: C.dark ? #3a3c44 : #23252d; drop-shadow-blur: 24px; drop-shadow-color: #00000055;
         av := HorizontalLayout { padding-left: 20px; padding-right: 10px; spacing: 12px; Text { text: notice.caption; color: white; font-size: 14px; vertical-alignment: center; }
             if notice.action != "": Rectangle { width: az.preferred-width + 24px; az := Text { text: notice.action; color: #8dbcff; font-size: 14px; font-weight: 700; } TouchArea { mouse-cursor: pointer; clicked => { notice-tap(); } } }

@@ -15,7 +15,37 @@
     if (c && c.parentNode) c.parentNode.insertBefore(x, c); else corpo().append(x);
   };
   const pezzo = (h) => { const t = document.createElement('template'); t.innerHTML = h; return t.content; };
+  // A menu or a question drawn over the text (src/panel.rs). Outside the body: it never ends up in the message.
+  let pannello = null;
+  const risposta = (id) => {
+    if (!pannello) return;
+    const v = {}; for (const i of pannello.r.querySelectorAll('input')) v[i.name] = i.value;
+    const { n, o } = pannello; pannello = null; o.remove(); di('scelto', { n, id, v });
+  };
+  const tastoPannello = (e) => {
+    const l = [...pannello.r.querySelectorAll('input,[data-id]')], q = l.indexOf(pannello.r.activeElement);
+    const passo = e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey) ? 1 : e.key === 'ArrowUp' || e.key === 'Tab' ? -1 : 0;
+    // The arrows change a date or a time.
+    if (e.key === 'Escape') risposta('');
+    else if (e.key === 'Enter' && l[q]?.name) risposta(pannello.r.querySelector('.first')?.dataset.id ?? '');
+    else if (passo && !(l[q]?.name && l[q].type !== 'text')) l[(q + passo + l.length) % l.length]?.focus();
+    else return;
+    e.preventDefault();
+  };
   window.posta = {
+    // `k`: how many pixels of the screen one of the window takes; `x`: where the button is, in those of the window.
+    pannello(n, k, x, h) {
+      pannello?.o.remove();
+      const o = document.createElement('posta-pannello'), r = o.attachShadow({ mode: 'open' });
+      o.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647'; r.innerHTML = h;
+      const z = k / devicePixelRatio, m = r.querySelector('.m');
+      r.querySelector('.z').style.zoom = z;
+      if (m) m.style.left = `${Math.max(8, Math.min(x, document.documentElement.clientWidth / z - 308))}px`;
+      r.addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) risposta(b.dataset.id); else if (!e.target.closest('.m,.x')) risposta(''); });
+      document.documentElement.append(o); pannello = { n, o, r };
+      r.querySelector('input,[data-id]')?.focus();
+    },
+    scegli(id) { risposta(id); },
     leggi(n) { di('letto', { n, html: ora() }); },
     fuoco() { torna(); },
     stile(c, v) {
@@ -45,6 +75,7 @@
     });
     b.addEventListener('click', (e) => { if (e.target.closest?.('a')) e.preventDefault(); });
     addEventListener('keydown', (e) => {
+      if (pannello) return tastoPannello(e);
       const c = e.ctrlKey && !e.altKey, k = e.key.toLowerCase();
       const q = c && k === 'enter' ? 'invia' : c && k === 's' ? 'bozza' : c && k === 'k' ? 'link' : k === 'escape' ? 'chiudi' : k === 'f5' || (c && (k === 'r' || k === 'p')) ? 'niente' : '';
       if (!q) return;

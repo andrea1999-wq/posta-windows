@@ -32,7 +32,7 @@ pub struct Header {
 }
 pub fn css(c: Color) -> String { format!("rgba({},{},{},{:.3})", c.red(), c.green(), c.blue(), c.alpha() as f32 / 255.0) }
 /// Drawn inside the page, in the colour of the text around it.
-fn glyph(n: &str) -> String { crate::themes::svg(n).map(|b| String::from_utf8_lossy(b).replace("#000", "currentColor").replacen("<svg ", "<svg aria-hidden=\"true\" ", 1)).unwrap_or_default() }
+pub fn glyph(n: &str) -> String { crate::themes::svg(n).map(|b| String::from_utf8_lossy(b).replace("#000", "currentColor").replacen("<svg ", "<svg aria-hidden=\"true\" ", 1)).unwrap_or_default() }
 fn picture(b: &[u8]) -> Option<String> {
     let kind = if b.starts_with(b"\x89PNG") { "png" } else if b.starts_with(&[0xff, 0xd8]) { "jpeg" } else if b.starts_with(b"GIF8") { "gif" } else if b.get(8..12) == Some(b"WEBP") { "webp" } else { return None };
     Some(format!("data:image/{kind};base64,{}", STANDARD.encode(b)))

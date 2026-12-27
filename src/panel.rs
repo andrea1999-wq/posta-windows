@@ -1,0 +1,53 @@
+//! A menu or a question over the text being written. It's drawn inside the page of the text (`posta.pannello` in `editor.js`):
+//! the web view covers our window, so anything of ours above it would need the message to vanish.
+use crate::{document::caption as esc, header::{css, glyph}};
+use slint::Color;
+
+#[derive(Clone, Default)]
+pub struct Choice { pub id: String, pub glyph: &'static str, pub label: String, pub hint: String, /** "", "first" or "red". */ pub look: &'static str, pub tick: bool }
+#[derive(Clone, Default)]
+pub struct Field { pub id: &'static str, pub label: String, pub value: String, /** The kind of `<input>`. */ pub kind: &'static str }
+#[derive(Clone, Default)]
+pub struct Panel { /** A menu, standing on the buttons below the text. Otherwise a question in the middle. */ pub menu: bool, pub heading: String, pub caption: String, pub mistake: String, pub fields: Vec<Field>, pub choices: Vec<Choice>, pub note: String }
+pub fn choice(id: &str, glyph: &'static str, label: String) -> Choice { Choice { id: id.into(), glyph, label, ..Default::default() } }
+impl Choice {
+    pub fn hint(self, hint: String) -> Self { Self { hint, ..self } }
+    pub fn look(self, look: &'static str) -> Self { Self { look, ..self } }
+}
+
+impl Panel {
+    /// bottom, caption, muted, border, accent, full, danger, veil: the same as the header.
+    pub fn html(&self, tints: [Color; 8]) -> String {
+        let [bottom, caption, muted, border, accent, full, danger, veil] = tints.map(css);
+        // The calendar of a date is drawn by the system: it has to know whether it is in the dark.
+        let scheme = if tints[0].red() < 128 { "dark" } else { "light" };
+        let some = |t: &str, tag: &str, class: &str| if t.is_empty() { String::new() } else { format!("<{tag} class=\"{class}\">{}</{tag}>", esc(t)) };
+        let fields: String = self.fields.iter().map(|f| format!("<label>{}<input name=\"{}\" type=\"{}\" value=\"{}\" spellcheck=\"false\"></label>", esc(&f.label), f.id, f.kind, esc(&f.value))).collect();
+        let choices: String = self.choices.iter().map(|c| format!("<button type=\"button\" class=\"{} {}\" data-id=\"{}\">{}<span>{}{}</span>{}</button>", if self.menu { "e" } else { "b" }, c.look, esc(&c.id), glyph(c.glyph), esc(&c.label), some(&c.hint, "small", ""), if c.tick { glyph("i_done") } else { String::new() })).collect();
+        format!("<style>*{{box-sizing:border-box}}.z{{position:absolute;inset:0;color-scheme:{scheme};font:14px/1.4 system-ui,'Segoe UI',Roboto,sans-serif;color:{caption};cursor:default;user-select:none;-webkit-user-select:none}}\
+.z.q{{display:grid;place-items:center;padding:16px;background:rgba(10,12,20,.42)}}.x,.m{{overflow:auto;background:{bottom};border:1px solid {border}}}\
+.m{{position:absolute;bottom:8px;width:300px;max-height:calc(100% - 16px);border-radius:18px;padding:6px;box-shadow:0 10px 32px rgba(0,0,0,.26);animation:up .15s}}@keyframes up{{from{{opacity:0;transform:translateY(8px)}}}}\
+.x{{width:min(400px,100%);max-height:100%;border-radius:24px;padding:22px;box-shadow:0 16px 48px rgba(0,0,0,.34);animation:up .17s}}\
+h2{{margin:0 0 6px;font-size:18px;line-height:1.3}}.m h2{{font-size:13.5px;padding:8px 12px 4px;margin:0}}p{{margin:0 0 14px;color:{muted}}}.m p{{font-size:12.5px;padding:6px 12px 8px;margin:0}}p.no{{color:{danger}}}\
+button{{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;cursor:pointer}}svg{{width:18px;height:18px;flex:none}}button span{{flex:1;min-width:0;overflow-wrap:anywhere}}small{{display:block;font-size:12.5px;font-weight:400;color:{muted}}}\
+.e{{padding:8px 12px;border-radius:12px}}.e:hover,.e:focus-visible{{background:{veil}}}.b{{justify-content:center;height:42px;border-radius:21px;margin-top:8px;font-weight:600;background:{veil}}}.b span{{flex:0 1 auto}}.b:hover{{filter:brightness(.95)}}\
+.b.first{{background:{full};color:#fff}}.red{{color:{danger}}}button:focus-visible,input:focus{{outline:2px solid {accent};outline-offset:1px}}\
+label{{display:block;font-size:13px;color:{muted};margin:0 0 10px}}input{{display:block;width:100%;height:42px;margin-top:4px;border:0;border-radius:14px;padding:0 14px;font:14.5px system-ui,'Segoe UI',Roboto,sans-serif;color:{caption};background:{veil}}}\
+@media(prefers-reduced-motion:reduce){{.m,.x{{animation:none}}}}</style><div class=\"z{}\"><div class=\"{}\" role=\"{}\">{}{}{}{fields}{choices}{}</div></div>",
+            if self.menu { "" } else { " q" }, if self.menu { "m" } else { "x" }, if self.menu { "menu" } else { "dialog" }, some(&self.heading, "h2", ""), some(&self.caption, "p", ""), some(&self.mistake, "p", "no"), some(&self.note, "p", ""))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn html(p: Panel) -> String { p.html([Color::from_rgb_u8(1, 2, 3); 8]) }
+    #[test]
+    fn a_menu_and_a_question() {
+        let m = html(Panel { menu: true, choices: vec![choice("7", "i_clock", "Domani <mattina>".into()).hint("8:00".into()), Choice { tick: true, ..choice("x", "i_eye", "Sì".into()) }], ..Default::default() });
+        assert!(m.contains("class=\"m\" role=\"menu\"") && m.contains("data-id=\"7\"") && m.contains("Domani &lt;mattina&gt;<small class=\"\">8:00</small>") && !m.contains("<h2"));
+        assert_eq!(m.matches("<svg").count(), 3);
+        let q = html(Panel { heading: "Salvare?".into(), fields: vec![Field { id: "giorno", label: "Giorno".into(), value: "\"><b>".into(), kind: "date" }], choices: vec![choice("butta", "i_delete", "Butta via".into()).look("red")], ..Default::default() });
+        assert!(q.contains("class=\"z q\"") && q.contains("role=\"dialog\"") && q.contains("class=\"b red\"") && q.contains("value=\"&quot;&gt;&lt;b&gt;\"") && !q.contains("class=\"no\""));
+    }
+}
