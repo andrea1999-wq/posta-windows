@@ -1,19 +1,21 @@
-Posta on iPhone and iPad
+Better search, stronger fraud check, adjustable interface size
 
-- **iPhone and iPad**: the web version now suits them. In Safari tap Share, then "Add to Home Screen": Posta opens full screen and notifications arrive (iOS 16.4 or later). Posta itself suggests it the first time.
-- **Writing**: the keyboard no longer covers "Send", also with the iPhone on its side.
-- **iPad held upright**: the list and the message are side by side.
-- **Saving attachments** from the Home Screen: the iOS sheet asks where to save them or which app to send them to.
-- Bigger buttons and fields for fingers on every touch screen, and nothing hidden behind the camera.
-- Tested with Safari's engine and simulated screens, not yet on a real iPhone or iPad: if something is off, open an issue.
+- **Search**: filters by button or typed (`from:anna@example.com has:attachment is:unread after:2026-12-01`), in English, German and Italian together. The latest searches are the same on every device, kept encrypted on your server, and contacts are suggested while you type.
+- **Fraud check**: it now recognises more imitated brands and addresses, messages that rush you towards someone else's site, changed bank details, the "we filmed you" blackmail, and attached pages that ask for a password.
+- **Interface size**: in Settings → Appearance everything can be made smaller or larger, from 80% to 130%, on each device.
+- In English and German, conversations say "me" and "ich" instead of the Italian "io".
+- New README pages, with real pictures of the apps.
+
+The search, part of the fraud check and the interface size come from the work of [vinciraia99](https://github.com/vinciraia99).
 
 ---
 
-Posta su iPhone e iPad
+Ricerca migliore, controllo antitruffa più forte, dimensione dell'interfaccia a scelta
 
-- **iPhone e iPad**: la versione web ora è fatta anche per loro. In Safari tocca Condividi e poi "Aggiungi alla schermata Home": Posta si apre a tutto schermo e arrivano le notifiche (da iOS 16.4). La prima volta è Posta stessa a suggerirlo.
-- **Scrivere**: la tastiera non copre più "Invia", anche con l'iPhone di lato.
-- **iPad in verticale**: elenco e messaggio affiancati.
-- **Salvare gli allegati** dalla schermata Home: il foglio di iOS chiede dove salvarli o a quale app mandarli.
-- Pulsanti e campi più grandi per le dita su ogni schermo a tocco, e niente nascosto dietro la fotocamera.
-- Provato con il motore di Safari e schermi simulati, non ancora su un iPhone o iPad vero: se qualcosa non va, apri una segnalazione.
+- **Ricerca**: filtri con un pulsante o scritti (`da:anna@example.com ha:allegato è:nonletto dopo:2026-12-01`), in italiano, inglese e tedesco insieme. Le ultime ricerche sono uguali su ogni dispositivo, cifrate sul proprio server, e mentre si scrive vengono suggeriti i contatti.
+- **Controllo antitruffa**: riconosce più marchi e indirizzi imitati, i messaggi che mettono fretta e portano su siti di altri, gli IBAN cambiati, il ricatto "ti abbiamo ripreso" e le pagine allegate che chiedono una password.
+- **Dimensione dell'interfaccia**: in Impostazioni → Aspetto si può rimpicciolire o ingrandire tutto, dall'80% al 130%, su ogni dispositivo.
+- In inglese e tedesco le conversazioni dicono "me" e "ich" al posto di "io".
+- Pagine di presentazione nuove, con immagini vere delle app.
+
+La ricerca, parte del controllo antitruffa e la dimensione dell'interfaccia vengono dal lavoro di [vinciraia99](https://github.com/vinciraia99).
