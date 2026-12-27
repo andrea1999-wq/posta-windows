@@ -664,17 +664,17 @@ impl App {
             _ => {}
         }
     }
-    /// Viruses and signs of fraud: by itself it speaks only of danger; asked, it says what it found.
+    /// Viruses and signs of fraud: the warning opens by itself when the shield is orange or red; asked, it says what it found.
     fn check(self: &Rc<Self>, asked_for: bool) {
         let Some(mail_ref) = self.current() else { return };
         let own = self.read.borrow().as_ref().is_some_and(|d| d["from"].as_array().into_iter().flatten().any(|x| self.p.borrow().own(x["address"].as_str().unwrap_or(""))));
         if own && !asked_for { return }
-        if let Some(v) = self.checker.borrow().get(&mail_ref).cloned() { if asked_for || v["verdict"] == "danger" { self.outcome(&v) } return }
+        if let Some(v) = self.checker.borrow().get(&mail_ref).cloned() { if asked_for || opens_by_itself(&v) { self.outcome(&v) } return }
         if asked_for { self.of(&tr!("Controllo allegati, mittente e collegamenti…")) }
         let (api, body) = (self.api.clone(), { let mut v = json!(mail_ref); v["once"] = true.into(); v });
         self.run(async move { api.submit("POST", "api/message/check", body).await }, move |a, r| match r {
             // The shield takes its colour; whatever is open in the header stays open.
-            Ok(v) => { a.checker.borrow_mut().insert(mail_ref.clone(), v.clone()); if a.current() == Some(mail_ref) { if asked_for || v["verdict"] == "danger" { a.outcome(&v) } else { a.renew_open(true, true) } } }
+            Ok(v) => { a.checker.borrow_mut().insert(mail_ref.clone(), v.clone()); if a.current() == Some(mail_ref) { if asked_for || opens_by_itself(&v) { a.outcome(&v) } else { a.renew_open(true, true) } } }
             Err(e) => if asked_for { a.of(&tr!("Controllo non riuscito: {0}", e.explain())) },
         });
     }
@@ -1059,6 +1059,8 @@ pub async fn embed(api: &Api, mail_ref: &MailRef, v: &mut Value) {
     }
     v["html"] = html.into();
 }
+/// The warning shows without being asked when the shield is orange or red.
+fn opens_by_itself(check: &Value) -> bool { check["verdict"] != "ok" }
 fn row_key(r: &Row) -> String { format!("{:?}", r.lead.mail_ref) }
 impl Moving for ListRow { fn key(&self) -> String { self.key.to_string() } fn fresh(&mut self) -> &mut bool { &mut self.fresh } fn leaving(&mut self) -> &mut bool { &mut self.leaving } }
 impl Moving for FolderEntry { fn key(&self) -> String { format!("{} {} {}", self.variant, self.id, self.mail_folder) } fn fresh(&mut self) -> &mut bool { &mut self.fresh } fn leaving(&mut self) -> &mut bool { &mut self.leaving } }
@@ -1076,6 +1078,7 @@ mod tests {
     fn attachments_with_a_virus() {
         let l = ["a.pdf".to_string(), "b.doc".to_string()];
         assert_eq!(blocked(Some(&json!({"blocked": ["b.doc"]})), &l), ["b.doc"]);
+        assert_eq!(["ok", "warning", "danger"].map(|x| opens_by_itself(&json!({"verdict": x}))), [false, true, true]);
         assert!(blocked(Some(&json!({"verdict": "ok"})), &l).is_empty() && blocked(None, &l).is_empty());
     }
     #[test]

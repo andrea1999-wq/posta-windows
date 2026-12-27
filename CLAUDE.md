@@ -50,6 +50,7 @@ La chiave degli aggiornamenti è nel segreto `POSTA_CHIAVE_AGGIORNAMENTI`; quell
 
 ## Regole
 
+- **Scudo arancione o rosso: aprendo la mail l'avviso con i motivi compare da solo**, senza toccare niente. Vale per sito, Android e PC, e per ogni esito diverso da `ok`; con il verde resta chiuso dietro lo scudo. Chi legge lo può chiudere, ma riaprendo la mail ricompare. È stato chiesto più volte: non tornare a mostrarlo solo per il rosso. Qui lo decide `opens_by_itself` in `app.rs`, con la sua prova.
 - Commenti in inglese; testi in italiano dentro `tr!` e `T.t`, con inglese e tedesco. README nelle due lingue.
 - Il server in uso non si mostra né si suggerisce: l'indirizzo si scrive a mano.
 - Niente segreti, indirizzi veri o dati personali nel codice, nelle prove e nei commit.
