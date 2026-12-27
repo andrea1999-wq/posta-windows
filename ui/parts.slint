@@ -17,6 +17,16 @@ export component IconButton inherits Rectangle {
     if f.has-focus: Rectangle { border-radius: parent.border-radius; border-width: 2px; border-color: C.accent; }
     Glyph { label: glyph; tint: lit ? C.accent : root.tint; measure: inner; }
 }
+/** The colours one can choose, the present one inside a ring: as on the site and on the phone. */
+export component Dots inherits HorizontalLayout {
+    in property <[color]> tints; in property <[string]> names; in property <int> now: -1; in property <length> measure: 28px;
+    callback chosen(int);
+    for t[i] in tints: Rectangle { width: measure + 8px; height: measure + 8px; border-radius: self.height / 2; border-width: i == now || k.has-focus ? 2px : 0px; border-color: C.accent;
+        accessible-role: button; accessible-label: names[i]; accessible-action-default => { chosen(i); }
+        Rectangle { width: measure; height: measure; border-radius: self.height / 2; background: t; }
+        TouchArea { mouse-cursor: pointer; clicked => { chosen(i); } }
+        k := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { chosen(i); return accept; } return reject; } } }
+}
 export component Button inherits Rectangle {
     in property <string> caption; in property <string> glyph; in property <bool> primary: true; in property <bool> red; in property <bool> disabled; in property <length> tall: 42px;
     callback run();

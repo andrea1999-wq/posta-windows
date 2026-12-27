@@ -1,5 +1,5 @@
 import { C, T, I } from "theme.slint";
-import { Glyph, IconButton, Button, Field, Avatar, MenuEntry, Splitter } from "parts.slint";
+import { Glyph, IconButton, Button, Field, Avatar, MenuEntry, Splitter, Dots } from "parts.slint";
 import { ListView, ScrollView, Palette } from "std-widgets.slint";
 import { Sheet, Action, Piece, TabCard, CalendarItem, Day, Lock, G } from "sheet.slint";
 import { Write, Ready, Suggestion } from "compose.slint";
@@ -110,6 +110,7 @@ export component MainWindow inherits Window {
     in property <bool> two-chosen; out property <bool> two: two-chosen || root.width < 900px;
     in property <int> preview-lines: 1; out property <length> row-tall: 66px + preview-lines * 16px;
     in property <[FolderEntry]> folders; in property <string> user-name; callback go(FolderEntry); callback folder-context(FolderEntry, length, length); callback footer(string);
+    in property <[color]> tints; in property <[string]> tint-names; in property <int> tint: -1; in-out property <bool> tints-open; callback tint-chosen(int);
     in property <[ListRow]> rows; in property <string> heading; in property <string> placeholder; in property <bool> upload; in property <bool> others; in property <bool> many; in property <bool> unread-only; in property <int> marked;
     callback open(int, bool); callback mark(int); callback star(int); callback archive(int); callback delete(int); callback row-context(int, length, length); callback more-rows(); callback reload(); callback only-unread(); callback mark-all-read(); callback write-down(); callback group(string);
     in-out property <string> search; in-out property <bool> search-open; in property <[Suggestion]> suggestions; in property <[PopupEntry]> filters;
@@ -190,7 +191,8 @@ export component MainWindow inherits Window {
                     HorizontalLayout { height: 40px; padding-left: 6px; spacing: 10px;
                         VerticalLayout { alignment: center; Image { source: @image-url("../icons/icon.png"); width: 28px; height: 28px; } }
                         Text { text: "Posta"; font-size: 18px; font-weight: 700; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; }
-                        IconButton { glyph: "i_palette"; hint: T.t("Cambia colore"); run => { footer("tema"); } } }
+                        IconButton { glyph: "i_palette"; hint: T.t("Cambia colore"); lit: tints-open; run => { tints-open = !tints-open; } } }
+                    if tints-open: Dots { alignment: space-between; padding-left: 6px; padding-right: 6px; measure: 16px; tints: root.tints; names: root.tint-names; now: root.tint; chosen(i) => { tint-chosen(i); } }
                     Button { caption: T.t("Scrivi"); glyph: "i_write"; run => { write-down(); } }
                     ScrollView { vertical-stretch: 1; horizontal-scrollbar-policy: always-off;
                         VerticalLayout { width: parent.visible-width; alignment: start; padding-right: 6px;

@@ -27,6 +27,7 @@ pub const TINTS: &[(&str, u32, u32)] = &[
     ("purple", 0x7442d0, 0xbb9dfb),
     ("graphite", 0x525866, 0xb4bac8),
 ];
+pub fn tint_label(id: &str) -> String { match id { "blue" => tr!("Blu"), "teal" => tr!("Ottanio"), "green" => tr!("Verde"), "orange" => tr!("Arancione"), "red" => tr!("Rosso"), "pink" => tr!("Rosa"), "purple" => tr!("Viola"), _ => tr!("Grafite") } }
 pub fn label(id: &str) -> String { match id { "system" => tr!("Come il sistema"), "light" => tr!("Chiaro"), "white" => tr!("Bianco"), "sepia" => tr!("Seppia"), "dark" => tr!("Scuro"), "gray" => tr!("Grigio scuro"), "amoled" => "AMOLED".into(), "darcula" => "Darcula".into(), "dracula" => "Dracula".into(), "nord" => "Nord".into(), x => x.into() } }
 
 pub fn theme(id: &str, pc_dark: bool) -> &'static Theme { THEMES.iter().find(|t| t.id == id).unwrap_or(&THEMES[if pc_dark { 3 } else { 0 }]) }

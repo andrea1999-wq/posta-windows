@@ -102,7 +102,18 @@ impl App {
         w.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: k });
         w.dispatch_event(WindowEvent::Resized { size: size.to_logical(k) });
     }
-    pub fn colors(&self) { let i = self.store.load(); let t = self.theme(); self.pc_tint.set(i.pc_tint.then(themes::pc_accent).flatten()); t.apply(&self.f, self.pc_tint.get().map_or_else(|| t.accent(&i.tint), |c| t.accent_from(c))); self.bar(); self.draw_folders(); if self.opened.borrow().is_some() { self.draw_text() } }
+    /// The colour of buttons and links, for this account everywhere: it takes the place of the one of Windows.
+    pub fn choose_tint(self: &Rc<Self>, n: usize, then: impl FnOnce(&Rc<App>) + Send + 'static) {
+        let Some(t) = themes::TINTS.get(n) else { return };
+        self.store.change(|i| i.pc_tint = false); self.colors(); self.set_preference("accent", t.0.into(), then)
+    }
+    fn draw_tints(&self) {
+        let i = self.store.load();
+        self.f.set_tints(model(themes::TINTS.iter().map(|t| themes::rgb(t.1)).collect::<Vec<Color>>()));
+        self.f.set_tint_names(model(themes::TINTS.iter().map(|t| themes::tint_label(t.0).into()).collect::<Vec<SharedString>>()));
+        self.f.set_tint(themes::TINTS.iter().position(|t| i.tint == t.0 && !i.pc_tint).map_or(-1, |n| n as i32));
+    }
+    pub fn colors(&self) { self.draw_tints(); let i = self.store.load(); let t = self.theme(); self.pc_tint.set(i.pc_tint.then(themes::pc_accent).flatten()); t.apply(&self.f, self.pc_tint.get().map_or_else(|| t.accent(&i.tint), |c| t.accent_from(c))); self.bar(); self.draw_folders(); if self.opened.borrow().is_some() { self.draw_text() } }
     /// What the user chose in Posta, on any device, applies here too.
     fn follow(self: &Rc<Self>) {
         let (theme, tint, l) = { let p = self.p.borrow(); let s = |k: &str| p.preference(k).as_str().map(String::from); (s("theme").unwrap_or("system".into()), s("accent").unwrap_or("blue".into()), s("language")) };
@@ -827,6 +838,7 @@ impl App {
         f.on_widths(|| with(|a| { let (m, e) = (a.f.get_menu_width(), a.f.get_list_width()); a.store.change(|i| { i.menu_width = m; i.list_width = e }) }));
         f.on_go(|v| with(|a| { if crate::composer::is_open() { crate::composer::close(a) } a.entry_menu(v) }));
         f.on_folder_context(|v, x, y| with(|a| a.folder_menu(v, x, y)));
+        f.on_tint_chosen(|n| with(|a| a.choose_tint(n as usize, |_| {})));
         f.on_footer(|q| with(|a| a.footer(&q)));
         f.on_open(|n, plus| with(|a| if let Some(r) = a.row(n) { if plus || !a.marked.borrow().is_empty() { return a.mark(r) } if !a.p.borrow().place.search.is_empty() { let t = a.p.borrow().place.search.clone(); a.remember(&t) } a.open_row(r, true) }));
         f.on_mark(|n| with(|a| if let Some(r) = a.row(n) { a.mark(r) }));
@@ -870,7 +882,6 @@ impl App {
     }
     fn footer(self: &Rc<Self>, q: &str) {
         match q {
-            "tema" => { let now = self.store.load().theme; let entries = std::iter::once("system").chain(themes::THEMES.iter().map(|t| t.id)).map(|id| PopupEntry { tick: now == id, ..entry(id, if id == "system" { "i_computer" } else if themes::theme(id, false).dark { "i_moon" } else { "i_sun" }, themes::label(id)) }).collect(); self.open_menu(self.f.get_menu_width() - 40.0, 54.0, entries, |a, id| a.preference("theme", id.into())) }
             "esci" => self.ask(&tr!("Esci"), &tr!("Uscire da Posta su questo computer?"), &tr!("Esci"), true, |a| { let api = a.api.clone(); a.rt.spawn(async move { let _ = api.open("POST", "auth/logout", Body::Nothing, 10).await; then(|a| { a.store.enter(None); a.gone_out() }) }); }),
             q => crate::more::open(self, q),
         }

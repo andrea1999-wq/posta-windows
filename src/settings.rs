@@ -44,7 +44,7 @@ fn look(a: &Rc<App>) {
     between(a, &mut c, tr!("Tema"), "theme", std::iter::once("system").chain(themes::THEMES.iter().map(|t| t.id)).map(|id| (id.into(), themes::label(id))).collect(), look);
     c.heading(tr!("Colore"));
     let (now, i) = (pref(a, "accent"), a.store.load());
-    c.tints(themes::TINTS.iter().map(|t| themes::rgb(t.1)).collect::<Vec<Color>>(), themes::TINTS.iter().position(|t| now == t.0 && !i.pc_tint), |a, n| { a.store.change(|i| i.pc_tint = false); a.colors(); a.set_preference("accent", themes::TINTS[n].0.into(), look) });
+    c.tints(themes::TINTS.iter().map(|t| themes::rgb(t.1)).collect::<Vec<Color>>(), themes::TINTS.iter().position(|t| now == t.0 && !i.pc_tint), |a, n| a.choose_tint(n, look));
     if cfg!(windows) { c.yes(tr!("Usa il colore di Windows"), tr!("Al posto di quello scelto qui sopra, e lo segue quando lo cambi. Solo su questo computer."), i.pc_tint, |a, yes| { a.store.change(|i| i.pc_tint = yes); a.colors(); look(a) }); }
     between(a, &mut c, tr!("Lingua"), "language", vec![(Value::Null, tr!("Come il dispositivo")), ("it".into(), "Italiano".into()), ("en".into(), "English".into()), ("de".into(), "Deutsch".into())], look);
     c.tab(); c.heading(tr!("Disposizione"));

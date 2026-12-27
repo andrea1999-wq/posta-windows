@@ -51,6 +51,8 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "clicca" => click(a, arg),
         "testata" => a.try_header(arg),
         "misura" => { let (k, v) = arg.split_once(' ').unwrap_or((arg, "")); let n: u32 = v.parse().unwrap_or(0); a.store.change(|i| match k { "interfaccia" => i.interface = n, "righe" => i.preview_lines = n, "colonne" => i.two_columns = n == 2, _ => i.menu_below = n == 1 }); a.arrange(); a.colors(); a.draw() }
+        "tavolozza" => f.set_tints_open(arg != "chiudi"),
+        "tinta" => f.invoke_tint_chosen(arg.parse().unwrap_or(0)),
         "tema" => a.preference("theme", arg.into()),
         "lingua" => a.preference("language", arg.into()),
         "rispondi" => f.invoke_command("rispondi".into(), 0.0, 0.0),

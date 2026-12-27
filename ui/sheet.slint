@@ -1,6 +1,6 @@
 // A page over the mail made of cards, described from Rust (src/sheet.rs): settings, mailboxes, calendar and the rest.
 import { C, T, I } from "theme.slint";
-import { Glyph, IconButton, Button, Field } from "parts.slint";
+import { Glyph, IconButton, Button, Field, Dots } from "parts.slint";
 import { ScrollView } from "std-widgets.slint";
 
 export struct Action { id: string, glyph: string, hint: string }
@@ -99,7 +99,7 @@ component OnePiece inherits VerticalLayout {
     if p.variant == "schede": Rectangle { height: 40px; border-radius: 20px; background: C.veil;
         HorizontalLayout { padding: 3px; for v[i] in p.entries: Rectangle { border-radius: 17px; horizontal-stretch: 1; background: i == p.chosen-one ? C.surface : lt.has-hover ? C.above : transparent; accessible-role: tab; accessible-label: v;
             lt := TouchArea { mouse-cursor: pointer; clicked => { run(p.id, i, 0, 0); } } Text { text: v; font-size: 13.5px; font-weight: i == p.chosen-one ? 600 : 400; color: i == p.chosen-one ? C.caption : C.text2; overflow: elide; } } } }
-    if p.variant == "tinte": HorizontalLayout { alignment: start; spacing: 10px; for t[i] in p.tints: Rectangle { width: 34px; height: 34px; border-radius: 17px; border-width: i == p.chosen-one ? 3px : 0px; border-color: C.caption; Rectangle { width: 24px; height: 24px; border-radius: 12px; background: t; } TouchArea { mouse-cursor: pointer; clicked => { run(p.id, i, 0, 0); } } } }
+    if p.variant == "tinte": Dots { alignment: start; spacing: 6px; tints: p.tints; names: p.entries; now: p.chosen-one; chosen(i) => { root.run(p.id, i, 0, 0); } }
     if p.variant == "immagine": HorizontalLayout { alignment: start; Rectangle { width: 212px; height: 212px; border-radius: 16px; background: white; Image { x: 16px; y: 16px; width: 180px; height: 180px; source: p.picture; image-rendering: pixelated; } } }
     if p.variant == "copia": Rectangle { border-radius: 14px; background: C.veil; HorizontalLayout { padding: 12px; spacing: 10px; Text { text: p.caption; font-family: "monospace"; font-size: 13.5px; color: C.caption; wrap: char-wrap; vertical-alignment: center; horizontal-stretch: 1; min-width: 80px; } VerticalLayout { alignment: center; IconButton { glyph: "i_copy"; hint: T.t("Copia"); inner: 17px; run => { root.run(p.id, "", 0, 0); } } } } }
     if p.variant == "mese": Month { run(a, b, x, y) => { root.run(a, b, x, y); } }

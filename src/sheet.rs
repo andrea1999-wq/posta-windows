@@ -140,7 +140,7 @@ impl Card {
     }
     pub fn tints(&mut self, l: Vec<Color>, now: Option<usize>, f: impl Fn(&Rc<App>, usize) + 'static) -> &mut Self {
         let id = self.id(Rc::new(move |a, k, _| if let Ok(n) = k.parse() { f(a, n) }));
-        self.put(Piece { variant: "tinte".into(), id: id.into(), chosen_one: now.map_or(-1, |n| n as i32), tints: model(l), ..Default::default() })
+        self.put(Piece { variant: "tinte".into(), id: id.into(), entries: model(crate::themes::TINTS.iter().map(|t| crate::themes::tint_label(t.0).into()).collect()), chosen_one: now.map_or(-1, |n| n as i32), tints: model(l), ..Default::default() })
     }
     /// The month or the week; what is touched there arrives as "giorno", "evento", "ora", "nuovo" and its value.
     pub fn grid(&mut self, variant: &str, f: impl Fn(&Rc<App>, &str, &str) + 'static) -> &mut Self {
