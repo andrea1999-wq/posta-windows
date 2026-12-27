@@ -54,7 +54,7 @@ export component Field inherits Rectangle {
         Rectangle {
             clip: true;
             Text { visible: i.text == "" && i.preedit-text == ""; text: placeholder; color: C.muted; font-size: 14px; vertical-alignment: center; width: 100%; height: 100%; overflow: elide; }
-            i := TextInput { width: 100%; height: 100%; font-size: 14px; color: C.caption; vertical-alignment: center; single-line: true; input-type: secret ? password : text; selection-background-color: C.full; selection-foreground-color: white; accessible-label: placeholder; accepted => { send-action(); } edited => { written(); } }
+            i := TextInput { x: 0; width: max(parent.width, self.preferred-width + 3px); height: 100%; cursor-position-changed(p) => { if (p.x + self.x < 0px) { self.x = -p.x; } else if (p.x + self.x > parent.width - 3px) { self.x = parent.width - 3px - p.x; } } font-size: 14px; color: C.caption; vertical-alignment: center; single-line: true; input-type: secret ? password : text; selection-background-color: C.full; selection-foreground-color: white; accessible-label: placeholder; accepted => { send-action(); } edited => { written(); } }
         }
     }
 }

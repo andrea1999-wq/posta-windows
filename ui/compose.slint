@@ -14,7 +14,8 @@ component Row inherits Rectangle {
     height: 44px;
     HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
         Text { text: label; width: 66px; font-size: 13.5px; color: C.muted; vertical-alignment: center; overflow: elide; }
-        Rectangle { horizontal-stretch: 1; clip: true; i := TextInput { width: 100%; height: 100%; enabled: !still; font-size: 14.5px; color: C.caption; vertical-alignment: center; single-line: true; selection-background-color: C.full; selection-foreground-color: white; accessible-label: label; edited => { written(); } accepted => { forward(); } } }
+        Rectangle { horizontal-stretch: 1; clip: true; // Longer than its room, it follows the cursor.
+            i := TextInput { x: 0; width: max(parent.width, self.preferred-width + 3px); height: 100%; cursor-position-changed(p) => { if (p.x + self.x < 0px) { self.x = -p.x; } else if (p.x + self.x > parent.width - 3px) { self.x = parent.width - 3px - p.x; } } enabled: !still; font-size: 14.5px; color: C.caption; vertical-alignment: center; single-line: true; selection-background-color: C.full; selection-foreground-color: white; accessible-label: label; edited => { written(); } accepted => { forward(); } } }
         @children
     }
     Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; }
@@ -33,16 +34,17 @@ component People inherits Rectangle {
     HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
         VerticalLayout { alignment: start; padding-top: 12px; Text { text: label; width: 66px; height: 20px; font-size: 13.5px; color: C.muted; vertical-alignment: center; overflow: elide; } }
         FlexboxLayout { horizontal-stretch: 1; padding-top: 8px; padding-bottom: 8px; spacing: 6px;
-            for c[n] in chips: Rectangle { property <bool> opened; width: min(300px, inside.preferred-width); height: 28px; border-radius: 14px; background: c.wrong ? C.danger.with-alpha(16%) : C.veil;
+            for c[n] in chips: Rectangle { property <bool> opened; property <string> who: c.address; changed who => { opened = false; } width: min(300px, inside.preferred-width); height: 28px; border-radius: 14px; background: c.wrong ? C.danger.with-alpha(16%) : C.veil;
                 accessible-role: button; accessible-label: c.label == c.address ? c.address : c.label + ", " + c.address; accessible-action-default => { root.run("correggi " + name + " " + n); }
                 inside := HorizontalLayout { padding-left: 12px; padding-right: 3px; spacing: 3px;
                     Rectangle { horizontal-stretch: 1; min-width: 20px; preferred-width: said.preferred-width;
                         said := Text { width: 100%; height: 100%; text: opened ? c.address : c.label; font-size: 13.5px; color: c.wrong ? C.danger : C.caption; vertical-alignment: center; overflow: elide; }
                         // Pressed, it shows the address it was hiding; twice, or when there is nothing behind, it goes back to being text to correct.
-                        TouchArea { enabled: !still; mouse-cursor: pointer; clicked => { if (c.label == c.address) { root.run("correggi " + name + " " + n); } else { opened = !opened; } } double-clicked => { root.run("correggi " + name + " " + n); } } }
+                        TouchArea { enabled: !still; mouse-cursor: pointer; clicked => { if (c.label == c.address) { root.run("correggi " + name + " " + n); } else { opened = !opened; } } double-clicked => { opened = false; root.run("correggi " + name + " " + n); } } }
                     VerticalLayout { alignment: center; IconButton { width: 22px; height: 22px; glyph: "i_close"; hint: T.t("Togli"); inner: 12px; disabled: still; run => { root.run("togli " + name + " " + n); } } } } }
-            Rectangle { horizontal-stretch: 1; min-width: 150px; preferred-width: 150px; height: 28px; clip: true;
-                i := TextInput { width: 100%; height: 100%; enabled: !still; font-size: 14.5px; color: C.caption; vertical-alignment: center; single-line: true; selection-background-color: C.full; selection-foreground-color: white; accessible-label: label;
+            // As wide as what is written: an address being corrected takes a line of its own, and past that it follows the cursor.
+            Rectangle { horizontal-stretch: 1; min-width: max(150px, min(root.width - 200px, i.preferred-width + 8px)); preferred-width: self.min-width; height: 28px; clip: true;
+                i := TextInput { x: 0; width: max(parent.width, self.preferred-width + 3px); height: 100%; cursor-position-changed(p) => { if (p.x + self.x < 0px) { self.x = -p.x; } else if (p.x + self.x > parent.width - 3px) { self.x = parent.width - 3px - p.x; } } enabled: !still; font-size: 14.5px; color: C.caption; vertical-alignment: center; single-line: true; selection-background-color: C.full; selection-foreground-color: white; accessible-label: label;
                     edited => { written(); } accepted => { accept-one(); }
                     changed has-focus => { if (!self.has-focus) { root.run("finito " + name); } }
                     key-pressed(e) => {
