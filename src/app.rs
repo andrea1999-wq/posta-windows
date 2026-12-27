@@ -42,7 +42,7 @@ impl App {
         f.set_folders(folders_shown.clone().into());
         // Only the links of our own header know it: see `header.rs`.
         let mut k = [0u8; 16];
-        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut k)?;
+        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut k).map_err(|_| "numeri a caso")?;
         let word: String = k.iter().map(|b| format!("{b:02x}")).collect();
         f.set_menu_width(i.menu_width); f.set_list_width(i.list_width);
         f.window().set_size(slint::LogicalSize::new(i.window.0 as f32, i.window.1 as f32));

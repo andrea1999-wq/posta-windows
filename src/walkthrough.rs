@@ -26,7 +26,7 @@ pub fn walk(a: &Rc<App>) {
 }
 /// Where a button of the page is on the screen, left in a file for whoever has the mouse.
 fn click(a: &Rc<App>, what_is: &str) {
-    use slint::winit_030::WinitWindowAccessor;
+    use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
     let f = &a.f;
     let (x, y, w, h) = (f.get_mail_x(), f.get_mail_y(), f.get_mail_w(), f.get_mail_h());
     let (x, y) = match what_is { "indietro" => (x + 32.0, y + 32.0), "altro" => (x + w - 36.0, y + 32.0), "voce" => (x + w - 150.0, y + 80.0), "rispondi" => (x + w - 60.0, y + h - 37.0), _ => (x + w / 2.0, y + h / 2.0) };
