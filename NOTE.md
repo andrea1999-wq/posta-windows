@@ -1,25 +1,25 @@
-Certified mail, printing and PDF, one-time codes to copy, and recipients that suggest themselves
+Electronic invoices you can read, and appointments from mail straight into the calendar
 
-- **Certified mail (PEC)**: the original message opens inside the envelope, with its attachments, and receipts are recognised. Attached `.eml` files open the same way. Posta doesn't verify the provider's signature.
-- **Print and PDF** at the top of every message (on phones in its menu). The PDF goes through the print window: choose "Save as PDF" there.
-- **One-time codes**: sign-in and two-step verification codes, numbers or letters, are shown above the message with a button to copy them.
-- **Recipients**: a space after a complete address is enough to start the next one, in To, Cc and Bcc.
-- **Suggestions while you type**: the people you wrote to and those who wrote to you, from an index built in the background. It reads only the headers and stays on your server; spam, bin and newsletters are left out.
-- **Tracking pixel**: the eye is now on the left of the bar and lets you choose with or without a line that tells the recipient.
-- **"Send now"** next to "Undo" while a message waits to leave.
-- **Android**: the mailbox menu can open with a swipe to the right. Off by default: Settings → Appearance → Menu.
-- These functions need the server at this version.
+- **Electronic invoices**: XRechnung (UBL and CII), ZUGFeRD / Factur-X (the PDF with the data inside) and the Italian FatturaPA, also signed (`.p7m`), open as a readable page with "Read invoice", to print or save as PDF. Attachments inside the invoice can be opened too.
+- Invoices are shown as written in the file: sums, sender, signature and IBAN are not checked. The Italian simplified invoice is not supported yet.
+- **Appointments received by mail (`.ics`)**: the message shows what, when and where, with a button to add it to the calendar.
+- **You choose where they go** in Settings → Mail: ask every time, always the same calendar, or another app.
+- **Moved or cancelled**: Posta finds the event already in the calendar, shows both dates and updates or removes it with one tap.
+- No reply goes to whoever sent the appointment, and the other guests are not copied into your calendar.
+- **Export as PDF** now saves the file straight away, without the print window. Where the browser doesn't allow it (Safari) the print window still opens.
+- **"Copy code"** no longer appears for registration, tax or customer numbers in the footer of a message.
+- Invoices, appointments and the better code detection need the server at this version.
 
 ---
 
-PEC, stampa e PDF, codici monouso da copiare e destinatari suggeriti mentre si scrive
+Fatture elettroniche leggibili, e appuntamenti dalla posta dritti in calendario
 
-- **PEC**: il messaggio originale si apre dentro la busta, con i suoi allegati, e le ricevute vengono riconosciute. I file `.eml` allegati si aprono allo stesso modo. Posta non verifica la firma del gestore.
-- **Stampa e PDF** in cima a ogni messaggio (sul telefono nel suo menu). Il PDF passa dalla finestra di stampa: lì si sceglie "Salva come PDF".
-- **Codici monouso**: quelli di accesso e della verifica in due passaggi, numeri o lettere, stanno sopra il messaggio con un pulsante per copiarli.
-- **Destinatari**: basta uno spazio dopo un indirizzo intero per passare al successivo, in A, Cc e Ccn.
-- **Suggerimenti mentre si scrive**: le persone a cui si è scritto e quelle che hanno scritto, da un indice preparato in background. Legge solo le intestazioni e resta sul proprio server; spam, cestino e newsletter restano fuori.
-- **Pixel di lettura**: l'occhio ora è a sinistra nella barra e fa scegliere se avvisare o no il destinatario con una riga.
-- **"Invia ora"** accanto ad "Annulla" mentre un messaggio aspetta di partire.
-- **Android**: il menu delle caselle si può aprire scorrendo verso destra. Di serie è spento: Impostazioni → Aspetto → Menu.
-- Queste funzioni richiedono il server a questa versione.
+- **Fatture elettroniche**: XRechnung (UBL e CII), ZUGFeRD / Factur-X (il PDF con i dati dentro) e la FatturaPA italiana, anche firmata (`.p7m`), si aprono come una pagina leggibile con "Leggi fattura", da stampare o salvare in PDF. Si aprono anche gli allegati dentro la fattura.
+- Le fatture sono mostrate come sono scritte nel file: conti, mittente, firma e IBAN non vengono controllati. La fattura italiana semplificata non è ancora supportata.
+- **Appuntamenti ricevuti per posta (`.ics`)**: il messaggio mostra cosa, quando e dove, con un pulsante per aggiungerlo al calendario.
+- **Dove vanno lo si sceglie** in Impostazioni → Posta: chiedere ogni volta, sempre lo stesso calendario, o un'altra app.
+- **Spostati o annullati**: Posta ritrova l'evento già in calendario, mostra le due date e lo aggiorna o lo toglie con un tocco.
+- A chi manda l'appuntamento non parte nessuna risposta, e gli altri invitati non vengono copiati nel proprio calendario.
+- **Esporta in PDF** ora salva subito il file, senza finestra di stampa. Dove il browser non lo permette (Safari) si apre ancora la finestra di stampa.
+- **"Copia codice"** non compare più per numeri di registro, fiscali o cliente scritti in fondo a un messaggio.
+- Fatture, appuntamenti e il riconoscimento migliore dei codici richiedono il server a questa versione.
