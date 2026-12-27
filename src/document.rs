@@ -28,7 +28,7 @@ fn build(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: f32, he
     let t = Tints { bottom: c.bottom.clone(), caption: c.caption.clone() };
     let body = if fit { dark::html(html, &t) } else { html.into() };
     let his = if fit { dark::css(css, &t) } else if dark { css.into() } else { without_dark(css) };
-    let base = format!("body{{margin:0;padding:20px 24px;font:15px/1.55 system-ui,'Segoe UI',Roboto,sans-serif;word-wrap:break-word;overflow-wrap:anywhere}}img{{max-width:100%;height:auto}}img:not([src]){{display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}}pre{{white-space:pre-wrap}}blockquote{{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid {}}}table{{max-width:100%}}", c.border);
+    let base = format!("body{{margin:0;padding:20px 24px;font:15px/1.55 system-ui,'Segoe UI',Roboto,sans-serif;word-wrap:break-word;overflow-wrap:anywhere}}img{{max-width:100%;height:auto}}img:not([src]){{display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}}pre{{white-space:pre-wrap}}blockquote{{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid {}}}table{{max-width:100%}}th,td{{overflow-wrap:break-word}}", c.border);
     // On a light sheet our colours come first: a message with its own background keeps it, or its white text would vanish.
     let before = if !dark { "html,body{background:#fff;color:#1d1f23;color-scheme:light}a{color:#1a5fd0}".into() }
         else if fit { format!("a{{color:{}}}img[src^=\"data:image/png\"],img[src^=\"data:image/gif\"],img[src^=\"data:image/webp\"],img[src^=\"data:image/svg\"]{{filter:drop-shadow(0 0 .6px rgba(255,255,255,.75))}}", c.link) }

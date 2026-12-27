@@ -116,6 +116,7 @@ export component MainWindow inherits Window {
     // Whether the computer itself is in the dark.
     out property <bool> pc-dark: Palette.color-scheme == ColorScheme.dark; callback pc-changed(); changed pc-dark => { pc-changed(); }
     callback icon-button(string, bool, bool) -> bool;
+    public function continue-search() { search-open = true; c.to-end(); }
     public function focus-search() { search-open = true; c.take-focus(); }
     public function focus-list() { buttons.focus(); }
     /** Brings a row into view, moving as little as possible. */
@@ -237,7 +238,7 @@ export component MainWindow inherits Window {
                                 fr := HorizontalLayout { padding-left: 12px; padding-right: 12px; spacing: 6px;
                                     VerticalLayout { alignment: center; Glyph { label: x.glyph; measure: 14px; tint: x.tick ? C.accent : C.text2; } }
                                     Text { text: x.hint != "" ? x.label + ": " + x.hint : x.label; font-size: 12.5px; font-weight: 600; color: x.tick ? C.accent : C.text2; vertical-alignment: center; } }
-                                TouchArea { mouse-cursor: pointer; clicked => { filter(x.id); c.take-focus(); } } } } } }
+                                TouchArea { mouse-cursor: pointer; clicked => { filter(x.id); c.to-end(); } } } } } }
                     if !search-open && marked == 0: HorizontalLayout { height: 44px; padding-left: 18px; padding-right: 10px;
                         Text { text: heading; font-size: 18px; font-weight: 700; color: C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         IconButton { glyph: "i_unread"; hint: T.t("Solo da leggere"); lit: unread-only; run => { only-unread(); } }

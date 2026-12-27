@@ -1,3 +1,5 @@
+**1.16.0** / Ricerca in una sola casella: il nuovo filtro "Casella" si sceglie da un elenco (o si scrive `casella:lavoro`) e vale insieme agli altri, con il server 1.18. Dopo aver premuto un filtro si continua a scrivere dalla fine, e nelle newsletter con colonne strette le parole non si spezzano più lettera per lettera. / Search in a single mailbox: the new "Mailbox" filter is picked from a list (or typed, `mailbox:work`) and works together with the others, with server 1.18. After pressing a filter you go on typing from the end, and in newsletters with narrow columns words no longer break letter by letter.
+
 **1.15.5** / Allegati con un virus: con il server 1.17, che ha un antivirus integrato, si aprono solo dopo una conferma. / Attachments with a virus: with server 1.17, which has a built-in antivirus, they open only after a confirmation.
 
 **1.15.4** / Correggere un destinatario: il testo si vede per intero e segue il cursore, e dopo la correzione il riquadro mostra di nuovo il nome. / Correcting a recipient: the text is all visible and follows the cursor, and afterwards the box shows the name again.

@@ -778,6 +778,10 @@ impl App {
     // ---- search ----
     fn searching(self: &Rc<Self>, t: &str) {
         self.draw_filters(t);
+        if let Some(l) = self.own_mailboxes().zip(filters::choosing(t)).map(|(l, x)| l.into_iter().filter(|c| [&c.name, &c.email].iter().any(|n| filters::flat(n).contains(&filters::flat(&x)))).collect::<Vec<_>>()) {
+            self.lookup.set(self.lookup.get() + 1); self.search_timer.stop();
+            return self.f.set_suggestions(model(l.iter().map(|c| Suggestion { variant: "casella".into(), caption: caption(c.view()), hint: if c.view() == c.email { "".into() } else { caption(&c.email) }, initials: themes::initials(c.view()).into(), tint: themes::from_text(&c.color), ..Default::default() }).collect()))
+        }
         let (written, _) = filters::typing(t);
         let count = if written.is_empty() { 50 } else { 5 };
         let recents: Vec<Suggestion> = filters::recents(&self.p.borrow().lookups, t, count).iter().map(|x| Suggestion { variant: "recente".into(), caption: x.into(), ..Default::default() }).collect();
@@ -800,9 +804,12 @@ impl App {
             });
         }));
     }
+    /// Those one can choose from: none when looking at a single one, or with a server that doesn't know this filter.
+    fn own_mailboxes(&self) -> Option<Vec<state::Mailbox>> { let p = self.p.borrow(); (p.mailboxes.len() > 1 && p.place.mailbox.is_none() && state::at_least(p.io["version"].as_str().unwrap_or(""), (1, 18))).then(|| p.mailboxes.clone()) }
     fn draw_filters(&self, t: &str) {
         let v = |f: Filter, id: &str, i: &str, n: String| { let x = f.value(t); PopupEntry { tick: x.is_some(), hint: if matches!(f, Filter::Attachments | Filter::UnreadOnly | Filter::Star) { "".into() } else { x.unwrap_or_default().into() }, ..entry(id, i, n) } };
-        self.f.set_filters(model(vec![v(Filter::From, "0", "i_user", tr!("Da")), v(Filter::A, "1", "i_send", tr!("A")), v(Filter::Subject, "2", "i_text", tr!("Oggetto")), v(Filter::Attachments, "3", "i_attachment", tr!("Allegati")), v(Filter::UnreadOnly, "4", "i_unread", tr!("Da leggere")), v(Filter::Star, "5", "i_star", tr!("Contrassegnate")), v(Filter::After, "6", "i_calendar", tr!("Dopo il")), v(Filter::Before, "7", "i_calendar", tr!("Prima del"))]));
+        let own = self.own_mailboxes().map(|l| { let mut e = v(Filter::Mailbox, "8", "i_mailboxes", tr!("Casella")); if let Some(c) = l.iter().find(|c| c.email.eq_ignore_ascii_case(&e.hint)) { e.hint = c.view().into() } e });
+        self.f.set_filters(model(own.into_iter().chain(vec![v(Filter::From, "0", "i_user", tr!("Da")), v(Filter::A, "1", "i_send", tr!("A")), v(Filter::Subject, "2", "i_text", tr!("Oggetto")), v(Filter::Attachments, "3", "i_attachment", tr!("Allegati")), v(Filter::UnreadOnly, "4", "i_unread", tr!("Da leggere")), v(Filter::Star, "5", "i_star", tr!("Contrassegnate")), v(Filter::After, "6", "i_calendar", tr!("Dopo il")), v(Filter::Before, "7", "i_calendar", tr!("Prima del"))]).collect()));
     }
     fn filter(self: &Rc<Self>, id: &str) {
         let Some(f) = id.parse::<usize>().ok().and_then(|n| filters::ALL.get(n)) else { return };
@@ -810,12 +817,15 @@ impl App {
         let newer = if f.value(&t).is_some() { f.without(&t) } else { f.with(&t, language::right_now(), "") };
         let ready = f.value(&newer).is_some() || f.value(&t).is_some();
         self.f.set_search(newer.as_str().into());
+        // To be completed: the suggestions show who or which mailbox.
+        if !ready { self.f.set_search_open(true) }
         self.searching(&newer);
         if ready && !self.f.get_search_open() { self.search(&newer, false) }
     }
     fn suggested(self: &Rc<Self>, s: Suggestion) {
         if s.variant == "recente" { return self.search(&s.caption, true) }
         let addr = if s.hint.is_empty() { &s.caption } else { &s.hint };
+        if s.variant == "casella" { let t = filters::with_mailbox(&self.f.get_search(), addr); self.f.set_search(t.as_str().into()); self.searching(&t); return self.f.invoke_continue_search() }
         let t = filters::with_person(&self.f.get_search(), addr);
         self.search(&t, true);
     }

@@ -4,10 +4,11 @@ use regex::Regex;
 use std::sync::LazyLock;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Filter { From, A, Subject, Attachments, UnreadOnly, Star, After, Before }
-pub const ALL: [Filter; 8] = [Filter::From, Filter::A, Filter::Subject, Filter::Attachments, Filter::UnreadOnly, Filter::Star, Filter::After, Filter::Before];
+pub enum Filter { From, A, Subject, Attachments, UnreadOnly, Star, After, Before, Mailbox }
+pub const ALL: [Filter; 9] = [Filter::From, Filter::A, Filter::Subject, Filter::Attachments, Filter::UnreadOnly, Filter::Star, Filter::After, Filter::Before, Filter::Mailbox];
 const FROM: &str = "da|from|von|mittente|sender|absender";
 const A: &str = "a|to|an|destinatario|recipient|empfänger";
+const MAILBOX: &str = "casella|account|mailbox|postfach|konto";
 const STATE: &str = "è|e|is|ist";
 /// Keys, fixed values, and how each is written in the three languages.
 fn words(f: Filter) -> (&'static str, Option<&'static str>, [&'static str; 3]) {
@@ -20,6 +21,7 @@ fn words(f: Filter) -> (&'static str, Option<&'static str>, [&'static str; 3]) {
         Filter::Star => (STATE, Some("contrassegnat[oaie]|stella|importante|starred|flagged|important|markiert|wichtig"), ["è:contrassegnata", "is:starred", "ist:markiert"]),
         Filter::After => ("dopo|after|since|nach|seit", None, ["dopo:", "after:", "nach:"]),
         Filter::Before => ("prima|before|vor", None, ["prima:", "before:", "vor:"]),
+        Filter::Mailbox => (MAILBOX, None, ["casella:", "mailbox:", "postfach:"]),
     }
 }
 static SEARCH: LazyLock<Vec<Regex>> = LazyLock::new(|| ALL.iter().map(|f| {
@@ -28,6 +30,9 @@ static SEARCH: LazyLock<Vec<Regex>> = LazyLock::new(|| ALL.iter().map(|f| {
     Regex::new(&match v { Some(v) => format!(r"(?i)(^|\s)(?:{k})\s*:\s*({v})(\s|$)"), None => format!(r#"(?i)(^|\s)(?:{k})\s*:\s*("[^"]*"?|[^\s"]+)()"#) }).expect("filtro")
 }).collect());
 static PERSON: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r#"(?i)(^|\s)({FROM}|{A}|cc)(\s*:\s*)"?([^\s":]*)$"#)).expect("persona"));
+/// A filter with nothing after it yet: "da:". Left there it would swallow the new one.
+static HALFWAY: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"(?i)(^|\s)(?:{})\s*:\s*$", ALL.iter().map(|f| words(*f)).filter(|w| w.1.is_none()).map(|w| w.0).collect::<Vec<_>>().join("|"))).expect("a metà"));
+static CHOICE: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r#"(?i)(^|\s)({MAILBOX})(\s*:\s*)"?([^\s":]*)$"#)).expect("casella"));
 
 impl Filter {
     fn search(self) -> &'static Regex { &SEARCH[self as usize] }
@@ -38,13 +43,17 @@ impl Filter {
     /// With an empty value it's left to be completed.
     pub fn with(self, q: &str, language: &str, value: &str) -> String {
         let v = if value.contains(' ') { format!("\"{value}\"") } else { value.into() };
-        format!("{} {}{v}", self.without(q), self.written(language)).trim().to_string()
+        format!("{} {}{v}", self.without(&HALFWAY.replace(q, "$1")), self.written(language)).trim().to_string()
     }
 }
 /// What is being typed, for the suggestions, and whether it's the person after "da:".
 pub fn typing(q: &str) -> (String, bool) { match PERSON.captures(q) { Some(c) => (c[4].to_string(), true), None => (q.trim().to_string(), false) } }
 /// A contact was chosen: it completes the filter being typed, or becomes the search.
 pub fn with_person(q: &str, addr: &str) -> String { match PERSON.captures(q) { Some(c) => format!("{}{}{}:{addr}", &q[..c.get(0).unwrap().start()], &c[1], &c[2]), None => addr.into() } }
+/// What is written after "casella:" while choosing one.
+pub fn choosing(q: &str) -> Option<String> { CHOICE.captures(q).map(|c| c[4].to_string()) }
+/// The mailbox was chosen. The space after it ends the choice: one goes on with the rest of the search.
+pub fn with_mailbox(q: &str, addr: &str) -> String { match CHOICE.captures(q) { Some(c) => format!("{}{}{}:{addr} ", &q[..c.get(0).unwrap().start()], &c[1], &c[2]), None => q.into() } }
 /// Without accents and capitals.
 pub fn flat(s: &str) -> String {
     s.to_lowercase().chars().map(|c| match c { 'à' | 'á' | 'â' | 'ä' | 'ã' => 'a', 'è' | 'é' | 'ê' | 'ë' => 'e', 'ì' | 'í' | 'î' | 'ï' => 'i', 'ò' | 'ó' | 'ô' | 'ö' | 'õ' => 'o', 'ù' | 'ú' | 'û' | 'ü' => 'u', 'ç' => 'c', 'ñ' => 'n', c => c }).collect()
@@ -76,6 +85,14 @@ mod tests {
         assert_eq!(typing("ciao da:an"), ("an".into(), true));
         assert_eq!(with_person("ciao da:an", "anna@example.com"), "ciao da:anna@example.com");
         assert_eq!((typing(" ciao "), with_person("an", "a@b.it")), (("ciao".into(), false), "a@b.it".into()));
+    }
+    #[test]
+    fn a_single_mailbox() {
+        for q in ["casella:casa", "mailbox: casa", "x POSTFACH:casa y"] { assert_eq!(Filter::Mailbox.value(q).as_deref(), Some("casa"), "{q}") }
+        assert_eq!(["x casella:", "casella: la", "casella:lavoro ", "x"].map(choosing), [Some("".into()), Some("la".into()), None, None]);
+        assert_eq!(with_mailbox("x casella:la", "due@example.com"), "x casella:due@example.com ");
+        // A filter left halfway gives way to the new one.
+        assert_eq!((Filter::Mailbox.with("x da: ", "it", ""), Filter::From.with("x da:", "it", ""), Filter::Mailbox.with("da:anna", "en", "")), ("x casella:".into(), "x da:".into(), "da:anna mailbox:".into()));
     }
     #[test]
     fn recent_in_order() {
