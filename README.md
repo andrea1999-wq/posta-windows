@@ -6,7 +6,20 @@
 
 Personal email on your own server, in a native app for Windows and Linux.
 
+[![Latest release](https://img.shields.io/github/v/release/vinciraia99/posta-windows?label=release&color=0a64f0)](https://github.com/vinciraia99/posta-windows/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/vinciraia99/posta-windows/app.yml?branch=main&label=build)](https://github.com/vinciraia99/posta-windows/actions/workflows/app.yml)
+![Windows 10, 11](https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4)
+![Linux](https://img.shields.io/badge/Linux-AppImage-fcc624)
+![Rust](https://img.shields.io/badge/Rust-Slint-orange)
+[![AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)](LICENSE)
+
 **English** · [Italiano](#posta-per-pc)
+
+<img src="docs/light.png" width="820" alt="All mailboxes with an open newsletter">
+
+<img src="docs/dark.png" width="405" alt="The dark look"> <img src="docs/calendar.png" width="405" alt="The calendar">
+
+<sub>The mail in the pictures is invented.</sub>
 
 </div>
 
@@ -15,12 +28,20 @@ Personal email on your own server, in a native app for Windows and Linux.
 
 ## Install
 
-You need a [Posta server](https://github.com/andrea1999-wq/posta-api): the app does nothing without one.
+You need a Posta server: the app does nothing without one. [**posta-webui**](https://github.com/vinciraia99/posta-webui) is the one it is made for.
+
+**[Download the latest version](https://github.com/vinciraia99/posta-windows/releases/latest)**
 
 - **Windows 10 or 11 (64-bit)**: run `PostaPC-…-installa.exe`. It installs for you only, without administrator rights. Windows may say the app is not recognised, because it isn't signed with a paid certificate: "More info", "Run anyway".
 - **Linux (64-bit)**: make `PostaPC-…-x86_64.AppImage` executable and open it.
 
-Then type the address of your server.
+Then type the address of your server. The app looks for new versions by itself, and installs only what is signed with this project's key.
+
+| The family | |
+|---|---|
+| [posta-webui](https://github.com/vinciraia99/posta-webui) | the server, with the web page |
+| [posta-android](https://github.com/vinciraia99/posta-android) | the Android app |
+| **posta-windows** | this app |
 
 ## What it does
 
@@ -41,9 +62,18 @@ cargo build --release
 
 `python3 prove/finto.py` starts a pretend server with invented mail on `http://localhost:8099`.
 
+## License and credits
+
+[AGPL-3.0](LICENSE), like the original.
+
+- [Posta](https://github.com/andrea1999-wq/posta-api) and [its app for Windows and Linux](https://github.com/andrea1999-wq/posta-windows), by andrea1999-wq
+- [Ratatoskr](https://github.com/magnuspihl/Ratatoskr), by Magnus Pihl, from which Posta derives
+
 ---
 
 # Posta per PC
+
+[English](#posta-for-pc) · **Italiano**
 
 Email personale sul tuo server, in un'app nativa per Windows e Linux.
 
@@ -52,12 +82,20 @@ Email personale sul tuo server, in un'app nativa per Windows e Linux.
 
 ## Installare
 
-Serve un [server Posta](https://github.com/andrea1999-wq/posta-api): senza, l'app non fa niente.
+Serve un server Posta: senza, l'app non fa niente. Quello per cui è fatta è [**posta-webui**](https://github.com/vinciraia99/posta-webui).
+
+**[Scarica l'ultima versione](https://github.com/vinciraia99/posta-windows/releases/latest)**
 
 - **Windows 10 o 11 (64 bit)**: apri `PostaPC-…-installa.exe`. Si installa solo per te, senza permessi da amministratore. Windows può dire che l'app non è riconosciuta, perché non è firmata con un certificato a pagamento: «Ulteriori informazioni», «Esegui comunque».
 - **Linux (64 bit)**: rendi eseguibile `PostaPC-…-x86_64.AppImage` e aprilo.
 
-Poi scrivi l'indirizzo del tuo server.
+Poi scrivi l'indirizzo del tuo server. L'app cerca da sola le versioni nuove, e installa solo ciò che è firmato con la chiave di questo progetto.
+
+| La famiglia | |
+|---|---|
+| [posta-webui](https://github.com/vinciraia99/posta-webui) | il server, con la pagina web |
+| [posta-android](https://github.com/vinciraia99/posta-android) | l'app Android |
+| **posta-windows** | questa app |
 
 ## Che cosa fa
 
@@ -78,4 +116,9 @@ cargo build --release
 
 `python3 prove/finto.py` avvia un server finto con posta inventata su `http://localhost:8099`.
 
-[AGPL-3.0](LICENSE)
+## Licenza e riconoscimenti
+
+[AGPL-3.0](LICENSE), come l'originale.
+
+- [Posta](https://github.com/andrea1999-wq/posta-api) e [la sua app per Windows e Linux](https://github.com/andrea1999-wq/posta-windows), di andrea1999-wq
+- [Ratatoskr](https://github.com/magnuspihl/Ratatoskr), di Magnus Pihl, da cui Posta deriva

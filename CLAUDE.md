@@ -1,4 +1,4 @@
-# Posta per PC (repo privata)
+# Posta per PC (repo pubblica dal 27/12/2026)
 
 Programma nativo in Rust con Slint per il server Posta, su Windows e Linux. Solo il testo delle mail sta in una WebView: quella che legge è senza script, quella che scrive ha solo `src/editore.js`.
 
@@ -40,7 +40,7 @@ Mai sul Raspberry: fa tutto GitHub Actions.
 - `prove/editore.py`: `editore.js` in un browser vero, con Playwright, anche in locale.
 - Ogni cosa nuova esce con le sue prove, accanto al codice.
 
-La chiave degli aggiornamenti è nel segreto `POSTA_CHIAVE_AGGIORNAMENTI` e in `~/chiavi/posta-windows`; quella pubblica nella variabile `POSTA_AGG_FIRMA`. Se si perde, i programmi installati non si aggiornano più.
+La chiave degli aggiornamenti è nel segreto `POSTA_CHIAVE_AGGIORNAMENTI`; quella pubblica nella variabile `POSTA_AGG_FIRMA`. Se si perde, i programmi installati non si aggiornano più.
 
 ## Regole
 
