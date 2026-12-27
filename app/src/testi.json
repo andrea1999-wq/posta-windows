@@ -182,5 +182,25 @@
   "Apri": [
     "Open",
     "Öffnen"
+  ],
+  "allegato": [
+    "attachment",
+    "Anhang"
+  ],
+  "Allegati": [
+    "Attachments",
+    "Anhänge"
+  ],
+  "Salva con nome": [
+    "Save as",
+    "Speichern unter"
+  ],
+  "Tutti i file": [
+    "All files",
+    "Alle Dateien"
+  ],
+  "Dove salvare i file scaricati": [
+    "Where to save downloaded files",
+    "Speicherort für heruntergeladene Dateien"
   ]
 }

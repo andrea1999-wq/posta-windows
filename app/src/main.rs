@@ -7,6 +7,7 @@ mod lingua;
 mod aggiorna;
 mod avvisi;
 mod blocco;
+mod downloads;
 mod notifiche;
 mod rete;
 
@@ -32,8 +33,10 @@ pub struct Impostazioni {
     pub blocco: bool,
     /// Quella scelta in Posta; `None`: quella del PC.
     pub lingua: Option<String>,
+    /// Dove finiscono i file scaricati; `None`: la cartella Download.
+    pub cartella: Option<PathBuf>,
 }
-impl Default for Impostazioni { fn default() -> Self { Impostazioni { indirizzo: String::new(), chiave: None, avvisi: true, ultimo: 0, blocco: false, lingua: None } } }
+impl Default for Impostazioni { fn default() -> Self { Impostazioni { indirizzo: String::new(), chiave: None, avvisi: true, ultimo: 0, blocco: false, lingua: None, cartella: None } } }
 impl Impostazioni { pub fn url(&self) -> Option<Url> { rete::indirizzo(&self.indirizzo).ok() } }
 
 pub struct Stato { file: PathBuf, i: Mutex<Impostazioni>, pub sveglia: Notify, /** L'utente chiede di cercare aggiornamenti. */ pub cerca: Notify, /** Sta scrivendo un messaggio: lo dice il titolo della pagina. */ pub scrive: AtomicBool }
@@ -105,11 +108,14 @@ fn finestra_posta(h: &AppHandle, visibile: bool) -> tauri::Result<Option<Webview
             if v.as_str() == "posta-app:aggiorna" { h1.state::<Arc<Stato>>().cerca.notify_one(); return false }
             // Come sopra: la pagina può solo chiedere che Posta parta o non parta con il PC.
             if let Some(si) = match v.as_str() { "posta-app:avvio-si" => Some(true), "posta-app:avvio-no" => Some(false), _ => None } { avvio(&h1, Some(si)); return false }
+            // La pagina può chiedere la finestra per scegliere la cartella dei file scaricati, non quale.
+            match v.as_str() { "posta-app:cartella-scegli" => { downloads::scegli(&h1); return false } "posta-app:cartella-download" => { downloads::predefinita(&h1); return false } _ => {} }
             let ok = v.origin() == casa || ["about", "blob"].contains(&v.scheme()); if !ok { fuori(&h1, v) }
             ok
         })
+        .on_download(|w, e| downloads::evento(w.app_handle(), e))
         .on_document_title_changed(|w, t| w.state::<Arc<Stato>>().scrive.store(t.ends_with("scrivi"), Ordering::Relaxed))
-        .on_page_load(|w, p| if p.event() == PageLoadEvent::Finished { avvio(w.app_handle(), None); tauri::async_runtime::spawn(segui_lingua(w.app_handle().clone())); })
+        .on_page_load(|w, p| if p.event() == PageLoadEvent::Finished { avvio(w.app_handle(), None); downloads::racconta(w.app_handle()); tauri::async_runtime::spawn(segui_lingua(w.app_handle().clone())); })
         // Una scheda nuova di Posta (un indirizzo toccato in un messaggio) si apre in questa stessa finestra.
         .on_new_window(move |v, _| { if v.origin() == casa2 { apri(&h2, Some(&match v.query() { Some(q) => format!("{}?{q}", v.path()), None => v.path().into() })) } else { fuori(&h2, &v) } NewWindowResponse::Deny });
     if cfg!(windows) {
@@ -189,7 +195,7 @@ async fn collega(w: WebviewWindow, h: AppHandle, s: State<'_, Arc<Stato>>, indir
     let u = rete::indirizzo(&indirizzo)?;
     if chiave.as_ref().is_some_and(|k| !rete::chiave_valida(k)) { return Err(tr!("Impronta non valida")) }
     if let Some(c) = rete::prova(&u, chiave.as_deref()).await? { return Ok(Some(c)) }
-    s.cambia(|i| if i.indirizzo != u.as_str() || i.chiave != chiave { *i = Impostazioni { indirizzo: u.to_string(), chiave, avvisi: i.avvisi, ultimo: 0, blocco: i.blocco, lingua: i.lingua.take() } });
+    s.cambia(|i| if i.indirizzo != u.as_str() || i.chiave != chiave { *i = Impostazioni { indirizzo: u.to_string(), chiave, avvisi: i.avvisi, ultimo: 0, blocco: i.blocco, lingua: i.lingua.take(), cartella: i.cartella.take() } });
     if let Some(p) = h.get_webview_window("posta") { let _ = p.destroy(); }
     // La finestra nuova si apre quando la vecchia è davvero sparita.
     let h2 = h.clone();
@@ -258,6 +264,8 @@ fn main() {
             lingua::usa(s.leggi().lingua.as_deref());
             app.manage(s.clone());
             app.manage(blocco::Blocco::default());
+            app.manage(downloads::InCorso::default());
+            downloads::pulisci(&h);
             let ico = dir.join("posta.png");
             let _ = std::fs::write(&ico, include_bytes!("../icons/icon.png"));
             notifiche::prepara(&ico);
