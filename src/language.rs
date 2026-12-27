@@ -76,7 +76,7 @@ mod tests {
                 let s = std::fs::read_to_string(&f).unwrap();
                 for x in s.split("#[cfg(test)]").next().unwrap().split(before).skip(1) {
                     // "include_str!" ends the same way.
-                    if x.starts_with("../") || x.starts_with("editore") { continue }
+                    if x.starts_with("../") || x.starts_with("editor") { continue }
                     let Some(end) = x.char_indices().find(|(i, c)| *c == '"' && !x[..*i].ends_with('\\')) else { continue };
                     let k = x[..end.0].replace("\\\"", "\""); how_many += 1;
                     if !TEXTS.contains_key(&k) { lacking.insert(k); }

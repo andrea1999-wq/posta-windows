@@ -30,16 +30,21 @@ fn picture(b: &[u8]) -> Option<String> {
     Some(format!("data:image/{kind};base64,{}", STANDARD.encode(b)))
 }
 
+/// A button that opens a menu below itself, without scripts: while it's open the button reaches the whole page, so that a click anywhere closes it.
+fn popup(button: &str, menu: &str, label: &str, i: &str, inner: &str) -> String { format!("<details class=\"p\"><summary class=\"{button}\" aria-label=\"{0}\"><span title=\"{0}\">{1}</span></summary><div class=\"{menu}\">{inner}</div></details>", esc(label), glyph(i)) }
+
 impl Header {
     fn link(&self, class: &str, id: &str, hint: &str, inner: &str) -> String { format!("<a class=\"{class}\" tabindex=\"0\" draggable=\"false\" href=\"posta:{}/{}\" title=\"{}\">{inner}</a>", self.word, esc(id), esc(hint)) }
     fn entries(&self, l: &[Entry]) -> String { l.iter().map(|e| self.link(if e.red { "e red" } else { "e" }, &e.id, "", &format!("{}<span>{}</span>", glyph(&e.glyph), esc(&e.label)))).collect() }
     fn person(&self, p: &Person, chosen: bool) -> String {
         let face = match p.photo.as_deref().and_then(picture) { Some(u) => format!("<img class=\"face\" alt=\"\" src=\"{u}\">"), None => format!("<span class=\"face\" style=\"background:{}\">{}</span>", css(p.tint), esc(&p.initials)) };
-        let pixel = match &self.pixel { Some(x) if chosen => format!("<span class=\"p\"><span class=\"i px\" tabindex=\"0\" role=\"button\" title=\"{0}\" aria-label=\"{0}\">{1}</span><span class=\"m wide\"><b>{0}</b>{2}{3}{4}</span></span>", esc(&tr!("Pixel di tracciamento")), glyph("i_pixel"),
-            x.captions.iter().map(|c| format!("<span class=\"t\">{}</span>", esc(c))).collect::<String>(), if x.question.is_empty() { String::new() } else { format!("<span class=\"t q\">{}</span>", esc(&x.question)) }, self.entries(&x.choices)), _ => String::new() };
+        let pixel = match &self.pixel { Some(x) if chosen => popup("i px", "m wide", &tr!("Pixel di tracciamento"), "i_pixel", &format!("<b>{}</b>{}{}{}", esc(&tr!("Pixel di tracciamento")),
+            x.captions.iter().map(|c| format!("<span class=\"t\">{}</span>", esc(c))).collect::<String>(), if x.question.is_empty() { String::new() } else { format!("<span class=\"t q\">{}</span>", esc(&x.question)) }, self.entries(&x.choices))), _ => String::new() };
         format!("{face}<span class=\"n\"><b>{}</b><small>{}</small></span>{pixel}<span class=\"d\">{}</span>", esc(&p.who), esc(if chosen { &p.to } else { &p.preview }), esc(&p.date))
     }
-    pub fn html(&self) -> String {
+    pub fn html(&self) -> String { format!("<posta-header><template shadowrootmode=\"open\">{}</template></posta-header>", self.inner()) }
+    /// To draw the header again under a message that stays where it is.
+    pub fn inner(&self) -> String {
         let [bottom, caption, muted, border, accent, full, danger, veil] = self.tints.map(css);
         let mut o = format!("<style>:host{{all:initial!important;display:block!important;position:relative!important;z-index:2147483647!important}}\
 *{{box-sizing:border-box}}.w{{zoom:{};font:14px/1.45 system-ui,'Segoe UI',Roboto,sans-serif;color:{caption};background:{bottom};padding:66px 24px 0;user-select:text;-webkit-user-select:text;cursor:default}}\
@@ -54,19 +59,19 @@ h1{{font-size:21px;line-height:1.3;font-weight:700;margin:0 0 12px;overflow-wrap
 .f{{position:fixed;z-index:2;display:flex;gap:8px}}.i{{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;outline:0;color:{caption}}}\
 .f .i,.a{{background:{bottom};border:1px solid {border};box-shadow:0 3px 12px rgba(0,0,0,.16)}}.px{{color:{accent};background:{veil};width:34px;height:34px}}.i:focus-visible,a:focus-visible{{outline:2px solid {accent};outline-offset:1px}}\
 .a{{display:flex;align-items:center;gap:9px;height:42px;padding:0 17px;border-radius:21px;font-weight:600}}.a:hover{{border-color:{accent}}}.a.first{{background:{full};border-color:{full};color:#fff}}\
-.p{{position:relative;flex:none}}.m{{position:absolute;right:0;top:46px;width:250px;max-height:min(70vh,620px);overflow:auto;border-radius:18px;padding:6px;background:{bottom};border:1px solid {border};box-shadow:0 10px 32px rgba(0,0,0,.26);z-index:3;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .15s,transform .15s,visibility 0s .15s;text-align:left}}.m.wide{{width:310px;padding:14px 10px}}.wide b,.t{{display:block;padding:0 8px 8px}}.t{{font-size:13px;color:{muted}}}.q{{color:{caption};font-weight:600}}\
-.p:focus-within .m{{visibility:visible;opacity:1;transform:none;transition-delay:0s}}.p:has(a:focus:not(:focus-visible):not(:active)) .m{{visibility:hidden;opacity:0;transition-delay:0s,0s,.15s}}\
-.e{{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px}}.e:hover{{background:{veil}}}.e span{{overflow-wrap:anywhere}}.red{{color:{danger}}}details summary{{cursor:pointer;padding:6px 0;color:{muted};font-size:13px;font-weight:600}}hr{{border:0;border-top:1px solid {border};margin:4px -24px 0}}\
-@media(max-width:560px){{.a:not(.first){{padding:0;width:42px;justify-content:center}}.a:not(.first) span{{display:none}}}}@media print{{.f,.px,.s{{display:none}}.w{{padding-top:0}}}}@media(prefers-reduced-motion:reduce){{.m{{transition:none;transform:none}}}}</style><div class=\"w\">", self.zoom);
+.p{{position:relative;flex:none}}.m{{position:absolute;right:0;top:46px;width:250px;max-height:min(70vh,620px);overflow:auto;border-radius:18px;padding:6px;background:{bottom};border:1px solid {border};box-shadow:0 10px 32px rgba(0,0,0,.26);z-index:3;animation:in .15s;text-align:left}}@keyframes in{{from{{opacity:0;transform:translateY(-8px)}}}}.m.wide{{width:310px;padding:14px 10px}}.wide b,.t{{display:block;padding:0 8px 8px}}.t{{font-size:13px;color:{muted}}}.q{{color:{caption};font-weight:600}}\
+.p>summary{{list-style:none}}.p>summary::-webkit-details-marker{{display:none}}.i>span{{display:grid;place-items:center;width:100%;height:100%}}.p[open]>.i{{filter:none}}.p[open]>.i::before{{content:\"\";position:fixed;inset:0;z-index:2;cursor:default}}\
+.e{{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px}}.e:hover{{background:{veil}}}.e span{{overflow-wrap:anywhere}}.red{{color:{danger}}}.o summary{{cursor:pointer;padding:6px 0;color:{muted};font-size:13px;font-weight:600}}hr{{border:0;border-top:1px solid {border};margin:4px -24px 0}}\
+@media(max-width:560px){{.a:not(.first){{padding:0;width:42px;justify-content:center}}.a:not(.first) span{{display:none}}}}@media print{{.f,.px,.s{{display:none}}.w{{padding-top:0}}}}@media(prefers-reduced-motion:reduce){{.m{{animation:none}}}}</style><div class=\"w\">", self.zoom);
         let _ = write!(o, "<div class=\"f\" style=\"left:12px;top:12px\">{}</div>", self.link("i", "back", &tr!("Chiudi il messaggio"), &glyph("i_back")));
-        let _ = write!(o, "<div class=\"f\" style=\"right:16px;top:12px\"><span class=\"p\"><span class=\"i\" tabindex=\"0\" role=\"button\" title=\"{0}\" aria-label=\"{0}\">{1}</span><span class=\"m\">{2}</span></span></div>", esc(&tr!("Altro")), glyph("i_dots"), self.entries(&self.menu));
+        let _ = write!(o, "<div class=\"f\" style=\"right:16px;top:12px\">{}</div>", popup("i", "m", &tr!("Altro"), "i_dots", &self.entries(&self.menu)));
         let answer = |class: &str, id: &str, i: &str, t: String| self.link(class, id, &t, &format!("{}<span>{}</span>", glyph(i), esc(&t)));
         let _ = write!(o, "<div class=\"f\" style=\"right:16px;bottom:16px\">{}{}{}</div>", answer("a", "inoltra", "i_forward", tr!("Inoltra")), if self.to_all { answer("a", "tutti", "i_reply_all", tr!("Rispondi a tutti")) } else { String::new() }, answer("a first", "rispondi", "i_reply", tr!("Rispondi")));
         let _ = write!(o, "<h1>{}</h1>", esc(&self.subject));
         let rest: Vec<String> = self.people.iter().enumerate().filter(|x| x.0 != self.which).map(|(n, p)| self.link("r", &format!("show/{n}"), "", &self.person(p, false))).collect();
         // A long conversation stays folded, except its latest.
         let fold = if rest.len() > 4 { rest.len() - 2 } else { 0 };
-        if fold > 0 { let _ = write!(o, "<details><summary>{}</summary>{}</details>", esc(&tr!("Altri {0} messaggi della conversazione", fold)), rest[..fold].concat()); }
+        if fold > 0 { let _ = write!(o, "<details class=\"o\"><summary>{}</summary>{}</details>", esc(&tr!("Altri {0} messaggi della conversazione", fold)), rest[..fold].concat()); }
         o += &rest[fold..].concat();
         if let Some(p) = self.people.get(self.which) { let _ = write!(o, "<div class=\"r\">{}</div>", self.person(p, true)); }
         for n in &self.notes {
@@ -78,7 +83,7 @@ h1{{font-size:21px;line-height:1.3;font-weight:700;margin:0 0 12px;overflow-wrap
             for a in &self.attachments { let _ = write!(o, "<div class=\"c\">{}{}</div>", self.link("", &format!("file/{}/apri", a.position), &a.label, &format!("{}<span>{}</span><small>{}</small>", glyph(&a.glyph), esc(&a.label), esc(&a.weight))), self.link("", &format!("file/{}/salva", a.position), &tr!("Scarica"), &glyph("i_download"))); }
             o += "</div>";
         }
-        format!("<posta-header><template shadowrootmode=\"open\">{o}<hr></div></template></posta-header>")
+        o + "<hr></div>"
     }
 }
 impl Pixel {
@@ -131,6 +136,12 @@ mod tests {
         assert!(h.html().contains("<span>Rispondi a tutti</span>"));
     }
     #[test]
+    fn menus_open_without_scripts() {
+        let h = sample().html();
+        assert_eq!(h.matches("<details class=\"p\">").count(), 1);
+        assert!(h.contains("<summary class=\"i\"") && !h.contains("focus-within") && h.contains(&sample().inner()));
+    }
+    #[test]
     fn pixel_only_if_there() {
         let mut h = sample();
         assert!(!h.html().contains("class=\"i px\""));
@@ -152,7 +163,7 @@ mod tests {
         assert_eq!(ids(json!({"trackers": {"count": 0, "names": [], "blocked": true, "passed": ["X"]}})).as_deref(), Some(""));
     }
     #[test]
-    fn long_ones_fold() { let mut h = sample(); h.people = vec![h.people[0].clone(); 9]; assert!(h.html().contains("<details><summary>Altri 6 ")); }
+    fn long_ones_fold() { let mut h = sample(); h.people = vec![h.people[0].clone(); 9]; assert!(h.html().contains("<details class=\"o\"><summary>Altri 6 ")); }
     #[test]
     fn only_our_word() {
         assert_eq!(command("posta:w0/note/spam/1", "w0"), Some("note/spam/1"));

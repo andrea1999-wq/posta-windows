@@ -427,7 +427,7 @@ impl App {
     /// A link of the header, see `header.rs`.
     pub fn header_command(self: &Rc<Self>, u: &str) {
         let Some(c) = header::command(u, &self.word) else { return };
-        // The keyboard comes back here, and the menu in the page closes.
+        // The keyboard comes back here.
         self.page.pressed();
         let mut p = c.split('/');
         let (what_is, which, how) = (p.next().unwrap_or(""), p.next().unwrap_or(""), p.next().unwrap_or(""));
@@ -437,7 +437,11 @@ impl App {
             ("note", _) => self.hint(which, how == "1"),
             ("pixel", _) => self.pixel(which),
             ("back", _) => self.open_command("chiudi", 0.0, 0.0),
-            _ => self.open_command(what_is, self.f.get_mail_x() + self.f.get_mail_w() - 276.0, self.f.get_mail_y() + 58.0),
+            _ => {
+                self.open_command(what_is, self.f.get_mail_x() + self.f.get_mail_w() - 276.0, self.f.get_mail_y() + 58.0);
+                // The menu closes, and it says what can be done now.
+                if self.opened.borrow().is_some() && !matches!(what_is, "rispondi" | "tutti" | "inoltra" | "sfondo" | "controlla") { self.renew_header(what_is != "stampa") }
+            }
         }
     }
     /// Who may know that their messages are opened.
@@ -589,6 +593,10 @@ impl App {
             menu: self.message_entries(r, true).into_iter().map(|e| header::Entry { id: e.id.into(), glyph: e.glyph.into(), label: e.label.into(), red: e.red }).collect(),
             tints: [c.get_surface(), c.get_caption(), c.get_muted(), c.get_border(), c.get_accent(), c.get_full(), c.get_danger(), c.get_veil()], zoom: self.scale.get(),
         }
+    }
+    fn renew_header(&self, or_all: bool) {
+        let h = match self.read.borrow().as_ref() { Some(d) => self.header(d).inner(), None => return };
+        if !self.page.renew(&h) && or_all { self.draw_text() }
     }
     /// The text in the web view, with the theme's colours.
     fn draw_text(&self) {

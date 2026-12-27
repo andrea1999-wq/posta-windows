@@ -42,6 +42,12 @@ impl Page {
         let c = self.hits.get();
         if is_visible && (c > 0 || place != self.place.get()) { move_to(x, place); self.place.set(place); self.hits.set(c.saturating_sub(1)) }
     }
+    /// The header drawn again without moving the message: from outside a script still runs in WebView2, not in WebKit. False: the page has to be shown again.
+    pub fn renew(&self, header: &str) -> bool {
+        let v = self.view.borrow();
+        let Some(v) = v.as_ref().filter(|_| cfg!(windows)) else { return false };
+        v.evaluate_script(&format!("document.querySelector('posta-header').shadowRoot.innerHTML={}", serde_json::Value::from(header))).is_ok()
+    }
     pub fn pressed(&self) { if let Some(v) = self.view.borrow().as_ref() { let _ = v.focus_parent(); } }
     pub fn print_out(&self) { if let Some(v) = self.view.borrow().as_ref() { let _ = v.print(); } }
 }
