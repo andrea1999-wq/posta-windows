@@ -1,19 +1,23 @@
-More people on the same server
+Android tells you when an update is out
 
-- **Invitations**: whoever manages the server creates a link in Settings → Users; it works once, for 7 days. The other person chooses a username and password. Registration stays closed to everyone else.
-- **Everyone on their own**: each user has their own mailboxes, calendars and settings. The manager sees who is there, never their mail.
-- **Lost password**: a link valid for 24 hours lets the user choose a new one, and they are notified. Two-step verification, passkeys, devices and assistants from before are disconnected.
-- **Deleting a user** removes their data from the server; the mail stays in their mailboxes.
-- On an iPad held sideways, the sender and address of a message are no longer squeezed.
-- The README pages now say it clearly: Posta is also for [iPhone and iPad](https://github.com/andrea1999-wq/posta-ios), with how to install it and how it's made.
+- **New version**: when you open the app and an update is out, it tells you and asks whether to download and install it. With "Not now" it asks again after a day.
+- **Android always asks you to confirm** the installation, as for any other app. Before, from the second update on, it installed by itself without a word.
+- **Where updates come from**: hold "Check for updates" in the settings to choose another GitHub repo and, if it is private, a token. "Test" checks them before saving. Only versions signed with this app's key are installed.
+- The update to this version still arrives the old way, without a window: the notice starts from the next one.
+- In German and English, the text sizes and the hints for adding mailboxes and calendars were still in Italian: now they are translated.
+- The iPhone and iPad guide explains notifications more clearly.
+
+Notice and choice of the repo come from the work of [vinciraia99](https://github.com/vinciraia99/posta-android).
 
 ---
 
-Più persone sullo stesso server
+Android avvisa quando c'è un aggiornamento
 
-- **Inviti**: chi gestisce il server crea un collegamento da Impostazioni → Utenti; vale una volta sola, per 7 giorni. L'altra persona sceglie nome utente e password. Per tutti gli altri la registrazione resta chiusa.
-- **Ognuno per conto suo**: ogni utente ha le sue caselle, i suoi calendari e le sue impostazioni. Chi gestisce vede chi c'è, mai la loro posta.
-- **Password persa**: un collegamento valido 24 ore fa scegliere una password nuova, e l'interessato riceve un avviso. Verifica in due passaggi, passkey, dispositivi e assistenti di prima vengono scollegati.
-- **Eliminare un utente** toglie i suoi dati dal server; la posta resta nelle sue caselle.
-- Con l'iPad di lato, mittente e indirizzo del messaggio non sono più schiacciati.
-- Le pagine di presentazione ora lo dicono chiaramente: Posta c'è anche per [iPhone e iPad](https://github.com/andrea1999-wq/posta-ios), con come si installa e com'è fatta.
+- **Versione nuova**: quando apri l'app ed è uscito un aggiornamento, te lo dice e chiede se scaricarlo e installarlo. Con «Non ora» lo richiede dopo un giorno.
+- **Android chiede sempre conferma** prima di installare, come per qualsiasi altra app. Prima, dal secondo aggiornamento in poi, si installava da sola senza dire niente.
+- **Da dove si aggiorna**: tieni premuto «Cerca aggiornamenti» nelle impostazioni per scegliere un'altra repo di GitHub e, se è privata, un token. «Prova» li controlla prima di salvare. Si installano solo versioni firmate con la chiave di questa app.
+- L'aggiornamento a questa versione arriva ancora nel modo vecchio, senza finestra: l'avviso parte dal prossimo.
+- In tedesco e in inglese le dimensioni del testo e le istruzioni per aggiungere caselle e calendari erano rimaste in italiano: ora sono tradotte.
+- La guida per iPhone e iPad spiega meglio le notifiche.
+
+L'avviso e la scelta della repo vengono dal lavoro di [vinciraia99](https://github.com/vinciraia99/posta-android).
