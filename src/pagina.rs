@@ -29,5 +29,6 @@ impl Pagina {
         if visibile && dove != self.dove.get() { let _ = x.set_bounds(posto(dove)); self.dove.set(dove) }
         if visibile != self.si.get() { let _ = x.set_visible(visibile); self.si.set(visibile) }
     }
+    pub fn premuta(&self) { if let Some(v) = self.vista.borrow().as_ref() { let _ = v.focus_parent(); } }
     pub fn stampa(&self) { if let Some(v) = self.vista.borrow().as_ref() { let _ = v.print(); } }
 }

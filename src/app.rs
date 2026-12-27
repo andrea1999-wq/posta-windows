@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use slint::{Color, ComponentHandle, Image, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{cell::{Cell, OnceCell, RefCell}, collections::{HashMap, HashSet}, future::Future, rc::Rc, sync::Arc, time::{Duration, Instant}};
 
-type Fai = Box<dyn FnOnce(&Rc<App>)>;
+pub type Fai = Box<dyn FnOnce(&Rc<App>)>;
 type Scelta = Box<dyn FnOnce(&Rc<App>, &str)>;
 pub struct App {
     pub f: Finestra,
@@ -21,9 +21,9 @@ pub struct App {
 thread_local!(static APP: OnceCell<Rc<App>> = const { OnceCell::new() });
 /// From wherever: on the window's thread, as soon as possible.
 pub fn poi(f: impl FnOnce(&Rc<App>) + Send + 'static) { let _ = slint::invoke_from_event_loop(move || con(f)); }
-fn con(f: impl FnOnce(&Rc<App>)) { if let Some(a) = APP.with(|a| a.get().cloned()) { f(&a) } }
+pub fn con(f: impl FnOnce(&Rc<App>)) { if let Some(a) = APP.with(|a| a.get().cloned()) { f(&a) } }
 fn testo(s: &str) -> SharedString { s.into() }
-fn modello<T: Clone + 'static>(l: Vec<T>) -> ModelRc<T> { ModelRc::new(VecModel::from(l)) }
+pub fn modello<T: Clone + 'static>(l: Vec<T>) -> ModelRc<T> { ModelRc::new(VecModel::from(l)) }
 const NIENTE: Color = Color::from_argb_encoded(0);
 
 impl App {
@@ -56,9 +56,9 @@ impl App {
     }
     pub fn sbaglio(&self, e: &Errore) { if *e != Errore::Uscito { self.di(&e.spiega()) } }
     pub fn di(&self, t: &str) { self.avvisa(t, None) }
-    pub fn avvisa(&self, t: &str, azione: Option<(String, Fai)>) {
+    pub fn avvisa(&self, t: &str, azione: Option<(String, Fai)>) { let s = if azione.is_some() { 9 } else { 5 }; self.avvisa_per(t, azione, s) }
+    pub fn avvisa_per(&self, t: &str, azione: Option<(String, Fai)>, durata: u64) {
         let (nome, fai) = match azione { Some((n, f)) => (n, Some(f)), None => (String::new(), None) };
-        let durata = if fai.is_some() { 9 } else { 5 };
         *self.avviso.borrow_mut() = fai;
         self.f.set_avviso(Avviso { testo: t.into(), azione: nome.into() });
         self.f.set_avviso_aperto(true);
@@ -75,10 +75,10 @@ impl App {
     }
 
     // ---- look ----
-    fn tema(&self) -> &'static temi::Tema { let s = matches!(self.f.window().color_scheme(), slint::language::ColorScheme::Dark); temi::tema(&self.dati.leggi().tema, s) }
+    pub fn tema(&self) -> &'static temi::Tema { let s = self.f.get_pc_scuro(); temi::tema(&self.dati.leggi().tema, s) }
     pub fn colori(&self) { let i = self.dati.leggi(); self.tema().applica(&self.f, &i.tinta); if self.aperta.borrow().is_some() { self.disegna_testo() } }
     /// What the user chose in Posta, on any device, applies here too.
-    fn segui(&self) {
+    fn segui(self: &Rc<Self>) {
         let (tema, tinta, l) = { let p = self.p.borrow(); let s = |k: &str| p.preferenza(k).as_str().map(String::from); (s("theme").unwrap_or("system".into()), s("accent").unwrap_or("blue".into()), s("language")) };
         let i = self.dati.leggi();
         if (&i.tema, &i.tinta, &i.lingua) == (&tema, &tinta, &l) { return }
@@ -99,7 +99,7 @@ impl App {
         self.leggi(true, false);
     }
     /// As it was last time, while the server answers.
-    fn dal_disco(&self) {
+    fn dal_disco(self: &Rc<Self>) {
         let l = |k: &str| self.scorta.leggi(k, 30 * scorta::GIORNO).and_then(|b| serde_json::from_slice::<Value>(&b).ok());
         if let Some(v) = l("io") { self.p.borrow_mut().io = v; self.segui() }
         if let Some(v) = l("caselle") { self.metti_caselle(&v) }
@@ -121,7 +121,7 @@ impl App {
     }
     pub fn cartelle(self: &Rc<Self>) {
         let (api, s) = (self.api.clone(), self.scorta.clone());
-        self.fai(async move { let g = s.giro(); let (c, f) = tokio::try_join!(api.leggi("api/accounts"), api.leggi("api/folders"))?; s.scrivi("caselle", c.to_string().as_bytes(), g); s.scrivi("cartelle", f.to_string().as_bytes(), g); Ok((c, f)) }, |a, r| if let Ok((c, f)) = r { a.metti_caselle(&c); a.metti_cartelle(&f); a.disegna() });
+        self.fai(async move { let g = s.giro(); let (c, f) = tokio::try_join!(api.leggi("api/accounts"), api.leggi("api/folders"))?; s.scrivi("caselle", c.to_string().as_bytes(), g); s.scrivi("cartelle", f.to_string().as_bytes(), g); Ok((c, f)) }, |a, r| if let Ok((c, f)) = r { a.metti_caselle(&c); a.metti_cartelle(&f); a.disegna(); thread_local!(static RIPRESO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }); if !RIPRESO.replace(true) { crate::scrivi::riprendi(a) } });
         for (via, quale) in [("api/outbox", 0), ("api/topics", 1), ("api/starred/unread", 2), ("api/searches", 3)] {
             let api = self.api.clone();
             self.fai(async move { api.leggi(via).await }, move |a, r| if let Ok(v) = r {
@@ -316,6 +316,8 @@ impl App {
             Err(e) => { a.p.borrow_mut().torna(prima.0); a.segui_aperta(); a.disegna(); a.sbaglio(&e) }
         } });
     }
+    /// Done, and it can be undone.
+    pub fn fatto_con_ritorno(self: &Rc<Self>, t: &str, undo: Vec<Value>) { self.avvisa(t, (!undo.is_empty()).then(|| (tr!("Annulla"), Box::new(move |a: &Rc<App>| a.annulla(undo)) as Fai))) }
     fn annulla(self: &Rc<Self>, l: Vec<Value>) {
         let api = self.api.clone();
         self.fai(async move {
@@ -605,6 +607,8 @@ impl App {
     fn tasto(self: &Rc<Self>, t: &str, ctrl: bool, maiusc: bool) -> bool {
         use slint::platform::Key;
         let e = |k: Key| t == SharedString::from(k).as_str();
+        if self.f.get_foglio_aperto() { if e(Key::Escape) { crate::foglio::indietro(self); return true } return false }
+        if self.f.get_scrivo() { if e(Key::Escape) { crate::scrivi::chiudi(self); return true } return false }
         let righe = self.righe.borrow().len() as i32;
         let qui = self.aperta.borrow().as_ref().and_then(|a| self.righe.borrow().iter().position(|r| r.ha(&a.capo.rif))).map(|n| n as i32);
         let muovi = |d: i32| if righe > 0 { let n = qui.map_or(0, |q| (q + d).clamp(0, righe - 1)); if Some(n) != qui && let Some(r) = self.riga(n) { self.apri_riga(r, true); self.f.invoke_porta_a(n) } };
@@ -629,13 +633,14 @@ impl App {
     fn collega(self: &Rc<Self>) {
         // A cycle would keep everything alive forever: callbacks look the app up instead of holding it.
         let f = &self.f;
+        f.on_pc_cambiato(|| con(|a| a.colori()));
         f.on_collega(|t| con(|a| a.prova_server(&t, None)));
         f.on_conferma_certificato(|| con(|a| { let c = a.certificato.borrow_mut().take(); if let Some((k, u)) = c { a.f.set_impronta("".into()); a.prova_server(&u, Some(k)) } }));
         f.on_cambia_server(|| con(|a| { a.certificato.borrow_mut().take(); a.f.set_impronta("".into()); a.f.set_errore("".into()); a.f.set_indirizzo("".into()); a.f.set_schermata("collega".into()) }));
         f.on_entra(|u, p, k| con(|a| a.entra(&u, &p, &k)));
         f.on_sblocca(|| con(|a| crate::blocco::sblocca(a)));
         f.on_larghezze(|| con(|a| { let (m, e) = (a.f.get_menu_largo(), a.f.get_elenco_largo()); a.dati.cambia(|i| { i.menu_largo = m; i.elenco_largo = e }) }));
-        f.on_vai(|v| con(|a| a.voce_menu(v)));
+        f.on_vai(|v| con(|a| { if crate::scrivi::aperto() { crate::scrivi::chiudi(a) } a.voce_menu(v) }));
         f.on_destro_cartella(|v, x, y| con(|a| a.menu_cartella(v, x, y)));
         f.on_piede(|q| con(|a| a.piede(&q)));
         f.on_apri(|n, piu| con(|a| if piu || !a.segnate.borrow().is_empty() { a.segna(n) } else if let Some(r) = a.riga(n) { if !a.p.borrow().dove.cerca.is_empty() { let t = a.p.borrow().dove.cerca.clone(); a.ricorda(&t) } a.apri_riga(r, true) }));
@@ -663,12 +668,19 @@ impl App {
         f.on_scelta(|id| con(|a| { let s = a.menu.borrow_mut().take(); if let Some(s) = s { s(a, &id) } }));
         f.on_risposta(|si| con(|a| { let d = a.domanda.borrow_mut().take(); if si && let Some(d) = d { d(a) } }));
         f.on_avviso_tocco(|| con(|a| { a.f.set_avviso_aperto(false); let v = a.avviso.borrow_mut().take(); if let Some(v) = v { v(a) } }));
+        f.on_foglio_fai(|id, q, x, y| con(|a| crate::foglio::tocco(a, &id, &q, (x, y))));
+        f.on_foglio_scritto(|k, t| crate::foglio::scrivi(&k, t.as_str()));
+        f.on_foglio_chiudi(|| con(crate::foglio::indietro));
+        f.on_s_fai(|q, x, y| con(|a| crate::scrivi::tocco(a, &q, x, y)));
+        f.on_s_scritto(|q, t| con(|a| crate::scrivi::scritto(a, &q, &t)));
+        f.on_s_contatto(|t| con(|a| crate::scrivi::contatto(a, &t)));
+        f.on_s_togli(|n| con(|a| crate::scrivi::togli(a, n as usize)));
         f.on_tasto(|t, c, m| { let mut r = false; con(|a| r = a.tasto(&t, c, m)); r });
     }
     fn voce_menu(self: &Rc<Self>, v: VoceCartella) {
         match v.tipo.as_str() {
             "titolo" => { let id = v.id.to_string(); let si = !v.aperta; self.chiuse.borrow_mut().insert(id, si); self.disegna_cartelle() }
-            "posta" => { self.f.set_cerca("".into()); self.f.set_ricerca_aperta(false); self.chiudi_lettura(); self.vai(Dove::di((!v.id.is_empty()).then_some(&v.id), &v.cartella)) }
+            "posta" => { crate::altro::chiudi(self); self.f.set_cerca("".into()); self.f.set_ricerca_aperta(false); self.chiudi_lettura(); self.vai(Dove::di((!v.id.is_empty()).then_some(&v.id), &v.cartella)) }
             t => crate::altro::apri(self, t),
         }
     }
@@ -680,12 +692,13 @@ impl App {
         }
     }
     /// The server wants them all together, and gives them back as they are now.
-    pub fn preferenza(self: &Rc<Self>, k: &str, v: Value) {
+    pub fn preferenza(self: &Rc<Self>, k: &str, v: Value) { self.preferenza_poi(k, v, |_| {}) }
+    pub fn preferenza_poi(self: &Rc<Self>, k: &str, v: Value, poi: impl FnOnce(&Rc<App>) + Send + 'static) {
         let mut tutte = self.p.borrow().io["preferences"].clone();
         if !tutte.is_object() { return }
         tutte[k] = v;
         let dopo = tutte.clone();
-        self.manda("PUT", "api/preferences".into(), tutte, move |a, r| { a.p.borrow_mut().io["preferences"] = if r["theme"].is_string() { r } else { dopo }; a.segui() });
+        self.manda("PUT", "api/preferences".into(), tutte, move |a, r| { a.p.borrow_mut().io["preferences"] = if r["theme"].is_string() { r } else { dopo }; a.segui(); poi(a) });
     }
     fn prova_server(self: &Rc<Self>, t: &str, chiave: Option<String>) {
         let u = match rete::indirizzo(t) { Ok(u) => u, Err(e) => return self.f.set_errore(e.into()) };
@@ -748,7 +761,7 @@ impl App {
         });
     }
     /// At every turn of the window: the web view follows its place.
-    pub fn giro(&self) { let f = &self.f; self.pagina.segui(f, (f.get_mail_x(), f.get_mail_y(), f.get_mail_w(), f.get_mail_h()), f.get_mail_visibile(), file::fuori_da_pagina) }
+    pub fn giro(self: &Rc<Self>) { let f = &self.f; self.pagina.segui(f, (f.get_mail_x(), f.get_mail_y(), f.get_mail_w(), f.get_mail_h()), f.get_mail_visibile(), file::fuori_da_pagina); crate::scrivi::segui(self) }
 }
 /// Goes to the network's thread and back without being touched there.
 struct SoloQui<T>(T);
@@ -758,7 +771,7 @@ pub fn voce(id: &str, icona: &str, nome: String) -> VoceSopra { VoceSopra { id: 
 fn icona_uso(u: &str) -> &'static str { match u { "inbox" => "i_arrivo", "sent" => "i_invia", "drafts" => "i_bozze", "archive" => "i_archivia", "all" => "i_tutte", "junk" => "i_spam", "trash" => "i_elimina", "flagged" => "i_stella", "snoozed" => "i_sveglia", _ => "i_cartella" } }
 async fn pagina(api: &Api, via: &str) -> Esito<stato::Pagina> { let v = api.leggi(via).await?; serde_json::from_value(v).map_err(|e| Errore::Server { testo: e.to_string(), stato: 0, scaduto: false, codice: false }) }
 /// In large messages the pictures inside the text come apart: they are put back in their place.
-async fn incorpora(api: &Api, rif: &Rif, v: &mut Value) {
+pub async fn incorpora(api: &Api, rif: &Rif, v: &mut Value) {
     use base64::{Engine, engine::general_purpose::STANDARD};
     if v["partial"] != true { return }
     let Some(mut html) = v["html"].as_str().map(String::from) else { return };

@@ -1,6 +1,6 @@
 //! The icon next to the clock: how much there is to read, and the few things one does without opening the window.
 use crate::{Vassoio, app::App, avvio, blocco};
-use slint::{ComponentHandle, Image};
+use slint::Image;
 use std::{cell::RefCell, rc::Rc};
 
 thread_local!(static V: RefCell<Option<Vassoio>> = Default::default());
@@ -8,7 +8,7 @@ fn icona(nuova: bool) -> Image { Image::load_from_data(if nuova { include_bytes!
 
 pub fn prepara(a: &Rc<App>) {
     let v = match Vassoio::new() { Ok(v) => v, Err(e) => return eprintln!("icona vicino all'orologio: {e}") };
-    v.set_icon(icona(false)); v.set_tooltip("Posta".into());
+    v.set_icona(icona(false)); v.set_suggerimento("Posta".into());
     v.on_fai(|q| crate::app::poi(move |a| match q.as_str() {
         "apri" => a.davanti(),
         "scrivi" => { a.davanti(); if a.f.get_schermata() == "posta" { crate::scrivi::nuovo(a) } }
@@ -34,6 +34,6 @@ pub fn numero(n: i64) {
     thread_local!(static PRIMA: std::cell::Cell<i64> = const { std::cell::Cell::new(-1) });
     if PRIMA.replace(n) == n { return }
     V.with_borrow(|v| { let Some(v) = v else { PRIMA.set(-1); return };
-        v.set_icon(icona(n > 0));
-        v.set_tooltip(match n { ..=0 => "Posta".into(), 1 => tr!("Posta: un messaggio da leggere").into(), n => tr!("Posta: {0} messaggi da leggere", n).into() }); });
+        v.set_icona(icona(n > 0));
+        v.set_suggerimento(match n { ..=0 => "Posta".into(), 1 => tr!("Posta: un messaggio da leggere").into(), n => tr!("Posta: {0} messaggi da leggere", n).into() }); });
 }

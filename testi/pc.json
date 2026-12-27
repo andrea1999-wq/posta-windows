@@ -364,8 +364,8 @@
     "Tracking-Pixel: {0}"
   ],
   "Prima finisci il messaggio che stai scrivendo.": [
-    "Finish the message you’re writing first.",
-    "Beende zuerst die Nachricht, die du gerade schreibst."
+    "First finish the message you are writing.",
+    "Beende zuerst die Nachricht, an der du schreibst."
   ],
   "Salvato: {0}": [
     "Saved: {0}",
@@ -386,5 +386,293 @@
   "È una newsletter.": [
     "This is a newsletter.",
     "Das ist ein Newsletter."
+  ],
+  "Aggiungi una casella di posta per cominciare.": [
+    "Add a mailbox to get started.",
+    "Füge ein Postfach hinzu, um loszulegen."
+  ],
+  "Altri…": [
+    "Others…",
+    "Weitere…"
+  ],
+  "Aspetta un paio di minuti, poi collega Google da Calendario, «Gestisci i calendari»: scegli il tuo account e lascia tutte le spunte.": [
+    "Wait a couple of minutes, then connect Google from Calendar, “Manage calendars”: pick your account and leave every box ticked.",
+    "Warte ein paar Minuten, dann verbinde Google unter Kalender, „Kalender verwalten“: Wähle dein Konto und lass alle Häkchen gesetzt."
+  ],
+  "Chiedere a {0} di non mandarti più i messaggi di {1}? Chi li manda saprà che l’indirizzo è in uso. Se è spam, meglio di no.": [
+    "Ask {0} to stop sending you messages from {1}? The sender will know the address is in use. If it’s spam, better not.",
+    "{0} bitten, dir keine Nachrichten von {1} mehr zu schicken? Der Absender erfährt, dass die Adresse benutzt wird. Bei Spam lieber nicht."
+  ],
+  "Continua a scrivere": [
+    "Keep writing",
+    "Weiterschreiben"
+  ],
+  "Da dove si aggiorna": [
+    "Where updates come from",
+    "Woher Updates kommen"
+  ],
+  "Da qualunque parte arrivino, si installano solo versioni firmate con la chiave di questa app.": [
+    "Wherever they come from, only versions signed with this app’s key are installed.",
+    "Woher sie auch kommen: Installiert werden nur Versionen, die mit dem Schlüssel dieser App signiert sind."
+  ],
+  "Data": [
+    "Date",
+    "Datum"
+  ],
+  "Firma salvata": [
+    "Signature saved",
+    "Signatur gespeichert"
+  ],
+  "Il messaggio non ha un oggetto.": [
+    "The message has no subject.",
+    "Die Nachricht hat keinen Betreff."
+  ],
+  "In «Branding», senza logo, metti nell'ordine la pagina iniziale, la privacy e i termini qui sotto. Come dominio autorizzato va il tuo, senza la parte prima (example.com).": [
+    "Under “Branding”, without a logo, enter in this order the home page, the privacy policy and the terms below. As authorized domain enter yours, without the first part (example.com).",
+    "Trage unter „Branding“, ohne Logo, der Reihe nach die Startseite, den Datenschutz und die Bedingungen von unten ein. Als autorisierte Domain kommt deine hinein, ohne den ersten Teil (example.com)."
+  ],
+  "In «Client» crea un client di tipo «Applicazione web» con questo URI di reindirizzamento:": [
+    "Under “Clients” create a client of type “Web application” with this redirect URI:",
+    "Lege unter „Clients“ einen Client vom Typ „Webanwendung“ mit dieser Weiterleitungs-URI an:"
+  ],
+  "Indirizzo del link (https://…)": [
+    "Link address (https://…)",
+    "Linkadresse (https://…)"
+  ],
+  "Invia lo stesso": [
+    "Send anyway",
+    "Trotzdem senden"
+  ],
+  "Oppure copia lì questo codice:": [
+    "Or copy this code into it:",
+    "Oder kopiere diesen Code dorthin:"
+  ],
+  "Per sempre": [
+    "Forever",
+    "Für immer"
+  ],
+  "Prima conferma che riconosci il server.": [
+    "First confirm that you recognise the server.",
+    "Bestätige zuerst, dass du den Server kennst."
+  ],
+  "Questa non è una repo di GitHub.": [
+    "This isn’t a GitHub repo.",
+    "Das ist kein GitHub-Repo."
+  ],
+  "Questo non sembra un token di GitHub.": [
+    "This doesn’t look like a GitHub token.",
+    "Das sieht nicht nach einem GitHub-Token aus."
+  ],
+  "Repo su GitHub": [
+    "GitHub repo",
+    "GitHub-Repo"
+  ],
+  "Riallega questi file: {0}": [
+    "Attach these files again: {0}",
+    "Hänge diese Dateien noch einmal an: {0}"
+  ],
+  "Salvare la bozza?": [
+    "Save the draft?",
+    "Entwurf speichern?"
+  ],
+  "Scegli almeno un permesso e una casella.": [
+    "Choose at least one permission and one mailbox.",
+    "Wähle mindestens eine Berechtigung und ein Postfach."
+  ],
+  "Scollegare {0}? Gli eventi restano dove sono, qui non si vedranno più.": [
+    "Disconnect {0}? The events stay where they are, you just won’t see them here.",
+    "{0} trennen? Die Termine bleiben, wo sie sind, hier siehst du sie nicht mehr."
+  ],
+  "Senza oggetto?": [
+    "No subject?",
+    "Ohne Betreff?"
+  ],
+  "Solo se la repo è privata": [
+    "Only if the repo is private",
+    "Nur wenn das Repo privat ist"
+  ],
+  "Togliere la passkey “{0}”?": [
+    "Remove the passkey “{0}”?",
+    "Passkey „{0}“ entfernen?"
+  ],
+  "Togliere {0}? La posta sul server resta dov'è.": [
+    "Remove {0}? The mail on the server stays where it is.",
+    "{0} entfernen? Die E-Mails auf dem Server bleiben, wo sie sind."
+  ],
+  "Token di GitHub": [
+    "GitHub token",
+    "GitHub-Token"
+  ],
+  "{0} su {1} al massimo": [
+    "{0} of {1} at most",
+    "{0} von höchstens {1}"
+  ],
+  "Alle": [
+    "To",
+    "Bis"
+  ],
+  "Dalle": [
+    "From",
+    "Von"
+  ],
+  "Aspetta che finisca il caricamento di prima.": [
+    "Wait for the previous upload to finish.",
+    "Warte, bis der vorige Upload fertig ist."
+  ],
+  "Aspetta che finisca il caricamento, o fermalo.": [
+    "Wait for the upload to finish, or stop it.",
+    "Warte, bis der Upload fertig ist, oder halte ihn an."
+  ],
+  "Carico il file…": [
+    "Uploading the file…",
+    "Datei wird hochgeladen…"
+  ],
+  "Carico {0} file…": [
+    "Uploading {0} files…",
+    "{0} Dateien werden hochgeladen…"
+  ],
+  "Cc e Ccn": [
+    "Cc and Bcc",
+    "Cc und Bcc"
+  ],
+  "Collegamento": [
+    "Link",
+    "Link"
+  ],
+  "Dai un nome alla categoria.": [
+    "Give the category a name.",
+    "Gib der Kategorie einen Namen."
+  ],
+  "Dimensione del testo delle mail": [
+    "Text size of messages",
+    "Textgröße der Nachrichten"
+  ],
+  "Ecco il messaggio che stavi scrivendo.": [
+    "Here is the message you were writing.",
+    "Hier ist die Nachricht, an der du geschrieben hast."
+  ],
+  "Giorno": [
+    "Day",
+    "Tag"
+  ],
+  "Ora": [
+    "Time",
+    "Uhrzeit"
+  ],
+  "Il messaggio non è stato inviato.": [
+    "The message has not been sent.",
+    "Die Nachricht wurde nicht gesendet."
+  ],
+  "Il programma resta collegato al tuo server, anche chiuso accanto all’orologio.": [
+    "The app stays connected to your server, even when closed next to the clock.",
+    "Das Programm bleibt mit deinem Server verbunden, auch geschlossen neben der Uhr."
+  ],
+  "Il testo non risponde: riprova.": [
+    "The text is not responding: try again.",
+    "Der Text reagiert nicht: Versuch es noch einmal."
+  ],
+  "Impara da ciò che segni con “È spam” e “Non è spam”. Il messaggio resta in arrivo: decidi tu.": [
+    "It learns from what you mark with “It’s spam” and “Not spam”. The message stays in the inbox: you decide.",
+    "Lernt aus dem, was du mit „Ist Spam“ und „Kein Spam“ markierst. Die Nachricht bleibt im Posteingang: Du entscheidest."
+  ],
+  "Impronta, volto o PIN all’avvio e dopo cinque minuti senza usarla.": [
+    "Fingerprint, face or PIN at start-up and after five minutes without using it.",
+    "Fingerabdruck, Gesicht oder PIN beim Start und nach fünf Minuten ohne Benutzung."
+  ],
+  "Inquadra il quadrato con l’app di verifica del telefono (per esempio Aegis), poi scrivi le sei cifre.": [
+    "Scan the square with your phone’s authenticator app (for example Aegis), then type the six digits.",
+    "Scanne das Quadrat mit der Authenticator-App deines Telefons (zum Beispiel Aegis) und gib dann die sechs Ziffern ein."
+  ],
+  "Invia più tardi": [
+    "Send later",
+    "Später senden"
+  ],
+  "Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso.": [
+    "External images show as soon as you open a message, without asking. They stay blocked in spam, in the trash and when the sender looks fake.",
+    "Externe Bilder erscheinen, sobald du eine Nachricht öffnest, ohne Nachfrage. Im Spam, im Papierkorb und bei verdächtigem Absender bleiben sie blockiert."
+  ],
+  "Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini.": [
+    "The invisible images of Amazon, Google, Mailchimp and the like are never downloaded, not even when you show images.",
+    "Die unsichtbaren Bilder von Amazon, Google, Mailchimp und Ähnlichen werden nie geladen, auch nicht, wenn du Bilder anzeigst."
+  ],
+  "Le modifiche non sono salvate.": [
+    "The changes are not saved.",
+    "Die Änderungen sind nicht gespeichert."
+  ],
+  "Manca qualcosa: ricontrolla i campi.": [
+    "Something is missing: check the fields.",
+    "Etwas fehlt: Prüfe die Felder."
+  ],
+  "Non cambiato": [
+    "Not changed",
+    "Nicht geändert"
+  ],
+  "Non riesco a leggere “{0}”: {1}": [
+    "Can’t read “{0}”: {1}",
+    "„{0}“ lässt sich nicht lesen: {1}"
+  ],
+  "Password cambiata. Gli altri dispositivi devono rientrare.": [
+    "Password changed. The other devices must sign in again.",
+    "Passwort geändert. Die anderen Geräte müssen sich neu anmelden."
+  ],
+  "Per mandarli con un link collega Google Drive o OneDrive in Impostazioni, Posta.": [
+    "To send them with a link, connect Google Drive or OneDrive in Settings, Mail.",
+    "Um sie per Link zu senden, verbinde Google Drive oder OneDrive unter Einstellungen, E-Mail."
+  ],
+  "Per usare un altro server esci e scrivi il suo indirizzo.": [
+    "To use another server, sign out and type its address.",
+    "Für einen anderen Server melde dich ab und gib seine Adresse ein."
+  ],
+  "Posso metterli nel tuo spazio e scrivere il link nel messaggio: chi lo ha può vederli e scaricarli.": [
+    "I can put them in your space and write the link in the message: whoever has it can see and download them.",
+    "Ich kann sie in deinen Speicher legen und den Link in die Nachricht schreiben: Wer ihn hat, kann sie ansehen und herunterladen."
+  ],
+  "Questo computer": [
+    "This computer",
+    "Dieser Computer"
+  ],
+  "Questo indirizzo non va: {0}": [
+    "This address is not valid: {0}",
+    "Diese Adresse ist ungültig: {0}"
+  ],
+  "Qui manca il componente per mostrare le pagine (WebView2 o WebKitGTK).": [
+    "The component that shows pages is missing here (WebView2 or WebKitGTK).",
+    "Hier fehlt die Komponente zum Anzeigen von Seiten (WebView2 oder WebKitGTK)."
+  ],
+  "Salva e prova": [
+    "Save and try",
+    "Speichern und testen"
+  ],
+  "Scegli giorno e ora…": [
+    "Choose day and time…",
+    "Tag und Uhrzeit wählen…"
+  ],
+  "Scegli un momento che deve ancora venire.": [
+    "Choose a time in the future.",
+    "Wähle einen Zeitpunkt in der Zukunft."
+  ],
+  "Scrivi almeno due lettere.": [
+    "Type at least two letters.",
+    "Gib mindestens zwei Buchstaben ein."
+  ],
+  "Si apre nascosta, accanto all’orologio, e avvisa della posta nuova.": [
+    "It opens hidden, next to the clock, and notifies you of new mail.",
+    "Startet verborgen neben der Uhr und meldet neue E-Mails."
+  ],
+  "Sono quasi finiti: disattivala e riattivala per averne di nuovi.": [
+    "They are almost used up: turn it off and on again to get new ones.",
+    "Sie sind fast aufgebraucht: Schalte sie aus und wieder ein, um neue zu bekommen."
+  ],
+  "Togli la formattazione": [
+    "Remove formatting",
+    "Formatierung entfernen"
+  ],
+  "“{0}” non è una data: scrivila come 27/12/2026.": [
+    "“{0}” is not a date: write it like 27/12/2026.",
+    "„{0}“ ist kein Datum: Schreib es wie 27/12/2026."
+  ],
+  "“{0}” non è un’ora: scrivila come 9:30.": [
+    "“{0}” is not a time: write it like 9:30.",
+    "„{0}“ ist keine Uhrzeit: Schreib sie wie 9:30."
   ]
 }

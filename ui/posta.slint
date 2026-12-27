@@ -1,6 +1,6 @@
 import { C, T, I } from "tema.slint";
 import { Icona, Tasto, Bottone, Campo, Avatar, VoceMenu, Divisorio } from "pezzi.slint";
-import { ListView, ScrollView } from "std-widgets.slint";
+import { ListView, ScrollView, Palette } from "std-widgets.slint";
 import { Foglio, Azione, Pezzo, Scheda, Impegno, Giorno, Blocco, G } from "foglio.slint";
 import { Scrivi, Pronto, Suggerimento } from "scrivi.slint";
 export { Suggerimento, Azione, Pezzo, Scheda, Impegno, Giorno, Blocco, G, Pronto }
@@ -65,8 +65,9 @@ component RigaMail inherits Rectangle {
 export component Vassoio inherits SystemTrayIcon {
     in property <string> t-apri; in property <string> t-scrivi; in property <string> t-avvisi; in property <string> t-avvio; in property <string> t-hello; in property <string> t-aggiorna; in property <string> t-esci;
     in property <bool> avvisi; in property <bool> avvio; in property <bool> hello; in property <bool> con-hello;
+    in property <image> icona; in property <string> suggerimento;
     callback fai(string);
-    title: "Posta";
+    title: "Posta"; icon: icona; tooltip: suggerimento;
     clicked => { fai("apri"); }
     Menu {
         MenuItem { title: t-apri; activated => { fai("apri"); } }
@@ -101,6 +102,8 @@ export component Finestra inherits Window {
     in property <[VoceSopra]> menu; in-out property <bool> menu-aperto; in property <length> menu-x; in property <length> menu-y; callback scelta(string);
     in property <string> domanda; in property <string> domanda-testo; in property <string> domanda-si; in property <bool> domanda-rossa; in-out property <bool> domanda-aperta; callback risposta(bool);
     in property <Avviso> avviso; in-out property <bool> avviso-aperto; callback avviso-tocco();
+    // Whether the computer itself is in the dark.
+    out property <bool> pc-scuro: Palette.color-scheme == ColorScheme.dark; callback pc-cambiato(); changed pc-scuro => { pc-cambiato(); }
     callback tasto(string, bool, bool) -> bool;
     public function fuoco-ricerca() { ricerca-aperta = true; c.fuoco(); }
     public function fuoco-elenco() { tasti.focus(); }

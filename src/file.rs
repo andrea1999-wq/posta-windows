@@ -6,7 +6,15 @@ pub fn peso(n: i64) -> String {
     let virgola = |x: f64| { let s = format!("{x:.1}"); if crate::lingua::adesso() == "en" { s } else { s.replace('.', ",") } };
     match n { ..1024 => format!("{n} B"), ..1_048_576 => format!("{} KB", n / 1024), ..1_073_741_824 => format!("{} MB", virgola(n as f64 / 1_048_576.0)), _ => format!("{} GB", virgola(n as f64 / 1_073_741_824.0)) }
 }
-pub fn icona(tipo: &str) -> &'static str { if tipo.starts_with("image/") { "i_immagini" } else if tipo.starts_with("text/calendar") { "i_calendario" } else if tipo.starts_with("text/") || tipo.contains("pdf") || tipo.contains("word") { "i_testo" } else { "i_allegato" } }
+pub fn icona(tipo: &str) -> &'static str { if tipo.starts_with("image/") { "i_tavolozza" } else if tipo.starts_with("text/calendar") { "i_calendario" } else if tipo.starts_with("text/") || tipo.contains("pdf") || tipo.contains("word") { "i_testo" } else { "i_allegato" } }
+/// From the name: what the server and the others will take it for.
+pub fn tipo(nome: &str) -> &'static str {
+    match nome.rsplit_once('.').map(|x| x.1.to_lowercase()).as_deref() {
+        Some("pdf") => "application/pdf", Some("png") => "image/png", Some("jpg" | "jpeg") => "image/jpeg", Some("gif") => "image/gif", Some("webp") => "image/webp", Some("svg") => "image/svg+xml", Some("heic") => "image/heic", Some("txt" | "log" | "md") => "text/plain", Some("csv") => "text/csv", Some("html" | "htm") => "text/html", Some("ics") => "text/calendar", Some("json") => "application/json",
+        Some("zip") => "application/zip", Some("7z") => "application/x-7z-compressed", Some("doc") => "application/msword", Some("docx") => "application/vnd.openxmlformats-officedocument.wordprocessingml.document", Some("xls") => "application/vnd.ms-excel", Some("xlsx") => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Some("ppt") => "application/vnd.ms-powerpoint", Some("pptx") => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        Some("odt") => "application/vnd.oasis.opendocument.text", Some("ods") => "application/vnd.oasis.opendocument.spreadsheet", Some("mp3") => "audio/mpeg", Some("mp4") => "video/mp4", Some("mov") => "video/quicktime", Some("eml") => "message/rfc822", _ => "application/octet-stream",
+    }
+}
 /// A name that is good for a file here too: the sender chose it, and it must not lead elsewhere.
 pub fn nome_sicuro(n: &str) -> String {
     let s: String = n.chars().map(|c| if c.is_control() || "/\\:*?\"<>|\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}\u{2068}\u{2069}".contains(c) { '_' } else { c }).collect();
@@ -79,6 +87,8 @@ pub fn fuori_da_pagina(u: String) { if u.get(..7).is_some_and(|x| x.eq_ignore_as
 #[cfg(test)]
 mod prove {
     use super::*;
+    #[test]
+    fn dal_nome() { assert_eq!((tipo("a.b.PDF"), tipo("foto.jpeg"), tipo("senza"), tipo("x.exe")), ("application/pdf", "image/jpeg", "application/octet-stream", "application/octet-stream")) }
     #[test]
     fn nomi_innocui() {
         for (a, b) in [("conto.pdf", "conto.pdf"), ("../../etc/passwd", "_.._etc_passwd"), ("a\\b:c.txt", "a_b_c.txt"), ("", "allegato"), ("...", "allegato"), ("CON.txt", "_CON.txt"), ("com1", "_com1"), ("fattura\u{202e}fdp.exe", "fattura_fdp.exe"), ("x.exe. .", "x.exe")] { assert_eq!(nome_sicuro(a), b, "{a}") }

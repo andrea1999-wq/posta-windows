@@ -24,6 +24,7 @@ pub fn guarda(a: &Rc<App>) {
 #[cfg(windows)]
 pub fn finestra(a: &App) -> isize {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use slint::ComponentHandle;
     match a.f.window().window_handle().window_handle().map(|h| h.as_raw()) { Ok(RawWindowHandle::Win32(h)) => h.hwnd.get(), _ => 0 }
 }
 #[cfg(windows)]

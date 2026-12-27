@@ -28,10 +28,15 @@ pub struct Impostazioni {
     pub finestra: (u32, u32),
     /// "user/repo" the updates come from, if not the usual one.
     pub repo: Option<String>,
+    /// 0 month, 1 week, 2 list.
+    pub vista_calendario: usize,
+    pub ultimo_calendario: String,
+    /// The message left half written, kept on the server under this name.
+    pub a_meta: Option<String>,
 }
 impl Default for Impostazioni {
     fn default() -> Self {
-        Impostazioni { indirizzo: String::new(), chiave: None, avvisi: true, ultimo: 0, blocco: false, lingua: None, tema: "system".into(), tinta: "blue".into(), scala: 100, menu_sotto: false, menu_largo: 240.0, elenco_largo: 400.0, finestra: (1280, 820), repo: None }
+        Impostazioni { indirizzo: String::new(), chiave: None, avvisi: true, ultimo: 0, blocco: false, lingua: None, tema: "system".into(), tinta: "blue".into(), scala: 100, menu_sotto: false, menu_largo: 240.0, elenco_largo: 400.0, finestra: (1280, 820), repo: None, vista_calendario: 0, ultimo_calendario: String::new(), a_meta: None }
     }
 }
 impl Impostazioni { pub fn url(&self) -> Option<reqwest::Url> { rete::indirizzo(&self.indirizzo).ok() } }

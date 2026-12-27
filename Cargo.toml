@@ -11,7 +11,7 @@ name = "PostaPC"
 path = "src/main.rs"
 
 [dependencies]
-slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit-x11", "renderer-femtovg", "renderer-software", "accessibility", "system-tray", "raw-window-handle-06"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit-x11", "renderer-femtovg", "renderer-software", "accessibility", "system-tray", "raw-window-handle-06", "unstable-winit-030"] }
 wry = "0.58"
 base64 = "0.22"
 dirs = "6"
@@ -19,8 +19,11 @@ raw-window-handle = "0.6"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 flate2 = "1"
 futures-util = "0.3"
+iana-time-zone = "0.1"
+qrcodegen = "1.8"
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "multipart"] }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "tokio"] }
 ring = "0.17"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustls-webpki = { version = "0.103", default-features = false, features = ["ring", "std"] }

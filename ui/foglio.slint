@@ -5,7 +5,7 @@ import { ScrollView } from "std-widgets.slint";
 
 export struct Azione { id: string, icona: string, nota: string }
 /** `tipo`: titolo, testo, errore, campo, segreto, area, si, scelta, riga, tasto, tasto2, rosso, schede, tinte, mese, settimana. */
-export struct Pezzo { tipo: string, id: string, icona: string, testo: string, nota: string, valore: string, segno: bool, spento: bool, tinta: color, scelto: int, voci: [string], tinte: [color], azioni: [Azione] }
+export struct Pezzo { tipo: string, id: string, icona: string, testo: string, nota: string, valore: string, segno: bool, spento: bool, tinta: color, scelto: int, voci: [string], tinte: [color], azioni: [Azione], immagine: image }
 export struct Scheda { pezzi: [Pezzo] }
 export struct Impegno { id: string, titolo: string, tinta: color }
 export struct Giorno { id: string, numero: int, nome: string, oggi: bool, scelto: bool, fuori: bool, impegni: [Impegno], altri: int }
@@ -99,6 +99,8 @@ component UnPezzo inherits VerticalLayout {
         HorizontalLayout { padding: 3px; for v[i] in p.voci: Rectangle { border-radius: 17px; horizontal-stretch: 1; background: i == p.scelto ? C.superficie : lt.has-hover ? C.sopra : transparent; accessible-role: tab; accessible-label: v;
             lt := TouchArea { mouse-cursor: pointer; clicked => { fai(p.id, i, 0, 0); } } Text { text: v; font-size: 13.5px; font-weight: i == p.scelto ? 600 : 400; color: i == p.scelto ? C.testo : C.testo2; overflow: elide; } } } }
     if p.tipo == "tinte": HorizontalLayout { alignment: start; spacing: 10px; for t[i] in p.tinte: Rectangle { width: 34px; height: 34px; border-radius: 17px; border-width: i == p.scelto ? 3px : 0px; border-color: C.testo; Rectangle { width: 24px; height: 24px; border-radius: 12px; background: t; } TouchArea { mouse-cursor: pointer; clicked => { fai(p.id, i, 0, 0); } } } }
+    if p.tipo == "immagine": HorizontalLayout { alignment: start; Rectangle { width: 212px; height: 212px; border-radius: 16px; background: white; Image { x: 16px; y: 16px; width: 180px; height: 180px; source: p.immagine; image-rendering: pixelated; } } }
+    if p.tipo == "copia": Rectangle { border-radius: 14px; background: C.velo; HorizontalLayout { padding: 12px; spacing: 10px; Text { text: p.testo; font-family: "monospace"; font-size: 13.5px; color: C.testo; wrap: char-wrap; vertical-alignment: center; horizontal-stretch: 1; min-width: 80px; } VerticalLayout { alignment: center; Tasto { icona: "i_copia"; nota: T.t("Copia"); dentro: 17px; fai => { root.fai(p.id, "", 0, 0); } } } } }
     if p.tipo == "mese": Mese { fai(a, b, x, y) => { root.fai(a, b, x, y); } }
     if p.tipo == "settimana": Settimana { fai(a, b, x, y) => { root.fai(a, b, x, y); } }
 }

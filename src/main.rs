@@ -9,11 +9,20 @@ mod avvio;
 mod avvisi;
 mod blocco;
 mod buio;
+mod calendario;
+mod carico;
+mod caselle;
 mod conversazioni;
+mod dal_sito;
 mod dati;
+mod destinatari;
 mod documento;
+mod eventi;
 mod file;
 mod filtri;
+mod foglio;
+mod fornitori;
+mod impostazioni;
 mod notifiche;
 mod pagina;
 #[cfg(debug_assertions)]
@@ -21,6 +30,7 @@ mod prova;
 mod rete;
 mod scorta;
 mod scrivi;
+mod sicurezza;
 mod stato;
 mod temi;
 mod tempo;
@@ -46,6 +56,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     vassoio::prepara(&a);
     // Closed, it stays next to the clock; one leaves from the menu there.
     a.f.window().on_close_requested(|| { app::poi(|a| a.nascondi()); CloseRequestResponse::KeepWindowShown });
+    // The keyboard comes back from the web views, and files can be dropped anywhere on the window.
+    { use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::{ElementState, WindowEvent}};
+      a.f.window().on_winit_window_event(|_, e| { match e {
+          WindowEvent::MouseInput { state: ElementState::Pressed, .. } => { app::con(|a| a.pagina.premuta()); scrivi::premuta() }
+          WindowEvent::DroppedFile(f) => { let f = f.clone(); app::poi(move |a| scrivi::aggiungi(a, vec![f])) }
+          _ => {} } EventResult::Propagate }); }
     if blocco::chiuso(&a) { a.f.set_schermata("blocco".into()) } else { a.comincia() }
     if !nascosta { a.davanti() }
     avvisi::gira(&a);

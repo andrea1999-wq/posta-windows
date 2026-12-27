@@ -19,7 +19,7 @@ impl Cartella {
 }
 #[derive(Clone, Default, Debug, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Casella { pub id: String, pub name: String, pub email: String, pub color: String, #[serde(skip)] pub cartelle: Vec<Cartella>, #[serde(skip)] pub errore: Option<String> }
+pub struct Casella { pub id: String, pub name: String, #[serde(rename = "displayName")] pub display_name: String, pub email: String, pub color: String, #[serde(skip)] pub cartelle: Vec<Cartella>, #[serde(skip)] pub errore: Option<String> }
 impl Casella {
     pub fn vista(&self) -> &str { if self.name.trim().is_empty() { &self.email } else { &self.name } }
     pub fn per_uso(&self, uso: &str) -> Option<&Cartella> { self.cartelle.iter().find(|c| c.uso() == uso) }
