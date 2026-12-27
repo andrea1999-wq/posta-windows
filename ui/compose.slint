@@ -9,7 +9,7 @@ component Row inherits Rectangle {
     in property <string> label; in-out property <string> caption <=> i.text; in property <bool> still;
     out property <bool> here: i.has-focus;
     callback written(); callback forward();
-    public function focus() { i.focus(); i.set-selection-offsets(10000, 10000); }
+    public function take-focus() { i.focus(); i.set-selection-offsets(10000, 10000); }
     height: 44px;
     HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
         Text { text: label; width: 66px; font-size: 13.5px; color: C.muted; vertical-alignment: center; overflow: elide; }
@@ -22,7 +22,7 @@ export component Write inherits Rectangle {
     in-out property <string> a <=> ra.caption; in-out property <string> cc; in-out property <string> ccn; in-out property <string> subject-line <=> ro.caption; in-out property <bool> rest; in property <string> origin; in property <string> heading; in property <string> status; in property <string> weight; in property <bool> too-heavy; in property <int> pixel; in property <bool> eye; in property <bool> still; in property <[Suggestion]> suggestions; in property <[Ready]> attachments;
     callback run(string, length, length); callback written(string, string); callback contact(string); callback remove(int);
     out property <length> text-x: spot.absolute-position.x; out property <length> text-y: spot.absolute-position.y; out property <length> text-w: spot.width; out property <length> text-h: spot.height;
-    public function focus(q: string) { if (q == "a") { ra.focus(); } if (q == "oggetto") { ro.focus(); } if (q == "cc") { rc.focus(); } if (q == "ccn") { rn.focus(); } }
+    public function take-focus(q: string) { if (q == "a") { ra.take-focus(); } if (q == "oggetto") { ro.take-focus(); } if (q == "cc") { rc.take-focus(); } if (q == "ccn") { rn.take-focus(); } }
     background: C.surface; clip: true;
     TouchArea { }
     VerticalLayout {
@@ -36,7 +36,7 @@ export component Write inherits Rectangle {
                 Text { text: T.t("Da"); width: 66px; font-size: 13.5px; color: C.muted; vertical-alignment: center; }
                 d := Rectangle { horizontal-stretch: 1; dt := TouchArea { mouse-cursor: pointer; clicked => { root.run("da", d.absolute-position.x, d.absolute-position.y + 40px); } }
                     HorizontalLayout { alignment: start; spacing: 7px; Text { text: origin; font-size: 14.5px; color: C.caption; vertical-alignment: center; overflow: elide; } VerticalLayout { alignment: center; Glyph { label: "i_down"; measure: 14px; } } } }
-                VerticalLayout { alignment: center; visible: !rest; IconButton { glyph: "i_people"; hint: T.t("Cc e Ccn"); inner: 17px; run => { rest = true; rc.focus(); } } } }
+                VerticalLayout { alignment: center; visible: !rest; IconButton { glyph: "i_people"; hint: T.t("Cc e Ccn"); inner: 17px; run => { rest = true; rc.take-focus(); } } } }
             Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; } }
         ra := Row { label: T.t("A"); still: still; written => { root.written("a", self.caption); } forward => { root.run("avanti a", 0, 0); } }
         rc := Row { visible: rest; height: rest ? 44px : 0px; label: "Cc"; still: still; caption <=> cc; written => { root.written("cc", self.caption); } forward => { root.run("avanti cc", 0, 0); } }

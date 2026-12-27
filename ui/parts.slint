@@ -36,7 +36,7 @@ export component Button inherits Rectangle {
 export component Field inherits Rectangle {
     in property <string> placeholder; in property <bool> secret; in-out property <string> caption <=> i.text; in property <string> glyph; in property <length> tall: 44px;
     callback send-action(); callback written();
-    public function focus() { i.focus(); }
+    public function take-focus() { i.focus(); }
     height: tall; border-radius: 14px; background: C.veil; border-width: i.has-focus ? 2px : 0; border-color: C.accent;
     HorizontalLayout {
         padding-left: 14px; padding-right: 14px; spacing: 9px;

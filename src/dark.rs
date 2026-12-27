@@ -12,7 +12,7 @@ pub enum Use { Bottom, Text, Border }
 /// Background and text of the theme: the message's white and black become these.
 pub struct Tints { pub bottom: String, pub caption: String }
 
-fn number(s: &str) -> Option<f64> { let s = s.trim_end_matches(|c: char| c == '%' || c.is_ascii_alphabetic()); s.parse().ok().filter(|x: &f64| x.is_finished()) }
+fn number(s: &str) -> Option<f64> { let s = s.trim_end_matches(|c: char| c == '%' || c.is_ascii_alphabetic()); s.parse().ok().filter(|x: &f64| x.is_finite()) }
 /// None if it isn't a colour or depends on context.
 pub fn load(s: &str) -> Option<Rgba> {
     let t = s.trim().to_lowercase();

@@ -667,7 +667,7 @@ impl App {
         f.on_archive(|n| with(|a| if let Some(r) = a.row(n) { a.archive(&[r]) }));
         f.on_delete(|n| with(|a| if let Some(r) = a.row(n) { a.delete(vec![r]) }));
         f.on_row_context(|n, x, y| with(|a| if let Some(r) = a.row(n) { a.row_menu(r, x, y, false) }));
-        f.on_again(|| with(|a| a.again()));
+        f.on_more_rows(|| with(|a| a.again()));
         f.on_reload(|| with(|a| { a.load(false, true); a.folders() }));
         f.on_only_unread(|| with(|a| { let d = a.p.borrow().place.clone(); a.go(Where { unread_only: !d.unread_only, ..d }) }));
         f.on_mark_all_read(|| with(|a| { let d = a.p.borrow().place.clone(); a.ask(&tr!("Segna tutto come letto"), &a.f.get_heading(), &tr!("Segna letto"), false, move |a| a.mark_all_read(d)) }));

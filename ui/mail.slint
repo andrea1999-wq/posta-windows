@@ -96,7 +96,7 @@ export component MainWindow inherits Window {
     property <length> mail-width: root.width - menu-w - list-w - 14px; property <bool> narrow: mail-width < 600px;
     in property <[FolderEntry]> folders; in property <string> user-name; callback go(FolderEntry); callback folder-context(FolderEntry, length, length); callback footer(string);
     in property <[ListRow]> rows; in property <string> heading; in property <string> placeholder; in property <bool> upload; in property <bool> others; in property <bool> many; in property <bool> unread-only; in property <int> marked;
-    callback open(int, bool); callback mark(int); callback star(int); callback archive(int); callback delete(int); callback row-context(int, length, length); callback again(); callback reload(); callback only-unread(); callback mark-all-read(); callback write-down(); callback group(string);
+    callback open(int, bool); callback mark(int); callback star(int); callback archive(int); callback delete(int); callback row-context(int, length, length); callback more-rows(); callback reload(); callback only-unread(); callback mark-all-read(); callback write-down(); callback group(string);
     in-out property <string> search; in-out property <bool> search-open; in property <[Suggestion]> suggestions; in property <[PopupEntry]> filters;
     callback searching(string); callback search-now(string); callback suggested(Suggestion); callback remove-recent(string); callback filter(string); callback close-search();
     in property <bool> opened; in property <string> subject-line; in property <[ThreadEntry]> thread; in-out property <int> which; in property <[Attachment]> attachments; in property <[Note]> notes; in property <bool> reading; in property <string> reading-error; in property <bool> open-star; in property <bool> to-all; in property <string> shield: "i_shield_empty"; in property <color> shield-tint: C.text2;
@@ -108,7 +108,7 @@ export component MainWindow inherits Window {
     // Whether the computer itself is in the dark.
     out property <bool> pc-dark: Palette.color-scheme == ColorScheme.dark; callback pc-changed(); changed pc-dark => { pc-changed(); }
     callback icon-button(string, bool, bool) -> bool;
-    public function focus-search() { search-open = true; c.focus(); }
+    public function focus-search() { search-open = true; c.take-focus(); }
     public function focus-list() { buttons.focus(); }
     /** Brings row `n` into view, moving as little as possible. */
     public function bring-a(n: int) { list-y = max(min(list-y, -n * 82px), min(0px, list-height - (n + 1) * 82px)); if (-n * 82px > list-y) { list-y = -n * 82px; } }
@@ -125,7 +125,7 @@ export component MainWindow inherits Window {
     callback s-action(string, length, length); callback s-typed(string, string); callback s-contact(string); callback s-remove(int);
     out property <bool> editor-visible: screen == "posta" && composing && !sheet-open && s-ready && !question-open && !(menu-is-open && menu-sx + 260px > sc.text-x && menu-top + menu-height > sc.text-y && menu-top < sc.text-y + sc.text-h);
     out property <length> editor-x: sc.text-x; out property <length> editor-y: sc.text-y; out property <length> editor-w: sc.text-w; out property <length> editor-h: sc.text-h - (notice-open ? 64px : 0px);
-    public function s-focus(q: string) { sc.focus(q); }
+    public function s-focus(q: string) { sc.take-focus(q); }
 
     // Where the message goes: the web view is a window of its own above ours, so it steps aside for what must cover it.
     property <length> menu-height: min(root.height - 16px, menu.length * 38px + 12px);
@@ -146,7 +146,7 @@ export component MainWindow inherits Window {
                 Text { text: screen == "blocco" ? T.t("Conferma che sei tu per aprire Posta") : T.t("La tua posta, sul tuo server."); font-size: 14.5px; color: C.muted; horizontal-alignment: center; wrap: word-wrap; }
                 Rectangle { height: 6px; }
                 if screen == "collega" && fingerprint == "": VerticalLayout { spacing: 11px;
-                    ind := Field { placeholder: T.t("Indirizzo del server"); caption <=> addr; glyph: "i_link"; send-action => { link-up(self.caption); } init => { self.focus(); } }
+                    ind := Field { placeholder: T.t("Indirizzo del server"); caption <=> addr; glyph: "i_link"; send-action => { link-up(self.caption); } init => { self.take-focus(); } }
                     Button { caption: T.t("Collega"); disabled: waiting; run => { link-up(ind.caption); } } }
                 if screen == "collega" && fingerprint != "": VerticalLayout { spacing: 11px;
                     Text { text: T.t("Il server usa un certificato fatto in casa. Confronta questa impronta con quella del server: se è diversa, qualcuno si è messo in mezzo."); font-size: 13.5px; color: C.text2; wrap: word-wrap; }
@@ -154,7 +154,7 @@ export component MainWindow inherits Window {
                     Button { caption: T.t("È lo stesso: collega"); disabled: waiting; run => { confirm-certificate(); } }
                     Button { caption: T.t("Annulla"); primary: false; run => { change-server(); } } }
                 if screen == "accesso": VerticalLayout { spacing: 11px;
-                    u := Field { placeholder: T.t("Nome utente"); glyph: "i_user"; send-action => { p.focus(); } init => { self.focus(); } }
+                    u := Field { placeholder: T.t("Nome utente"); glyph: "i_user"; send-action => { p.take-focus(); } init => { self.take-focus(); } }
                     p := Field { placeholder: "Password"; secret: true; glyph: "i_padlock"; send-action => { enter(u.caption, self.caption, k.caption); } }
                     k := Field { placeholder: T.t("Codice di verifica o di recupero"); glyph: "i_key"; visible: code; height: code ? 44px : 0px; send-action => { enter(u.caption, p.caption, self.caption); } }
                     Button { caption: T.t("Entra"); disabled: waiting; run => { enter(u.caption, p.caption, k.caption); } }
@@ -204,7 +204,7 @@ export component MainWindow inherits Window {
                     HorizontalLayout { height: 60px; padding: 8px; padding-left: 14px; spacing: 4px;
                         c := Field { placeholder: T.t("Cerca nella posta"); glyph: "i_search"; caption <=> search; written => { search-open = true; searching(self.caption); } send-action => { search-now(self.caption); } horizontal-stretch: 1;
                             // Touched, it shows the latest searches.
-                            TouchArea { visible: !search-open; clicked => { search-open = true; searching(c.caption); c.focus(); } } }
+                            TouchArea { visible: !search-open; clicked => { search-open = true; searching(c.caption); c.take-focus(); } } }
                         if search-open || search != "": VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Chiudi la ricerca"); run => { close-search(); } } } }
                     if search-open || search != "": Rectangle { height: 40px;
                         Flickable { content-width: fl.preferred-width; fl := HorizontalLayout { padding-left: 14px; padding-right: 14px; padding-bottom: 8px; spacing: 7px; alignment: start;
@@ -212,7 +212,7 @@ export component MainWindow inherits Window {
                                 fr := HorizontalLayout { padding-left: 12px; padding-right: 12px; spacing: 6px;
                                     VerticalLayout { alignment: center; Glyph { label: x.glyph; measure: 14px; tint: x.tick ? C.accent : C.text2; } }
                                     Text { text: x.hint != "" ? x.label + ": " + x.hint : x.label; font-size: 12.5px; font-weight: 600; color: x.tick ? C.accent : C.text2; vertical-alignment: center; } }
-                                TouchArea { mouse-cursor: pointer; clicked => { filter(x.id); c.focus(); } } } } } }
+                                TouchArea { mouse-cursor: pointer; clicked => { filter(x.id); c.take-focus(); } } } } } }
                     if !search-open && marked == 0: HorizontalLayout { height: 44px; padding-left: 18px; padding-right: 10px;
                         Text { text: heading; font-size: 18px; font-weight: 700; color: C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         IconButton { glyph: "i_unread"; hint: T.t("Solo da leggere"); lit: unread-only; run => { only-unread(); } }
@@ -230,7 +230,7 @@ export component MainWindow inherits Window {
                     Rectangle { vertical-stretch: 1; clip: true;
                         if rows.length > 0: l := ListView { content-y <=> list-y; init => { list-height = self.visible-height; } changed visible-height => { list-height = self.visible-height; }
                             for r[i] in rows: MailRow { r: r; many: root.many; choosing: marked > 0; open(plus) => { buttons.focus(); root.open(i, plus); } mark => { root.mark(i); } star => { root.star(i); } archive => { root.archive(i); } delete => { root.delete(i); } right(x, y) => { row-context(i, x, y); } }
-                            scrolled => { if (others && !upload && -self.content-y + self.visible-height > self.content-height - 900px) { again(); } } }
+                            scrolled => { if (others && !root.upload && -self.content-y + self.visible-height > self.content-height - 900px) { root.more-rows(); } } }
                         if rows.length == 0 && placeholder != "": VerticalLayout { alignment: center; spacing: 12px; padding: 30px;
                             HorizontalLayout { alignment: center; Glyph { label: search != "" ? "i_search" : "i_inbox"; measure: 40px; tint: C.muted; } }
                             Text { text: placeholder; color: C.muted; font-size: 15px; horizontal-alignment: center; wrap: word-wrap; } }
