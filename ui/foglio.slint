@@ -1,0 +1,125 @@
+// A page over the mail made of cards, described from Rust (src/foglio.rs): settings, mailboxes, calendar and the rest.
+import { C, T, I } from "tema.slint";
+import { Icona, Tasto, Bottone, Campo } from "pezzi.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export struct Azione { id: string, icona: string, nota: string }
+/** `tipo`: titolo, testo, errore, campo, segreto, area, si, scelta, riga, tasto, tasto2, rosso, schede, tinte, mese, settimana. */
+export struct Pezzo { tipo: string, id: string, icona: string, testo: string, nota: string, valore: string, segno: bool, spento: bool, tinta: color, scelto: int, voci: [string], tinte: [color], azioni: [Azione] }
+export struct Scheda { pezzi: [Pezzo] }
+export struct Impegno { id: string, titolo: string, tinta: color }
+export struct Giorno { id: string, numero: int, nome: string, oggi: bool, scelto: bool, fuori: bool, impegni: [Impegno], altri: int }
+/** An event in the week: day 0-6, minutes from midnight, and its place among those at the same time. */
+export struct Blocco { id: string, titolo: string, ora: string, tinta: color, giorno: int, da: int, a: int, colonna: int, colonne: int }
+export global G {
+    in property <[Giorno]> giorni; in property <[Blocco]> blocchi; in property <int> adesso; in property <int> oggi: -1; in property <[string]> settimana;
+}
+
+component Leva inherits Rectangle {
+    in property <bool> si; width: 44px; height: 26px; border-radius: 13px; background: si ? C.pieno : C.bordo-forte;
+    animate background { duration: 140ms; }
+    Rectangle { width: 20px; height: 20px; border-radius: 10px; background: white; y: 3px; x: si ? 21px : 3px; animate x { duration: 140ms; easing: ease-out; } }
+}
+component Mese inherits Rectangle {
+    callback fai(string, string, length, length);
+    height: 30px + 98px * ceil(G.giorni.length / 7);
+    for g[i] in G.giorni: Rectangle {
+        x: parent.width / 7 * mod(i, 7); y: 30px + 98px * floor(i / 7); width: parent.width / 7; height: 98px; clip: true;
+        background: g.scelto ? C.attivo : t.has-hover ? C.sopra : transparent; border-width: 0.5px; border-color: C.bordo;
+        accessible-role: button; accessible-label: g.nome;
+        t := TouchArea { clicked => { fai("giorno", g.id, 0, 0); } double-clicked => { fai("nuovo", g.id, 0, 0); } }
+        VerticalLayout { padding: 4px; spacing: 2px; alignment: start;
+            HorizontalLayout { height: 22px; alignment: start; Rectangle { width: 22px; border-radius: 11px; background: g.oggi ? C.pieno : transparent; Text { text: g.numero; font-size: 12.5px; font-weight: g.oggi || g.scelto ? 700 : 400; color: g.oggi ? white : g.fuori ? C.tenue.with-alpha(60%) : C.testo; } } }
+            for e in g.impegni: Rectangle { height: 17px; border-radius: 5px; background: e.tinta.with-alpha(22%); clip: true;
+                TouchArea { mouse-cursor: pointer; clicked => { fai("evento", e.id, 0, 0); } }
+                Text { x: 5px; width: parent.width - 8px; text: e.titolo; font-size: 11px; font-weight: 500; color: C.testo; overflow: elide; vertical-alignment: center; } }
+            if g.altri > 0: Text { text: "+" + g.altri; font-size: 10.5px; color: C.tenue; }
+        }
+    }
+    for n[i] in G.settimana: Text { x: parent.width / 7 * i; y: 0; width: parent.width / 7; height: 30px; text: n; font-size: 12px; font-weight: 600; color: C.tenue; horizontal-alignment: center; vertical-alignment: center; }
+}
+component Settimana inherits Rectangle {
+    callback fai(string, string, length, length);
+    property <length> ora: 44px; property <length> sx: 44px; property <length> largo: (self.width - sx) / 7; property <length> su: 74px;
+    height: su + 24 * ora;
+    for g[i] in G.giorni: Rectangle { x: sx + largo * i; y: 0; width: largo; height: su; clip: true;
+        VerticalLayout { alignment: start; spacing: 2px; padding-left: 2px; padding-right: 2px;
+            Text { text: g.nome + " " + g.numero; font-size: 13px; font-weight: 600; color: g.oggi ? C.accento : C.testo; horizontal-alignment: center; overflow: elide; }
+            for e in g.impegni: Rectangle { height: 17px; border-radius: 5px; background: e.tinta.with-alpha(26%); clip: true; TouchArea { mouse-cursor: pointer; clicked => { fai("evento", e.id, 0, 0); } } Text { x: 4px; width: parent.width - 6px; text: e.titolo; font-size: 11px; color: C.testo; overflow: elide; } } } }
+    for h in 24: Rectangle { x: 0; y: su + ora * h; width: root.width; height: ora;
+        Rectangle { x: sx; y: 0; width: parent.width - sx; height: 1px; background: C.bordo; }
+        Text { x: 0; y: -8px; width: sx - 8px; visible: h > 0; text: h + ":00"; font-size: 10.5px; color: C.tenue; horizontal-alignment: right; }
+        for d in 7: TouchArea { x: sx + largo * d; width: largo; height: ora; double-clicked => { fai("ora", d + " " + h, 0, 0); } } }
+    for d in 7: Rectangle { x: sx + largo * d; y: su; width: 1px; height: 24 * ora; background: C.bordo; }
+    for b in G.blocchi: Rectangle {
+        x: sx + largo * b.giorno + (largo - 4px) / b.colonne * b.colonna + 2px; y: su + ora * b.da / 60 + 1px; width: (largo - 4px) / b.colonne - 2px; height: max(15px, ora * (b.a - b.da) / 60 - 2px);
+        border-radius: 7px; background: C.superficie; clip: true;
+        Rectangle { border-radius: 7px; background: b.tinta.with-alpha(26%); }
+        Rectangle { x: 0; width: 3px; background: b.tinta; }
+        TouchArea { mouse-cursor: pointer; clicked => { fai("evento", b.id, 0, 0); } }
+        VerticalLayout { padding-left: 7px; padding-top: 2px; padding-right: 2px; alignment: start; Text { text: b.titolo; font-size: 11.5px; font-weight: 600; color: C.testo; overflow: elide; } Text { text: b.ora; font-size: 10.5px; color: C.testo2; overflow: elide; } } }
+    if G.oggi >= 0: Rectangle { x: sx + largo * G.oggi; y: su + ora * G.adesso / 60; width: largo; height: 2px; background: C.pericolo; }
+}
+
+component UnPezzo inherits VerticalLayout {
+    in property <Pezzo> p;
+    callback fai(string, string, length, length); callback scritto(string, string);
+    if p.tipo == "titolo": Text { text: p.testo; font-size: 15px; font-weight: 700; color: C.testo; wrap: word-wrap; }
+    if p.tipo == "testo": Text { text: p.testo; font-size: 13.5px; color: C.tenue; wrap: word-wrap; }
+    if p.tipo == "errore": Text { text: p.testo; font-size: 13.5px; color: C.pericolo; wrap: word-wrap; }
+    if p.tipo == "campo" || p.tipo == "segreto": VerticalLayout { spacing: 6px;
+        if p.testo != "": Text { text: p.testo; font-size: 13px; font-weight: 600; color: C.testo2; }
+        c := Campo { init => { self.testo = p.valore; } vuoto: p.nota; segreto: p.tipo == "segreto"; icona: p.icona; scritto => { root.scritto(p.id, self.testo); } invio => { fai(p.id, "invio", 0, 0); } } }
+    if p.tipo == "area": VerticalLayout { spacing: 6px;
+        if p.testo != "": Text { text: p.testo; font-size: 13px; font-weight: 600; color: C.testo2; }
+        Rectangle { border-radius: 14px; background: C.velo; border-width: a.has-focus ? 2px : 0; border-color: C.accento;
+            VerticalLayout { padding: 12px; a := TextInput { init => { self.text = p.valore; } single-line: false; wrap: word-wrap; min-height: 74px; font-size: 14px; color: C.testo; selection-background-color: C.pieno; selection-foreground-color: white; edited => { root.scritto(p.id, self.text); } } } } }
+    if p.tipo == "si": Rectangle { min-height: 40px; accessible-role: switch; accessible-label: p.testo; accessible-checked: p.segno; accessible-action-default => { fai(p.id, "", 0, 0); }
+        TouchArea { mouse-cursor: pointer; clicked => { fai(p.id, "", 0, 0); } }
+        HorizontalLayout { spacing: 14px;
+            VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: p.testo; font-size: 14.5px; color: C.testo; wrap: word-wrap; } if p.nota != "": Text { text: p.nota; font-size: 12.5px; color: C.tenue; wrap: word-wrap; } }
+            VerticalLayout { alignment: center; Leva { si: p.segno; } } } }
+    if p.tipo == "scelta": HorizontalLayout { spacing: 14px; height: 42px;
+        Text { text: p.testo; font-size: 14.5px; color: C.testo; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        s := Rectangle { border-radius: 14px; background: st.has-hover ? C.attivo : C.velo; max-width: 380px; accessible-role: combobox; accessible-label: p.testo; accessible-value: p.valore;
+            st := TouchArea { mouse-cursor: pointer; clicked => { fai(p.id, "", s.absolute-position.x, s.absolute-position.y + s.height + 4px); } }
+            HorizontalLayout { padding-left: 14px; padding-right: 10px; spacing: 8px; Text { text: p.valore; font-size: 14px; color: C.testo; vertical-alignment: center; overflow: elide; } VerticalLayout { alignment: center; Icona { nome: "i_giu"; misura: 15px; } } } } }
+    if p.tipo == "riga": Rectangle { min-height: 48px; border-radius: 12px; background: p.segno && rt.has-hover ? C.sopra : transparent;
+        rt := TouchArea { enabled: p.segno; mouse-cursor: p.segno ? pointer : default; clicked => { fai(p.id, "", 0, 0); } }
+        HorizontalLayout { spacing: 13px; padding-left: 4px; padding-top: 5px; padding-bottom: 5px;
+            if p.icona != "": VerticalLayout { alignment: center; Icona { nome: p.icona; tinta: p.tinta.alpha > 0 ? p.tinta : C.testo2; } }
+            if p.icona == "" && p.tinta.alpha > 0: VerticalLayout { alignment: center; Rectangle { width: 13px; height: 13px; border-radius: 6.5px; background: p.tinta; } }
+            VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 1px; Text { text: p.testo; font-size: 14.5px; font-weight: p.nota != "" ? 600 : 400; color: C.testo; wrap: word-wrap; min-width: 80px; } if p.nota != "": Text { text: p.nota; font-size: 12.5px; color: C.tenue; wrap: word-wrap; min-width: 80px; } }
+            if p.valore != "": Text { text: p.valore; font-size: 13px; color: C.tenue; vertical-alignment: center; }
+            for z in p.azioni: VerticalLayout { alignment: center;
+                if z.icona == "": Bottone { testo: z.nota; principale: false; alto: 34px; spento: p.spento; fai => { root.fai(p.id, z.id, self.absolute-position.x, self.absolute-position.y + 38px); } }
+                if z.icona != "": Tasto { icona: z.icona; nota: z.nota; dentro: 17px; spento: p.spento; fai => { root.fai(p.id, z.id, self.absolute-position.x, self.absolute-position.y + 38px); } } } } }
+    if p.tipo == "tasto" || p.tipo == "tasto2" || p.tipo == "rosso": HorizontalLayout { alignment: start; Bottone { testo: p.testo; icona: p.icona; principale: p.tipo == "tasto"; rosso: p.tipo == "rosso"; spento: p.spento; alto: 40px; fai => { root.fai(p.id, "", self.absolute-position.x, self.absolute-position.y + 44px); } } }
+    if p.tipo == "schede": Rectangle { height: 40px; border-radius: 20px; background: C.velo;
+        HorizontalLayout { padding: 3px; for v[i] in p.voci: Rectangle { border-radius: 17px; horizontal-stretch: 1; background: i == p.scelto ? C.superficie : lt.has-hover ? C.sopra : transparent; accessible-role: tab; accessible-label: v;
+            lt := TouchArea { mouse-cursor: pointer; clicked => { fai(p.id, i, 0, 0); } } Text { text: v; font-size: 13.5px; font-weight: i == p.scelto ? 600 : 400; color: i == p.scelto ? C.testo : C.testo2; overflow: elide; } } } }
+    if p.tipo == "tinte": HorizontalLayout { alignment: start; spacing: 10px; for t[i] in p.tinte: Rectangle { width: 34px; height: 34px; border-radius: 17px; border-width: i == p.scelto ? 3px : 0px; border-color: C.testo; Rectangle { width: 24px; height: 24px; border-radius: 12px; background: t; } TouchArea { mouse-cursor: pointer; clicked => { fai(p.id, i, 0, 0); } } } }
+    if p.tipo == "mese": Mese { fai(a, b, x, y) => { root.fai(a, b, x, y); } }
+    if p.tipo == "settimana": Settimana { fai(a, b, x, y) => { root.fai(a, b, x, y); } }
+}
+
+export component Foglio inherits Rectangle {
+    in property <string> titolo; in property <bool> indietro; in property <bool> largo; in property <[Scheda]> schede; in property <[Pezzo]> sopra; in property <[Pezzo]> piede; in property <bool> attesa;
+    callback fai(string, string, length, length); callback scritto(string, string); callback chiudi();
+    // Another page: from the top.
+    in property <int> giro; changed giro => { s.content-y = 0; }
+    background: C.fondo; clip: true;
+    TouchArea { }
+    VerticalLayout {
+        HorizontalLayout { height: 60px; padding-left: 16px; padding-right: 12px; spacing: 8px;
+            if indietro: VerticalLayout { alignment: center; Tasto { icona: "i_sinistra"; nota: T.t("Indietro"); fai => { chiudi(); } } }
+            Text { text: titolo; font-size: 21px; font-weight: 700; color: C.testo; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+            for p in sopra: VerticalLayout { alignment: center; if p.testo == "": Tasto { icona: p.icona; nota: p.nota; fai => { root.fai(p.id, "", self.absolute-position.x - 200px, self.absolute-position.y + 40px); } } if p.testo != "": Bottone { testo: p.testo; icona: p.icona; principale: p.tipo == "tasto"; alto: 36px; fai => { root.fai(p.id, "", self.absolute-position.x, self.absolute-position.y + 40px); } } }
+            if !indietro: VerticalLayout { alignment: center; Tasto { icona: "i_chiudi"; nota: T.t("Chiudi"); fai => { chiudi(); } } } }
+        Rectangle { height: 2px; clip: true; if attesa: Rectangle { width: 30%; x: (parent.width + self.width) * mod(animation-tick() / 1.1s, 1) - self.width; background: C.accento; } }
+        s := ScrollView { vertical-stretch: 1; horizontal-scrollbar-policy: always-off;
+            VerticalLayout { width: s.visible-width; alignment: start; padding-bottom: 24px; padding-top: 4px;
+                padding-left: max(18px, (s.visible-width - (largo ? 1200px : 760px)) / 2); padding-right: self.padding-left; spacing: 12px;
+                for c in schede: Rectangle { border-radius: 22px; background: C.superficie; VerticalLayout { padding: 18px; spacing: 10px; for p in c.pezzi: UnPezzo { p: p; fai(a, b, x, y) => { root.fai(a, b, x, y); } scritto(a, b) => { root.scritto(a, b); } } } } } }
+        if piede.length > 0: Rectangle { height: 66px; background: C.fondo; HorizontalLayout { padding: 12px; alignment: center; spacing: 12px; for p in piede: Bottone { testo: p.testo; icona: p.icona; principale: p.tipo == "tasto"; rosso: p.tipo == "rosso"; spento: p.spento; min-width: 150px; fai => { root.fai(p.id, "", self.absolute-position.x, self.absolute-position.y - 200px); } } } } }
+}

@@ -1,0 +1,67 @@
+// The message being written: the fields here, the text in a web view of its own placed over `testo-…` (src/scrivi.rs).
+import { C, T, I } from "tema.slint";
+import { Icona, Tasto, Bottone, Avatar } from "pezzi.slint";
+
+export struct Suggerimento { tipo: string, testo: string, nota: string, iniziali: string, tinta: color, foto: image }
+export struct Pronto { nome: string, peso: string, icona: string }
+
+component Riga inherits Rectangle {
+    in property <string> nome; in-out property <string> testo <=> i.text; in property <bool> fermo;
+    out property <bool> qui: i.has-focus;
+    callback scritto(); callback avanti();
+    public function fuoco() { i.focus(); i.set-selection-offsets(10000, 10000); }
+    height: 44px;
+    HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
+        Text { text: nome; width: 66px; font-size: 13.5px; color: C.tenue; vertical-alignment: center; overflow: elide; }
+        Rectangle { horizontal-stretch: 1; clip: true; i := TextInput { width: 100%; height: 100%; enabled: !fermo; font-size: 14.5px; color: C.testo; vertical-alignment: center; single-line: true; selection-background-color: C.pieno; selection-foreground-color: white; accessible-label: nome; edited => { scritto(); } accepted => { avanti(); } } }
+        @children
+    }
+    Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.bordo; }
+}
+export component Scrivi inherits Rectangle {
+    in-out property <string> a <=> ra.testo; in-out property <string> cc; in-out property <string> ccn; in-out property <string> oggetto <=> ro.testo; in-out property <bool> altri; in property <string> da; in property <string> titolo; in property <string> stato; in property <string> peso; in property <bool> peso-troppo; in property <int> pixel; in property <bool> occhio; in property <bool> fermo; in property <[Suggerimento]> suggerimenti; in property <[Pronto]> allegati;
+    callback fai(string, length, length); callback scritto(string, string); callback contatto(string); callback togli(int);
+    out property <length> testo-x: posto.absolute-position.x; out property <length> testo-y: posto.absolute-position.y; out property <length> testo-w: posto.width; out property <length> testo-h: posto.height;
+    public function fuoco(q: string) { if (q == "a") { ra.fuoco(); } if (q == "oggetto") { ro.fuoco(); } if (q == "cc") { rc.fuoco(); } if (q == "ccn") { rn.fuoco(); } }
+    background: C.superficie; clip: true;
+    TouchArea { }
+    VerticalLayout {
+        HorizontalLayout { height: 56px; padding-left: 22px; padding-right: 12px; spacing: 6px;
+            Text { text: titolo; font-size: 19px; font-weight: 700; color: C.testo; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Text { text: stato; font-size: 13px; color: C.tenue; vertical-alignment: center; }
+            VerticalLayout { alignment: center; Tasto { icona: "i_bozze"; nota: T.t("Salva bozza"); spento: fermo; fai => { root.fai("bozza", 0, 0); } } }
+            VerticalLayout { alignment: center; Tasto { icona: "i_chiudi"; nota: T.t("Chiudi"); fai => { root.fai("chiudi", 0, 0); } } } }
+        Rectangle { height: 44px;
+            HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
+                Text { text: T.t("Da"); width: 66px; font-size: 13.5px; color: C.tenue; vertical-alignment: center; }
+                d := Rectangle { horizontal-stretch: 1; dt := TouchArea { mouse-cursor: pointer; clicked => { root.fai("da", d.absolute-position.x, d.absolute-position.y + 40px); } }
+                    HorizontalLayout { alignment: start; spacing: 7px; Text { text: da; font-size: 14.5px; color: C.testo; vertical-alignment: center; overflow: elide; } VerticalLayout { alignment: center; Icona { nome: "i_giu"; misura: 14px; } } } }
+                VerticalLayout { alignment: center; visible: !altri; Tasto { icona: "i_persone"; nota: T.t("Cc e Ccn"); dentro: 17px; fai => { altri = true; rc.fuoco(); } } } }
+            Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.bordo; } }
+        ra := Riga { nome: T.t("A"); fermo: fermo; scritto => { root.scritto("a", self.testo); } avanti => { root.fai("avanti a", 0, 0); } }
+        rc := Riga { visible: altri; height: altri ? 44px : 0px; nome: "Cc"; fermo: fermo; testo <=> cc; scritto => { root.scritto("cc", self.testo); } avanti => { root.fai("avanti cc", 0, 0); } }
+        rn := Riga { visible: altri; height: altri ? 44px : 0px; nome: T.t("Ccn"); fermo: fermo; testo <=> ccn; scritto => { root.scritto("ccn", self.testo); } avanti => { root.fai("avanti ccn", 0, 0); } }
+        // They push the rest down instead of covering it: the text is in a window of its own, always on top.
+        for s[i] in suggerimenti: Rectangle { height: 42px; background: t.has-hover || i == 0 ? C.sopra : transparent;
+            t := TouchArea { mouse-cursor: pointer; clicked => { contatto(s.nota != "" ? s.nota : s.testo); } }
+            HorizontalLayout { padding-left: 98px; padding-right: 14px; spacing: 11px;
+                VerticalLayout { alignment: center; Avatar { misura: 28px; iniziali: s.iniziali; tinta: s.tinta; foto: s.foto; } }
+                Text { text: s.testo; font-size: 14px; color: C.testo; vertical-alignment: center; overflow: elide; }
+                Text { text: s.nota; font-size: 12.5px; color: C.tenue; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } }
+        ro := Riga { nome: T.t("Oggetto"); fermo: fermo; scritto => { root.scritto("oggetto", self.testo); } avanti => { root.fai("testo", 0, 0); } }
+        HorizontalLayout { height: 42px; padding-left: 16px; padding-right: 14px; spacing: 1px; alignment: start;
+            for z in [{ i: "i_grassetto", n: T.t("Grassetto"), f: "bold" }, { i: "i_corsivo", n: T.t("Corsivo"), f: "italic" }, { i: "i_sottolineato", n: T.t("Sottolineato"), f: "underline" }, { i: "i_barrato", n: T.t("Barrato"), f: "strikeThrough" }, { i: "i_elenco", n: T.t("Elenco puntato"), f: "insertUnorderedList" }, { i: "i_numeri", n: T.t("Elenco numerato"), f: "insertOrderedList" }, { i: "i_citazione", n: T.t("Citazione"), f: "cita" }, { i: "i_collega", n: T.t("Collegamento"), f: "link" }, { i: "i_togli_stile", n: T.t("Togli la formattazione"), f: "removeFormat" }]: VerticalLayout { alignment: center; Tasto { icona: z.i; nota: z.n; dentro: 17px; spento: fermo; fai => { root.fai("stile " + z.f, self.absolute-position.x, self.absolute-position.y + 40px); } } } }
+        posto := Rectangle { vertical-stretch: 1; min-height: 90px; background: C.superficie; }
+        if allegati.length > 0: Rectangle { height: 48px; Flickable { content-width: al.preferred-width; al := HorizontalLayout { padding-left: 22px; padding-right: 22px; padding-top: 8px; spacing: 8px; alignment: start;
+            for x[i] in allegati: Rectangle { border-radius: 14px; background: C.velo; HorizontalLayout { padding-left: 12px; padding-right: 3px; spacing: 8px;
+                VerticalLayout { alignment: center; Icona { nome: x.icona; misura: 16px; } } Text { text: x.nome; font-size: 13px; color: C.testo; vertical-alignment: center; max-width: 240px; overflow: elide; } Text { text: x.peso; font-size: 12px; color: C.tenue; vertical-alignment: center; }
+                VerticalLayout { alignment: center; Tasto { icona: "i_chiudi"; nota: T.t("Togli"); dentro: 14px; spento: fermo; fai => { togli(i); } } } } } } } }
+        HorizontalLayout { height: 64px; padding-left: 22px; padding-right: 14px; spacing: 8px;
+            VerticalLayout { alignment: center; Bottone { testo: T.t("Invia"); icona: "i_invia"; spento: fermo; fai => { root.fai("invia", 0, 0); } } }
+            VerticalLayout { alignment: center; Tasto { icona: "i_orologio"; nota: T.t("Invia più tardi"); spento: fermo; fai => { root.fai("tardi", self.absolute-position.x, self.absolute-position.y - 210px); } } }
+            VerticalLayout { alignment: center; Tasto { icona: "i_allegato"; nota: T.t("Allega file"); spento: fermo; fai => { root.fai("allega", 0, 0); } } }
+            if occhio: VerticalLayout { alignment: center; Tasto { icona: pixel == 0 ? "i_occhio_no" : "i_occhio"; nota: T.t("Pixel di lettura"); acceso: pixel > 0; spento: fermo; fai => { root.fai("pixel", self.absolute-position.x, self.absolute-position.y - 130px); } } }
+            Text { text: peso; font-size: 12.5px; color: peso-troppo ? C.pericolo : C.tenue; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            VerticalLayout { alignment: center; Tasto { icona: "i_elimina"; nota: T.t("Butta via"); fai => { root.fai("butta", 0, 0); } } } }
+    }
+}
