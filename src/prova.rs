@@ -40,6 +40,11 @@ fn fai(a: &Rc<App>, c: &str, arg: &str) {
         "rispondi" => f.invoke_comando("rispondi".into(), 0.0, 0.0),
         "archivia" => f.invoke_comando("archivia".into(), 0.0, 0.0),
         "scrivi" => crate::scrivi::nuovo(a),
+        // The message being written: "campo a ida", "testo Ciao", "componi invia".
+        "campo" => if let Some((k, t)) = arg.split_once(' ') { match k { "a" => f.set_s_a(t.into()), "cc" => f.set_s_cc(t.into()), _ => f.set_s_oggetto(t.into()) } crate::scrivi::scritto(a, k, t) },
+        "contatto" => crate::scrivi::contatto(a, arg),
+        "componi" => crate::scrivi::tocco(a, arg, 700.0, 300.0),
+        "editore" => println!("editore: {} lettere", crate::scrivi::prova()),
         "altro" => crate::altro::apri(a, arg),
         x => crate::altro::prova(a, x, arg),
     }

@@ -267,7 +267,7 @@ pub fn scritto(a: &Rc<App>, k: &str, t: &str) {
     let parola = dest::scrivendo(t);
     if parola.is_empty() { return senza_suggerimenti(a) }
     let Some(giro) = st(|s| { s.campo = k.into(); s.cerca += 1; s.cerca }) else { return };
-    T.with(|x| x.1.start(TimerMode::SingleShot, Duration::from_millis(140), move || con(|a| {
+    T.with(|x| x.1.start(TimerMode::SingleShot, Duration::from_millis(140), move || { let parola = parola.clone(); con(|a| {
         let api = a.api.clone();
         a.fai(async move { api.leggi(&format!("api/recipients?q={}", q(&parola))).await }, move |a, r| {
             if st(|s| s.cerca) != Some(giro) { return }
@@ -278,7 +278,7 @@ pub fn scritto(a: &Rc<App>, k: &str, t: &str) {
             a.f.set_s_suggerimenti(modello(l.iter().map(|p| Suggerimento { tipo: "contatto".into(), testo: p.vista().into(), nota: if p.name.trim().is_empty() { "".into() } else { p.address.as_str().into() }, iniziali: temi::iniziali(p.vista()).into(), tinta: temi::tinta_di(&p.address), ..Default::default() }).collect()));
             st(|s| s.trovati = l);
         });
-    })));
+    }) }));
 }
 pub fn contatto(a: &Rc<App>, indirizzo: &str) {
     let Some((k, p)) = st(|s| (s.campo.clone(), s.trovati.iter().find(|p| p.address == indirizzo).cloned())) else { return };

@@ -48,7 +48,7 @@ pub fn gia_aperta(dir: &Path) -> bool {
 fn chiama(mut c: TcpStream, parola: &str) -> bool {
     let _ = c.set_read_timeout(Some(Duration::from_secs(1)));
     let mut b = vec![0; parola.len()];
-    c.read_exact(&mut b).is_ok() && ring::constant_time::verify_slices_are_equal(&b, parola.as_bytes()).is_ok() && c.write_all(b"si").is_ok()
+    c.read_exact(&mut b).is_ok() && b.iter().zip(parola.as_bytes()).fold(0, |d, (x, y)| d | (x ^ y)) == 0 && c.write_all(b"si").is_ok()
 }
 
 #[cfg(test)]
