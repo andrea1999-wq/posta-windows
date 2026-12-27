@@ -10,6 +10,7 @@ mod filtri;
 mod pagina;
 mod rete;
 mod scorta;
+mod stato;
 mod tempo;
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{cell::RefCell, rc::Rc, time::Duration};
