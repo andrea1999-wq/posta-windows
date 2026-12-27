@@ -147,10 +147,10 @@ fn choices(l: &[Value], which_ones: usize) -> Vec<Value> { l.iter().filter(|m| w
 pub fn openings(r: &Value, many_of: bool) -> String {
     let t = |k: &str| dates::instant(s(r, k)).map(dates::whole_one).unwrap_or_default();
     if n(r, "opens") > 0 && r["first"].is_string() {
-        let o = if many_of { tr!("Aperto da almeno un destinatario: {0}", t("first")) } else { tr!("Aperto: {0}", t("first")) };
+        let o = if many_of { tr!("Probabilmente letto da almeno un destinatario: {0}", t("first")) } else { tr!("Probabilmente letto: {0}", t("first")) };
         return if n(r, "opens") > 1 && r["last"].is_string() { format!("{o} · {}", tr!("{0} volte, l'ultima {1}", n(r, "opens"), t("last"))) } else { o };
     }
-    if r["auto"] == true { tr!("Forse aperto: il programma del destinatario scarica le immagini da solo, quindi non si può dire.") } else { tr!("Non risulta aperto. Se il destinatario blocca le immagini, non si può sapere.") }
+    if r["auto"] == true { tr!("Scaricato in automatico da un programma: forse non è stato letto.") } else { tr!("Non risulta aperto. Se il destinatario blocca le immagini, non si può sapere.") }
 }
 fn pixel(a: &Rc<App>) {
     let d = datum("tutte");
@@ -170,7 +170,7 @@ fn pixel(a: &Rc<App>) {
         let r = &m["reads"];
         let opened = n(r, "opens") > 0;
         let to_whom = people(&m["to"]);
-        let outcome = if opened { tr!("Aperta") } else if dates::instant(s(&m, "sentAt")).unwrap_or(0) > chrono::Local::now().timestamp_millis() { tr!("Deve partire") } else if r["auto"] == true { tr!("Forse aperta") } else { tr!("Non aperta") };
+        let outcome = if opened { tr!("Probabilmente letta") } else if dates::instant(s(&m, "sentAt")).unwrap_or(0) > chrono::Local::now().timestamp_millis() { tr!("Deve partire") } else if r["auto"] == true { tr!("Scaricata in automatico, forse non letta") } else { tr!("Non risulta aperta") };
         let mut hint = vec![];
         if !to_whom.is_empty() { hint.push(tr!("A: {0}", to_whom.iter().map(|p| p.view()).collect::<Vec<_>>().join(", "))) }
         hint.push(moment(s(&m, "sentAt")));
@@ -254,7 +254,7 @@ mod tests {
         let l = [json!({"reads": {"opens": 2}}), json!({"reads": {"opens": 0, "auto": true}}), json!({})];
         assert_eq!((choices(&l, 0).len(), choices(&l, 1).len(), choices(&l, 2).len()), (3, 1, 2));
         let r = json!({"opens": 2, "first": "2026-03-01T08:00:00Z", "last": "2026-03-02T08:00:00Z"});
-        assert!(openings(&r, false).starts_with("Aperto: ") && openings(&r, true).contains("almeno") && openings(&r, false).contains("2 volte") && openings(&l[1]["reads"], false).starts_with("Forse"));
+        assert!(openings(&r, false).starts_with("Probabilmente letto: ") && openings(&r, true).contains("almeno") && openings(&r, false).contains("2 volte") && openings(&l[1]["reads"], false).starts_with("Scaricato"));
     }
     #[test]
     fn outgoing() {
