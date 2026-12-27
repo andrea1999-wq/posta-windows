@@ -5,8 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 mkdir -p uscita strumenti; D=$PWD/uscita/AppDir; rm -rf "$D"; mkdir -p "$D/usr/lib"
-[ -e strumenti/linuxdeploy ] || curl -fsSLo strumenti/linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-[ -e strumenti/linuxdeploy-plugin-gtk.sh ] || curl -fsSLo strumenti/linuxdeploy-plugin-gtk.sh https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh
+[ -e strumenti/linuxdeploy ] || curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o strumenti/linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+[ -e strumenti/linuxdeploy-plugin-gtk.sh ] || curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o strumenti/linuxdeploy-plugin-gtk.sh https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/master/linuxdeploy-plugin-gtk.sh
 chmod +x strumenti/*; export PATH=$PWD/strumenti:$PATH APPIMAGE_EXTRACT_AND_RUN=1 DEPLOY_GTK_VERSION=3 NO_STRIP=1
 cat > uscita/posta-pc.desktop <<X
 [Desktop Entry]
@@ -31,6 +31,6 @@ cd "$D/usr" && exec ./bin/PostaPC "$@"
 X
 chmod +x "$D/AppRun"
 f=uscita/PostaPC-$v-x86_64.AppImage
-curl -fsSLo strumenti/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage; chmod +x strumenti/appimagetool
+curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o strumenti/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage; chmod +x strumenti/appimagetool
 ARCH=x86_64 strumenti/appimagetool "$D" "$f"
 rm -rf "$D" uscita/posta-pc.*; ls -l "$f"
