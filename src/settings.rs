@@ -59,7 +59,7 @@ fn look(a: &Rc<App>) {
     c.icon_button("tasto2", "", tr!("Rimetti le larghezze di serie"), |a| arrange(a, |i| { i.menu_width = 240.0; i.list_width = 400.0 }));
     c.tab();
     yes(a, &mut c, tr!("Posta smart"), tr!("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto."), "smartInbox", look);
-    yes(a, &mut c, tr!("Foto dei mittenti"), tr!("Il server le cerca su Gravatar, Libravatar o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali."), "contactPhotos", look);
+    yes(a, &mut c, tr!("Foto dei mittenti"), tr!("Il server le cerca su Gravatar, Libravatar, DuckDuckGo o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali."), "contactPhotos", look);
     between(a, &mut c, tr!("Messaggi per pagina"), "pageSize", [25, 50, 100].iter().map(|n| ((*n).into(), n.to_string())).collect(), look);
     show(c, a, "aspetto");
 }

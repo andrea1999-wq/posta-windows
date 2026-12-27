@@ -532,7 +532,7 @@
   "Posta smart": "Smart inbox",
   "Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.": "Splits new mail into People, Notifications and Newsletters. You can correct a sender’s group from the open message.",
   "Foto dei mittenti": "Sender photos",
-  "Il server le cerca su Gravatar, Libravatar o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali.": "The server looks them up on Gravatar, Libravatar or the sender’s website: those services see whose photo is requested, never your IP address. When off, you see initials.",
+  "Il server le cerca su Gravatar, Libravatar, DuckDuckGo o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali.": "The server looks them up on Gravatar, Libravatar, DuckDuckGo or the sender’s website: those services see whose photo is requested, never your IP address. When off, you see initials.",
   "Scorri a destra": "Swipe right",
   "Scorri a sinistra": "Swipe left",
   "Messaggi per pagina": "Messages per page",

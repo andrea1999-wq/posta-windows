@@ -532,7 +532,7 @@
   "Posta smart": "Smarter Posteingang",
   "Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto.": "Teilt neue E-Mails in Personen, Benachrichtigungen und Newsletter auf. Die Gruppe eines Absenders korrigierst du in der geöffneten Nachricht.",
   "Foto dei mittenti": "Fotos der Absender",
-  "Il server le cerca su Gravatar, Libravatar o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali.": "Der Server sucht sie bei Gravatar, Libravatar oder auf der Website des Absenders: Diese Dienste sehen, wessen Foto gesucht wird, nie deine IP-Adresse. Ausgeschaltet siehst du die Initialen.",
+  "Il server le cerca su Gravatar, Libravatar, DuckDuckGo o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali.": "Der Server sucht sie bei Gravatar, Libravatar, DuckDuckGo oder auf der Website des Absenders: Diese Dienste sehen, wessen Foto gesucht wird, nie deine IP-Adresse. Ausgeschaltet siehst du die Initialen.",
   "Scorri a destra": "Nach rechts wischen",
   "Scorri a sinistra": "Nach links wischen",
   "Messaggi per pagina": "Nachrichten pro Seite",
