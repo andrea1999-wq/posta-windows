@@ -228,6 +228,7 @@ fn crea(a: &Rc<App>, giro: u64, dove: Posto, html: &str) -> wry::Result<WebView>
         .with_drag_drop_handler(|e| { if let DragDropEvent::Drop { paths, .. } = e { poi(move |a| aggiungi(a, paths)) } true })
         .build_as_child(&a.f.window().window_handle())
 }
+fn fuoco(a: &App, k: &str) { premuta(); a.f.invoke_s_fuoco(k.into()) }
 /// The window was pressed: the keyboard goes back from the page to it. Neither Windows nor X11 do it by themselves.
 pub fn premuta() { V.with_borrow(|v| if let Some(v) = v { let _ = v.v.focus_parent(); }) }
 fn arrivato(a: &Rc<App>, giro: u64, t: &str) {
@@ -238,7 +239,7 @@ fn arrivato(a: &Rc<App>, giro: u64, t: &str) {
             st(|s| { s.html = v["v"].as_str().unwrap_or("").into(); s.pronto = true; s.ultimo = Some(Instant::now()) });
             a.f.set_s_fermo(false);
             let ora = impronta(a); st(|s| { s.salvato = ora.clone(); s.prima = ora });
-            if a.f.get_s_a().is_empty() { a.f.invoke_s_fuoco("a".into()) } else { nel_testo() }
+            if a.f.get_s_a().is_empty() { fuoco(a, "a") } else { nel_testo() }
         }
         "html" => { st(|s| s.html = v["v"].as_str().unwrap_or("").into()); }
         "letto" => { let f = st(|s| { if s.attesa.as_ref().is_none_or(|x| Some(x.0) != v["v"]["n"].as_u64()) { return None } s.html = v["v"]["html"].as_str().unwrap_or("").into(); s.attesa.take() }).flatten(); if let Some((_, f)) = f { f(a) } }
@@ -284,7 +285,7 @@ pub fn contatto(a: &Rc<App>, indirizzo: &str) {
     let Some((k, p)) = st(|s| (s.campo.clone(), s.trovati.iter().find(|p| p.address == indirizzo).cloned())) else { return };
     let p = p.unwrap_or_else(|| dest::leggi(indirizzo));
     metti_campo(a, &k, &dest::con(&campo(a, &k), &dest::intero(&p)));
-    senza_suggerimenti(a); a.f.invoke_s_fuoco(k.as_str().into());
+    senza_suggerimenti(a); fuoco(a, &k);
 }
 pub fn togli(a: &Rc<App>, n: usize) {
     let link = st(|s| {
@@ -391,7 +392,7 @@ fn ferma(a: &App, si: bool) { st(|s| s.inviando = si); a.f.set_s_fermo(si); if !
 fn invia(a: &Rc<App>, quando: Option<i64>) {
     if !st(|s| s.pronto && !s.inviando).unwrap_or(false) { return }
     let c = campi(a);
-    if c[..3].iter().all(|x| dest::pulito(x).is_empty()) { a.f.invoke_s_fuoco("a".into()); return a.di(&tr!("Aggiungi almeno un destinatario")) }
+    if c[..3].iter().all(|x| dest::pulito(x).is_empty()) { fuoco(a, "a"); return a.di(&tr!("Aggiungi almeno un destinatario")) }
     if let Some(x) = c[..3].iter().find_map(|x| dest::sbagliato(x)) { return a.di(&tr!("Questo indirizzo non va: {0}", x)) }
     if st(|s| s.sale.is_some()).unwrap_or(false) { return a.di(&tr!("Aspetta che finisca il caricamento, o fermalo.")) }
     // With another mailbox chosen, what was fine before may be too much.
@@ -490,6 +491,8 @@ fn via(a: &App) {
     premuta(); V.set(None);
     a.f.set_s_pronto(false); a.f.set_scrivo(false); a.f.invoke_fuoco_elenco();
 }
+/// Signed out: what was being written stays on the server, in its automatic save, for whoever signs in again.
+pub fn lascia(a: &App) { if aperto() { via(a) } }
 /// Without keeping it: nobody will get the links, and the files must not stay there for nothing.
 fn esci(a: &App) {
     if let Some(l) = st(|s| std::mem::take(&mut s.orfani)).filter(|l| !l.is_empty()) { let api = a.api.clone(); a.rt.spawn(async move { for x in l { carico::togli(&api, &x).await } }); }
@@ -560,7 +563,7 @@ pub fn tocco(a: &Rc<App>, che: &str, x: f32, y: f32) {
             if let Some(p) = primo && !dest::valido(&dest::scrivendo(&campo(a, resto))) { return contatto(a, &p) }
             let t = campo(a, resto); if !dest::scrivendo(&t).is_empty() { metti_campo(a, resto, &(dest::pulito(&t) + ", ")) }
             senza_suggerimenti(a);
-            a.f.invoke_s_fuoco(match resto { "a" if a.f.get_s_altri() => "cc", "cc" => "ccn", _ => "oggetto" }.into());
+            fuoco(a, match resto { "a" if a.f.get_s_altri() => "cc", "cc" => "ccn", _ => "oggetto" });
         }
         _ => {}
     }

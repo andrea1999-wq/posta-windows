@@ -1,5 +1,6 @@
 # As foto.sh, on Windows.
 Set-Location "$PSScriptRoot/.."
+try { Set-DisplayResolution -Width 1600 -Height 1000 -Force } catch { "schermo com'è: $_" }
 Remove-Item foto -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force foto/segni | Out-Null
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 $s = Start-Process python -ArgumentList 'prove/finto.py','8099' -PassThru -WindowStyle Hidden

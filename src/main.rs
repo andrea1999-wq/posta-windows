@@ -38,11 +38,21 @@ mod vassoio;
 use slint::{CloseRequestResponse, Timer, TimerMode};
 use std::{rc::Rc, sync::Arc, time::Duration};
 slint::include_modules!();
+/// XErrorEvent, as Xlib defines it. From 128 on the errors belong to extensions such as GLX; 3 and 9 are windows already gone.
+#[cfg(target_os = "linux")]
+#[allow(dead_code)]
+#[repr(C)]
+struct ErroreX { tipo: std::ffi::c_int, schermo: *mut std::ffi::c_void, cosa: std::ffi::c_ulong, numero: std::ffi::c_ulong, codice: u8, richiesta: u8, minore: u8 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The web view needs X11: under Wayland both go through XWayland.
     #[cfg(target_os = "linux")]
-    { unsafe { std::env::set_var("GDK_BACKEND", "x11"); std::env::remove_var("WAYLAND_DISPLAY") }; gtk::init()?; }
+    { unsafe { std::env::set_var("GDK_BACKEND", "x11"); std::env::remove_var("WAYLAND_DISPLAY");
+        // The page is only text and pictures: without the graphics card it's just as fast, and it never comes out blank.
+        for v in ["WEBKIT_DISABLE_COMPOSITING_MODE", "WEBKIT_DISABLE_DMABUF_RENDERER"] { if std::env::var_os(v).is_none() { std::env::set_var(v, "1") } } }
+      gtk::init()?;
+      // GTK and WebKit have connections of their own, but Xlib tells errors to everyone: the window would take theirs for its own and stop.
+      slint::winit_030::winit::platform::x11::register_xlib_error_hook(Box::new(|_, e| { let e = unsafe { &*(e as *const ErroreX) }; eprintln!("X11: errore {} alla richiesta {}", e.codice, e.richiesta); e.codice >= 128 || e.codice == 3 || e.codice == 9 })); }
     let nascosta = std::env::args().any(|a| a == avvio::NASCOSTA);
     // Elsewhere with POSTA_PC_DATI: to try it without touching the real one.
     let dir = std::env::var_os("POSTA_PC_DATI").map(Into::into).unwrap_or_else(|| dirs::data_local_dir().unwrap_or_default().join("it.posta.pc"));

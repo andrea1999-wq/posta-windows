@@ -76,8 +76,8 @@ component UnPezzo inherits VerticalLayout {
             VerticalLayout { padding: 12px; a := TextInput { init => { self.text = p.valore; } single-line: false; wrap: word-wrap; min-height: 74px; font-size: 14px; color: C.testo; selection-background-color: C.pieno; selection-foreground-color: white; edited => { root.scritto(p.id, self.text); } } } } }
     if p.tipo == "si": Rectangle { min-height: 40px; accessible-role: switch; accessible-label: p.testo; accessible-checked: p.segno; accessible-action-default => { fai(p.id, "", 0, 0); }
         TouchArea { mouse-cursor: pointer; clicked => { fai(p.id, "", 0, 0); } }
-        HorizontalLayout { spacing: 14px;
-            VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: p.testo; font-size: 14.5px; color: C.testo; wrap: word-wrap; } if p.nota != "": Text { text: p.nota; font-size: 12.5px; color: C.tenue; wrap: word-wrap; } }
+        HorizontalLayout { spacing: 14px; padding-top: 6px; padding-bottom: 6px;
+            VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; Text { text: p.testo; font-size: 14.5px; color: C.testo; wrap: word-wrap; } if p.nota != "": Text { text: p.nota; font-size: 12.5px; color: C.tenue; wrap: word-wrap; } }
             VerticalLayout { alignment: center; Leva { si: p.segno; } } } }
     if p.tipo == "scelta": HorizontalLayout { spacing: 14px; height: 42px;
         Text { text: p.testo; font-size: 14.5px; color: C.testo; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }

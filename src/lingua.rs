@@ -68,6 +68,8 @@ mod prove {
             for f in std::fs::read_dir(radice.join(d)).unwrap().map(|f| f.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == e)) {
                 let s = std::fs::read_to_string(&f).unwrap();
                 for x in s.split("#[cfg(test)]").next().unwrap().split(prima).skip(1) {
+                    // "include_str!" ends the same way.
+                    if x.starts_with("../") || x.starts_with("editore") { continue }
                     let Some(fine) = x.char_indices().find(|(i, c)| *c == '"' && !x[..*i].ends_with('\\')) else { continue };
                     let k = x[..fine.0].replace("\\\"", "\""); quanti += 1;
                     if !TESTI.contains_key(&k) { mancano.insert(k); }

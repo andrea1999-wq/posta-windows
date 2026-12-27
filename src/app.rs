@@ -19,6 +19,8 @@ pub struct App {
     certificato: RefCell<Option<(String, String)>>, mossa: Cell<Option<Instant>>,
 }
 thread_local!(static APP: OnceCell<Rc<App>> = const { OnceCell::new() });
+/// Whether the message left halfway has already been looked for, since the last sign-in.
+thread_local!(static RIPRESO: Cell<bool> = const { Cell::new(false) });
 /// From wherever: on the window's thread, as soon as possible.
 pub fn poi(f: impl FnOnce(&Rc<App>) + Send + 'static) { let _ = slint::invoke_from_event_loop(move || con(f)); }
 pub fn con(f: impl FnOnce(&Rc<App>)) { if let Some(a) = APP.with(|a| a.get().cloned()) { f(&a) } }
@@ -76,7 +78,7 @@ impl App {
 
     // ---- look ----
     pub fn tema(&self) -> &'static temi::Tema { let s = self.f.get_pc_scuro(); temi::tema(&self.dati.leggi().tema, s) }
-    pub fn colori(&self) { let i = self.dati.leggi(); self.tema().applica(&self.f, &i.tinta); if self.aperta.borrow().is_some() { self.disegna_testo() } }
+    pub fn colori(&self) { let i = self.dati.leggi(); self.tema().applica(&self.f, &i.tinta); self.barra(); if self.aperta.borrow().is_some() { self.disegna_testo() } }
     /// What the user chose in Posta, on any device, applies here too.
     fn segui(self: &Rc<Self>) {
         let (tema, tinta, l) = { let p = self.p.borrow(); let s = |k: &str| p.preferenza(k).as_str().map(String::from); (s("theme").unwrap_or("system".into()), s("accent").unwrap_or("blue".into()), s("language")) };
@@ -110,7 +112,7 @@ impl App {
         self.svuota();
         self.f.set_schermata("accesso".into());
     }
-    pub fn svuota(&self) { self.scorta.svuota(); *self.p.borrow_mut() = Posta::default(); self.chiudi_lettura(); self.foto.borrow_mut().clear(); self.modello.set_vec(vec![]); self.f.set_cartelle(modello(vec![])); }
+    pub fn svuota(self: &Rc<Self>) { crate::scrivi::lascia(self); crate::altro::chiudi(self); RIPRESO.set(false); self.scorta.svuota(); *self.p.borrow_mut() = Posta::default(); self.chiudi_lettura(); self.foto.borrow_mut().clear(); self.modello.set_vec(vec![]); self.f.set_cartelle(modello(vec![])); }
     fn io(self: &Rc<Self>) {
         let api = self.api.clone();
         let s = self.scorta.clone();
@@ -121,7 +123,7 @@ impl App {
     }
     pub fn cartelle(self: &Rc<Self>) {
         let (api, s) = (self.api.clone(), self.scorta.clone());
-        self.fai(async move { let g = s.giro(); let (c, f) = tokio::try_join!(api.leggi("api/accounts"), api.leggi("api/folders"))?; s.scrivi("caselle", c.to_string().as_bytes(), g); s.scrivi("cartelle", f.to_string().as_bytes(), g); Ok((c, f)) }, |a, r| if let Ok((c, f)) = r { a.metti_caselle(&c); a.metti_cartelle(&f); a.disegna(); thread_local!(static RIPRESO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }); if !RIPRESO.replace(true) { crate::scrivi::riprendi(a) } });
+        self.fai(async move { let g = s.giro(); let (c, f) = tokio::try_join!(api.leggi("api/accounts"), api.leggi("api/folders"))?; s.scrivi("caselle", c.to_string().as_bytes(), g); s.scrivi("cartelle", f.to_string().as_bytes(), g); Ok((c, f)) }, |a, r| if let Ok((c, f)) = r { a.metti_caselle(&c); a.metti_cartelle(&f); a.disegna(); if !RIPRESO.replace(true) { crate::scrivi::riprendi(a) } });
         for (via, quale) in [("api/outbox", 0), ("api/topics", 1), ("api/starred/unread", 2), ("api/searches", 3)] {
             let api = self.api.clone();
             self.fai(async move { api.leggi(via).await }, move |a, r| if let Ok(v) = r {
@@ -742,8 +744,33 @@ impl App {
         }) });
     }
     // ---- the window ----
+    /// The title bar follows the theme too.
+    fn barra(&self) {
+        #[cfg(windows)]
+        {
+            use windows::Win32::{Foundation::HWND, Graphics::Dwm::{DWMWA_CAPTION_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute}};
+            let h = crate::blocco::finestra(self);
+            if h == 0 { return }
+            let t = self.tema(); let (scuro, f) = (t.scuro as i32, t.tinte[0]);
+            // Windows wants the colour the other way round; before Windows 11 it ignores it.
+            let bgr = (f & 0xff) << 16 | f & 0xff00 | f >> 16;
+            unsafe { let _ = DwmSetWindowAttribute(HWND(h as *mut _), DWMWA_USE_IMMERSIVE_DARK_MODE, (&raw const scuro).cast(), 4); let _ = DwmSetWindowAttribute(HWND(h as *mut _), DWMWA_CAPTION_COLOR, (&raw const bgr).cast(), 4); }
+        }
+    }
+    /// The first time it's shown: all of it on the screen, whole if the screen is small.
+    fn dentro_schermo(&self) {
+        use slint::winit_030::{WinitWindowAccessor, winit::dpi::PhysicalPosition};
+        self.f.window().with_winit_window(|w| {
+            let (Some(m), Ok(p)) = (w.current_monitor(), w.outer_position()) else { return };
+            match posto_giusto((p.x, p.y), w.outer_size().into(), m.position().into(), m.size().into()) { None => w.set_maximized(true), Some((x, y)) if (x, y) != (p.x, p.y) => w.set_outer_position(PhysicalPosition::new(x, y)), _ => {} }
+        });
+    }
     pub fn davanti(self: &Rc<Self>) {
+        thread_local!(static VISTA: Cell<bool> = const { Cell::new(false) });
+        let prima = !VISTA.replace(true);
         let _ = self.f.show();
+        self.barra();
+        if prima { slint::Timer::single_shot(Duration::from_millis(60), || con(|a| { a.barra(); a.dentro_schermo() })) }
         self.f.window().set_minimized(false);
         #[cfg(windows)]
         { let h = crate::blocco::finestra(self); if h != 0 { unsafe { let _ = windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow(windows::Win32::Foundation::HWND(h as *mut _)); } } }
@@ -783,6 +810,11 @@ impl App {
 struct SoloQui<T>(T);
 unsafe impl<T> Send for SoloQui<T> {}
 
+/// Where a window goes so that it stays on its screen; None: it doesn't fit. The bar at the bottom takes some room.
+fn posto_giusto(p: (i32, i32), g: (u32, u32), schermo: (i32, i32), misura: (u32, u32)) -> Option<(i32, i32)> {
+    let (l, a) = (misura.0 as i32 - g.0 as i32, misura.1 as i32 - 60 - g.1 as i32);
+    (l >= 0 && a >= 0).then(|| (p.0.clamp(schermo.0, schermo.0 + l), p.1.clamp(schermo.1, schermo.1 + a)))
+}
 pub fn voce(id: &str, icona: &str, nome: String) -> VoceSopra { VoceSopra { id: id.into(), icona: icona.into(), nome: nome.into(), nota: "".into(), rosso: false, segno: false, tinta: NIENTE } }
 fn icona_uso(u: &str) -> &'static str { match u { "inbox" => "i_arrivo", "sent" => "i_invia", "drafts" => "i_bozze", "archive" => "i_archivia", "all" => "i_tutte", "junk" => "i_spam", "trash" => "i_elimina", "flagged" => "i_stella", "snoozed" => "i_sveglia", _ => "i_cartella" } }
 async fn pagina(api: &Api, via: &str) -> Esito<stato::Pagina> { let v = api.leggi(via).await?; serde_json::from_value(v).map_err(|e| Errore::Server { testo: e.to_string(), stato: 0, scaduto: false, codice: false }) }
@@ -804,4 +836,17 @@ fn aggiorna<T: Clone + PartialEq + 'static>(m: &VecModel<T>, l: Vec<T>) {
     let prima = m.row_count();
     for (n, x) in l.iter().take(prima).enumerate() { if m.row_data(n).as_ref() != Some(x) { m.set_row_data(n, x.clone()) } }
     if l.len() > prima { m.extend(l.into_iter().skip(prima)) } else { while m.row_count() > l.len() { m.remove(m.row_count() - 1); } }
+}
+
+#[cfg(test)]
+mod prove {
+    use super::*;
+    #[test]
+    fn finestra_sullo_schermo() {
+        let s = (1920, 1080);
+        assert_eq!(posto_giusto((900, 500), (1280, 820), (0, 0), s), Some((640, 200)));
+        assert_eq!(posto_giusto((100, 50), (1280, 820), (0, 0), s), Some((100, 50)));
+        assert_eq!(posto_giusto((0, 0), (1280, 820), (-1920, 0), s), Some((-1280, 0)));
+        assert_eq!(posto_giusto((0, 0), (1280, 820), (0, 0), (1024, 768)), None);
+    }
 }
