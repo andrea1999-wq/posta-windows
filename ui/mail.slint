@@ -1,0 +1,321 @@
+import { C, T, I } from "theme.slint";
+import { Glyph, IconButton, Button, Field, Avatar, MenuEntry, Splitter } from "parts.slint";
+import { ListView, ScrollView, Palette } from "std-widgets.slint";
+import { Sheet, Action, Piece, TabCard, CalendarItem, Day, Lock, G } from "sheet.slint";
+import { Write, Ready, Suggestion } from "compose.slint";
+export { Suggestion, Action, Piece, TabCard, CalendarItem, Day, Lock, G, Ready }
+export { C, T, I }
+
+export struct FolderEntry { variant: string, id: string, mail-folder: string, glyph: string, label: string, number: int, chosen: bool, red: bool, indent: int, tint: color, opened: bool,
+    // Where it stands in the card of its mailbox: 0 none, 1 alone, 2 first, 3 in between, 4 last.
+    card: int, fresh: bool, leaving: bool }
+export struct ListRow { key: string, who: string, subject-line: string, preview: string, data: string, how-many: int, is-read: bool, star: bool, answer: bool, attachments: bool, draft: bool, suspicious: bool, initials: string, tint: color, photo: image, mailbox: color, chosen: bool, marked-one: bool,
+    // On the first row of a group: which one, its name and how many.
+    group: string, group-label: string, group-count: int, fresh: bool, leaving: bool }
+export struct ThreadEntry { key: string, who: string, a: string, data: string, preview: string, initials: string, tint: color, photo: image, is-read: bool }
+export struct PopupEntry { id: string, glyph: string, label: string, hint: string, red: bool, tick: bool, tint: color }
+export struct Notice { caption: string, action: string }
+
+component MailRow inherits Rectangle {
+    in property <ListRow> r; in property <bool> choosing; in property <bool> many; in property <length> tall; in property <int> lines;
+    property <length> head: r.group == "" ? 0px : 38px;
+    height: r.fresh || r.leaving ? 0px : tall + head; opacity: r.fresh || r.leaving ? 0 : 1; clip: true;
+    animate height, opacity { duration: 180ms; easing: ease-out; }
+    callback group(string); callback open(bool); callback mark(); callback star(); callback archive(); callback delete(); callback right(length, length);
+    if r.group != "": Rectangle { y: 0; height: 38px; background: C.surface2;
+        HorizontalLayout { padding-left: 19px; padding-right: 8px; spacing: 8px;
+            VerticalLayout { alignment: center; Glyph { measure: 16px; label: r.group == "person" ? "i_people" : r.group == "notification" ? "i_bell" : r.group == "newsletter" ? "i_newsletter" : "i_read"; tint: r.group == "person" ? C.accent : r.group == "notification" ? C.notification : r.group == "newsletter" ? C.newsletter : C.muted; } }
+            Text { text: r.group-label; font-size: 13px; font-weight: 700; color: C.text2; vertical-alignment: center; }
+            Text { text: r.group-count; font-size: 12.5px; color: C.muted; vertical-alignment: center; horizontal-stretch: 1; }
+            if r.group != "seen": VerticalLayout { alignment: center; IconButton { height: 32px; glyph: "i_all_read"; hint: T.t("Segna tutti letti"); inner: 16px; run => { group("letto"); } } }
+            if r.group != "seen": VerticalLayout { alignment: center; IconButton { height: 32px; glyph: "i_archive"; hint: T.t("Archivia tutti"); inner: 16px; run => { group("archivia"); } } } } }
+    row := Rectangle { y: head; height: tall;
+    background: r.chosen ? C.active : t.has-hover ? C.above : transparent;
+    accessible-role: list-item; accessible-label: r.who + ", " + r.subject-line + ", " + r.data; accessible-action-default => { open(false); }
+    t := TouchArea { mouse-cursor: pointer;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) { right(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+            if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.has-hover) { open(e.modifiers.control); }
+        } }
+    if !r.is-read: Rectangle { x: 6px; width: 7px; height: 7px; border-radius: 3.5px; background: C.accent; }
+    HorizontalLayout {
+        padding-left: 19px; padding-right: 14px; padding-top: 11px; padding-bottom: 11px; spacing: 13px;
+        VerticalLayout { alignment: center;
+            if !r.marked-one: Avatar { initials: r.initials; tint: r.tint; photo: r.photo; TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
+            if r.marked-one: Rectangle { width: 40px; height: 40px; border-radius: 20px; background: C.full; Glyph { label: "i_done"; tint: white; } TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
+        }
+        VerticalLayout { spacing: 2px; alignment: center; horizontal-stretch: 1;
+            HorizontalLayout { spacing: 6px;
+                if many: Rectangle { width: 3px; border-radius: 1.5px; background: r.mailbox; }
+                if r.draft: Text { text: T.t("Bozza"); color: C.danger; font-weight: 600; font-size: 14px; }
+                Text { text: r.who; font-size: 14.5px; font-weight: r.is-read ? 400 : 700; color: C.caption; overflow: elide; horizontal-stretch: 1; min-width: 20px; }
+                if r.how-many > 1: Text { text: r.how-many; font-size: 12px; color: C.muted; vertical-alignment: center; }
+                if r.answer: VerticalLayout { alignment: center; Glyph { label: "i_reply"; measure: 13px; tint: C.muted; } }
+                if r.attachments: VerticalLayout { alignment: center; Glyph { label: "i_attachment"; measure: 13px; tint: C.muted; } }
+                if r.star: VerticalLayout { alignment: center; Glyph { label: "i_star_full"; measure: 13px; tint: C.star; } }
+                Text { text: r.data; font-size: 12px; font-weight: r.is-read ? 400 : 600; color: r.is-read ? C.muted : C.accent; vertical-alignment: center; }
+            }
+            HorizontalLayout { spacing: 6px;
+                if r.suspicious: VerticalLayout { alignment: center; Glyph { label: "i_shield_warning"; measure: 14px; tint: C.notification; } }
+                Text { text: r.subject-line; font-size: 13.5px; font-weight: r.is-read ? 400 : 600; color: C.caption; overflow: elide; horizontal-stretch: 1; min-width: 20px; }
+            }
+            if lines > 0: Text { text: r.preview; height: lines * 16px; font-size: 12.5px; color: C.muted; wrap: lines > 1 ? word-wrap : no-wrap; overflow: elide; min-width: 20px; }
+        }
+    }
+    // On top of the text, only with the mouse on the row.
+    Rectangle { visible: t.has-hover || q.has-hover; x: parent.width - self.width - 10px; y: (parent.height - self.height) / 2; width: 114px; height: 36px; border-radius: 18px; background: C.surface; border-width: 1px; border-color: C.border;
+        q := TouchArea { }
+        HorizontalLayout { alignment: center;
+            IconButton { glyph: r.star ? "i_star_full" : "i_star"; hint: r.star ? T.t("Togli il contrassegno") : T.t("Contrassegna"); tint: r.star ? C.star : C.text2; inner: 17px; run => { star(); } }
+            IconButton { glyph: "i_archive"; hint: T.t("Archivia"); inner: 17px; run => { archive(); } }
+            IconButton { glyph: "i_delete"; hint: T.t("Elimina"); inner: 17px; run => { delete(); } }
+        } }
+    Rectangle { y: parent.height - 1px; x: 72px; width: parent.width - 72px; height: 1px; background: C.border; }
+    }
+}
+
+/** Next to the clock. The texts come from the program: this one has its own copy of the globals. */
+export component Tray inherits SystemTrayIcon {
+    in property <string> t-open; in property <string> t-write; in property <string> t-notices; in property <string> t-startup; in property <string> t-hello; in property <string> t-update; in property <string> t-leave;
+    in property <bool> notices; in property <bool> startup; in property <bool> hello; in property <bool> with-hello;
+    in property <image> glyph; in property <string> suggestion;
+    callback run(string);
+    title: "Posta"; icon: glyph; tooltip: suggestion;
+    clicked => { run("apri"); }
+    Menu {
+        MenuItem { title: t-open; activated => { run("apri"); } }
+        MenuItem { title: t-write; activated => { run("scrivi"); } }
+        MenuSeparator { }
+        MenuItem { title: t-notices; checkable: true; checked: notices; activated => { run("avvisi"); } }
+        MenuItem { title: t-startup; checkable: true; checked: startup; activated => { run("avvio"); } }
+        if with-hello: MenuItem { title: t-hello; checkable: true; checked: hello; activated => { run("hello"); } }
+        MenuItem { title: t-update; activated => { run("aggiorna"); } }
+        MenuSeparator { }
+        MenuItem { title: t-leave; activated => { run("esci"); } }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "Posta"; icon: @image-url("../icons/icon.png"); min-width: 600px; min-height: 420px; preferred-width: 1280px; preferred-height: 820px; background: C.bottom; default-font-size: 14px;
+    // "collega" the server's address, "accesso", "blocco", "posta".
+    in-out property <string> screen: "collega";
+    in-out property <string> error; in-out property <bool> waiting;
+    in property <string> fingerprint; in property <bool> code; in-out property <string> addr;
+    callback link-up(string); callback confirm-certificate(); callback enter(string, string, string); callback change-server(); callback unlock();
+
+    in-out property <length> menu-width: 240px; in-out property <length> list-width: 400px; callback widths();
+    // What was chosen, as long as the message keeps enough room.
+    out property <length> menu-w: min(menu-width, max(190px, root.width * 0.24)); out property <length> list-w: two ? (opened ? 0px : root.width - menu-w - 7px) : max(240px, min(list-width, root.width - menu-w - 464px));
+    // The open message in place of the list: chosen, or because there is no room for both.
+    in property <bool> two-chosen; out property <bool> two: two-chosen || root.width < 900px;
+    in property <int> preview-lines: 1; out property <length> row-tall: 66px + preview-lines * 16px;
+    in property <[FolderEntry]> folders; in property <string> user-name; callback go(FolderEntry); callback folder-context(FolderEntry, length, length); callback footer(string);
+    in property <[ListRow]> rows; in property <string> heading; in property <string> placeholder; in property <bool> upload; in property <bool> others; in property <bool> many; in property <bool> unread-only; in property <int> marked;
+    callback open(int, bool); callback mark(int); callback star(int); callback archive(int); callback delete(int); callback row-context(int, length, length); callback more-rows(); callback reload(); callback only-unread(); callback mark-all-read(); callback write-down(); callback group(string);
+    in-out property <string> search; in-out property <bool> search-open; in property <[Suggestion]> suggestions; in property <[PopupEntry]> filters;
+    callback searching(string); callback search-now(string); callback suggested(Suggestion); callback remove-recent(string); callback filter(string); callback close-search();
+    in property <bool> opened; in property <string> subject-line; in property <[ThreadEntry]> thread; in-out property <int> which; in property <bool> reading; in property <string> reading-error;
+    callback show(int); callback command(string, length, length); callback group-action(string, string);
+    // A menu or a question above everything.
+    in property <[PopupEntry]> menu; in-out property <bool> menu-is-open; in property <length> menu-x; in property <length> menu-y; callback chosen(string);
+    in property <string> question; in property <string> question-text; in property <string> question-yes; in property <bool> question-danger; in-out property <bool> question-open; callback answer(bool);
+    in property <Notice> notice; in-out property <bool> notice-open; callback notice-tap();
+    // Whether the computer itself is in the dark.
+    out property <bool> pc-dark: Palette.color-scheme == ColorScheme.dark; callback pc-changed(); changed pc-dark => { pc-changed(); }
+    callback icon-button(string, bool, bool) -> bool;
+    public function focus-search() { search-open = true; c.take-focus(); }
+    public function focus-list() { buttons.focus(); }
+    /** Brings a row into view, moving as little as possible. */
+    public function bring-a(top: length, tall: length) { if (-top > list-y) { list-y = -top; } else if (list-y + top + tall > list-height) { list-y = min(0px, list-height - top - tall); } }
+    property <length> list-y; property <length> list-height;
+    // The clipboard is reached through a text nobody sees.
+    public function copy(t: string) { clipboard-text.text = t; clipboard-text.select-all(); clipboard-text.copy(); clipboard-text.text = ""; }
+    clipboard-text := TextInput { width: 0; height: 0; visible: false; }
+
+    // A page over the mail (src/sheet.rs).
+    in-out property <bool> sheet-open; in property <string> sheet-title; in property <bool> sheet-back; in property <bool> sheet-wide; in property <bool> sheet-busy; in property <int> sheet-round; in property <[TabCard]> sheet-cards; in property <[Piece]> sheet-above; in property <[Piece]> sheet-footer;
+    callback sheet-action(string, string, length, length); callback sheet-typed(string, string); callback sheet-close();
+    // The message being written (src/composer.rs).
+    in-out property <bool> composing; in-out property <string> s-a; in-out property <string> s-cc; in-out property <string> s-ccn; in-out property <string> s-subject; in-out property <bool> s-more; in property <string> s-from; in property <string> s-title; in property <string> s-state; in property <string> s-weight; in property <bool> s-too-heavy; in property <int> s-pixel; in property <bool> s-eye; in property <bool> s-frozen; in property <bool> s-ready; in property <[Suggestion]> s-suggestions; in property <[Ready]> s-attachments;
+    callback s-action(string, length, length); callback s-typed(string, string); callback s-contact(string); callback s-remove(int);
+    out property <bool> editor-visible: screen == "posta" && composing && !sheet-open && s-ready && !question-open && !(menu-is-open && menu-sx + 260px > sc.text-x && menu-top + menu-height > sc.text-y && menu-top < sc.text-y + sc.text-h);
+    out property <length> editor-x: sc.text-x; out property <length> editor-y: sc.text-y; out property <length> editor-w: sc.text-w; out property <length> editor-h: sc.text-h - (notice-open ? 64px : 0px);
+    public function s-focus(q: string) { sc.take-focus(q); }
+
+    // Where the message goes: the web view is a window of its own above ours, so it steps aside for what must cover it.
+    property <length> menu-height: min(root.height - 16px, menu.length * 38px + 12px);
+    property <length> menu-sx: max(8px, min(menu-x, root.width - 268px)); property <length> menu-top: max(8px, min(menu-y, root.height - menu-height - 8px));
+    property <bool> menu-covers: menu-is-open && menu-sx + 260px > spot.absolute-position.x && menu-top + menu-height > spot.absolute-position.y;
+    out property <bool> mail-visible: screen == "posta" && opened && !reading && reading-error == "" && !menu-covers && !question-open && !composing && !sheet-open;
+    out property <length> mail-x: spot.absolute-position.x; out property <length> mail-y: spot.absolute-position.y; out property <length> mail-w: spot.width; out property <length> mail-h: spot.height - (notice-open ? 64px : 0px);
+
+    // ---- before the mail ----
+    if screen != "posta": Rectangle {
+        background: C.bottom;
+        Rectangle { x: -parent.width * 0.3; y: -parent.width * 0.4; width: parent.width * 0.9; height: self.width; background: @radial-gradient(circle, #0a64f040 0%, #0a64f000 70%); }
+        Rectangle { x: parent.width * 0.5; y: parent.height - parent.width * 0.4; width: parent.width * 0.9; height: self.width; background: @radial-gradient(circle, #7c4bd03d 0%, #7c4bd000 70%); }
+        Rectangle { width: 400px; height: s.preferred-height; border-radius: 32px; background: C.surface; drop-shadow-blur: 40px; drop-shadow-color: #14182833; drop-shadow-offset-y: 14px;
+            s := VerticalLayout { padding: 32px; spacing: 11px;
+                HorizontalLayout { alignment: center; Image { source: @image-url("../icons/icon.png"); width: 68px; height: 68px; } }
+                Text { text: "Posta"; font-size: 28px; font-weight: 700; color: C.caption; horizontal-alignment: center; }
+                Text { text: screen == "blocco" ? T.t("Conferma che sei tu per aprire Posta") : T.t("La tua posta, sul tuo server."); font-size: 14.5px; color: C.muted; horizontal-alignment: center; wrap: word-wrap; }
+                Rectangle { height: 6px; }
+                if screen == "collega" && fingerprint == "": VerticalLayout { spacing: 11px;
+                    ind := Field { placeholder: T.t("Indirizzo del server"); caption <=> addr; glyph: "i_link"; send-action => { link-up(self.caption); } init => { self.take-focus(); } }
+                    Button { caption: T.t("Collega"); disabled: waiting; run => { link-up(ind.caption); } } }
+                if screen == "collega" && fingerprint != "": VerticalLayout { spacing: 11px;
+                    Text { text: T.t("Il server usa un certificato fatto in casa. Confronta questa impronta con quella del server: se è diversa, qualcuno si è messo in mezzo."); font-size: 13.5px; color: C.text2; wrap: word-wrap; }
+                    Text { text: fingerprint; font-family: "monospace"; font-size: 12px; color: C.caption; wrap: char-wrap; }
+                    Button { caption: T.t("È lo stesso: collega"); disabled: waiting; run => { confirm-certificate(); } }
+                    Button { caption: T.t("Annulla"); primary: false; run => { change-server(); } } }
+                if screen == "accesso": VerticalLayout { spacing: 11px;
+                    u := Field { placeholder: T.t("Nome utente"); glyph: "i_user"; send-action => { p.take-focus(); } init => { self.take-focus(); } }
+                    p := Field { placeholder: "Password"; secret: true; glyph: "i_padlock"; send-action => { enter(u.caption, self.caption, k.caption); } }
+                    k := Field { placeholder: T.t("Codice di verifica o di recupero"); glyph: "i_key"; visible: code; height: code ? 44px : 0px; send-action => { enter(u.caption, p.caption, self.caption); } }
+                    Button { caption: T.t("Entra"); disabled: waiting; run => { enter(u.caption, p.caption, k.caption); } }
+                    Button { caption: T.t("Cambia server"); primary: false; run => { change-server(); } } }
+                if screen == "blocco": Button { caption: T.t("Sblocca"); glyph: "i_fingerprint"; run => { unlock(); } }
+                if error != "": Text { text: error; color: C.danger; font-size: 13.5px; horizontal-alignment: center; wrap: word-wrap; }
+            } }
+    }
+
+    // ---- the mail ----
+    buttons := FocusScope {
+        visible: screen == "posta";
+        key-pressed(e) => { return icon-button(e.text, e.modifiers.control, e.modifiers.shift) ? accept : reject; }
+        HorizontalLayout { x: 0; y: 0; width: root.width; height: root.height;
+            // folders
+            Rectangle { width: menu-w; background: C.bottom;
+                VerticalLayout { padding: 10px; padding-right: 4px; spacing: 8px;
+                    HorizontalLayout { height: 40px; padding-left: 6px; spacing: 10px;
+                        VerticalLayout { alignment: center; Image { source: @image-url("../icons/icon.png"); width: 28px; height: 28px; } }
+                        Text { text: "Posta"; font-size: 18px; font-weight: 700; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; }
+                        IconButton { glyph: "i_palette"; hint: T.t("Cambia colore"); run => { footer("tema"); } } }
+                    Button { caption: T.t("Scrivi"); glyph: "i_write"; run => { write-down(); } }
+                    ScrollView { vertical-stretch: 1; horizontal-scrollbar-policy: always-off;
+                        VerticalLayout { width: parent.visible-width; alignment: start; padding-right: 6px;
+                            for v in folders: Rectangle {
+                                property <length> gap: v.card == 1 || v.card == 2 ? 10px : 0px;
+                                height: v.fresh || v.leaving ? 0px : v.variant == "errore" ? er.preferred-height : (v.variant == "titolo" ? 42px : 39px) + gap + (v.card == 4 ? 6px : 0px);
+                                opacity: v.fresh || v.leaving ? 0 : 1; clip: true;
+                                animate height, opacity { duration: 180ms; easing: ease-out; }
+                                if v.card > 0: Rectangle { y: gap; height: parent.height - gap; background: v.tint.with-alpha(C.dark ? 13% : 8%);
+                                    border-top-left-radius: v.card < 3 ? 18px : 0px; border-top-right-radius: self.border-top-left-radius; border-bottom-left-radius: v.card == 1 || v.card == 4 ? 18px : 0px; border-bottom-right-radius: self.border-bottom-left-radius; }
+                                if v.variant == "titolo": Rectangle { y: gap; height: 42px;
+                                    HorizontalLayout { padding-left: 13px; padding-right: 10px; spacing: 11px;
+                                        VerticalLayout { alignment: center; Glyph { label: v.glyph; measure: 18px; tint: v.tint; } }
+                                        Text { text: v.label; font-size: 14px; font-weight: 700; color: v.tint; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                                        if v.number > 0 && !v.opened: Text { text: v.number; font-size: 12.5px; font-weight: 600; color: v.tint; vertical-alignment: center; }
+                                        VerticalLayout { alignment: center; Glyph { label: v.opened ? "i_down" : "i_right"; measure: 16px; tint: v.tint; } } }
+                                    TouchArea { mouse-cursor: pointer; clicked => { go(v); }
+                                        pointer-event(e) => { if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) { folder-context(v, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } } } }
+                                er := Text { visible: v.variant == "errore"; x: 13px; y: 0; width: parent.width - 26px; text: self.visible ? v.label : ""; font-size: 12.5px; color: C.danger; wrap: word-wrap; }
+                                if v.variant != "titolo" && v.variant != "errore": MenuEntry { x: v.card > 0 ? 4px : 0px; y: 0; width: parent.width - 2 * self.x; glyph: v.glyph; label: v.label; number: v.number; chosen: v.chosen; red: v.red; own: v.tint; indent: v.indent * 14px; run => { go(v); } right(x, y) => { folder-context(v, x, y); } }
+                            } } }
+                    HorizontalLayout { height: 38px; padding-left: 8px;
+                        Text { text: user-name; font-size: 13px; color: C.text2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                        IconButton { glyph: "i_mailboxes"; hint: T.t("Caselle"); run => { footer("caselle"); } }
+                        IconButton { glyph: "i_settings"; hint: T.t("Impostazioni"); run => { footer("impostazioni"); } }
+                        IconButton { glyph: "i_leave"; hint: T.t("Esci"); run => { footer("esci"); } } }
+                } }
+            Splitter { wide <=> menu-width; minimum: 190px; maximum: 340px; finished => { widths(); } }
+            // list
+            Rectangle { width: list-w; visible: !two || !opened; background: C.surface; clip: true;
+                VerticalLayout {
+                    HorizontalLayout { height: 60px; padding: 8px; padding-left: 14px; spacing: 4px;
+                        c := Field { placeholder: T.t("Cerca nella posta"); glyph: "i_search"; caption <=> search; written => { search-open = true; searching(self.caption); } send-action => { search-now(self.caption); } horizontal-stretch: 1;
+                            // Touched, it shows the latest searches.
+                            TouchArea { visible: !search-open; clicked => { search-open = true; searching(c.caption); c.take-focus(); } } }
+                        if search-open || search != "": VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Chiudi la ricerca"); run => { close-search(); } } } }
+                    if search-open || search != "": Rectangle { height: 40px;
+                        Flickable { content-width: fl.preferred-width; fl := HorizontalLayout { padding-left: 14px; padding-right: 14px; padding-bottom: 8px; spacing: 7px; alignment: start;
+                            for x in filters: Rectangle { border-radius: 16px; background: x.tick ? C.active : C.veil; width: fr.preferred-width;
+                                fr := HorizontalLayout { padding-left: 12px; padding-right: 12px; spacing: 6px;
+                                    VerticalLayout { alignment: center; Glyph { label: x.glyph; measure: 14px; tint: x.tick ? C.accent : C.text2; } }
+                                    Text { text: x.hint != "" ? x.label + ": " + x.hint : x.label; font-size: 12.5px; font-weight: 600; color: x.tick ? C.accent : C.text2; vertical-alignment: center; } }
+                                TouchArea { mouse-cursor: pointer; clicked => { filter(x.id); c.take-focus(); } } } } } }
+                    if !search-open && marked == 0: HorizontalLayout { height: 44px; padding-left: 18px; padding-right: 10px;
+                        Text { text: heading; font-size: 18px; font-weight: 700; color: C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                        IconButton { glyph: "i_unread"; hint: T.t("Solo da leggere"); lit: unread-only; run => { only-unread(); } }
+                        IconButton { glyph: "i_all_read"; hint: T.t("Segna tutto come letto"); run => { mark-all-read(); } }
+                        IconButton { glyph: "i_refresh"; hint: T.t("Aggiorna"); disabled: upload; run => { reload(); } } }
+                    if !search-open && marked > 0: HorizontalLayout { height: 44px; padding-left: 10px; padding-right: 10px;
+                        IconButton { glyph: "i_close"; hint: T.t("Annulla"); run => { group("niente"); } }
+                        Text { text: marked; font-size: 16px; font-weight: 700; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; }
+                        IconButton { glyph: "i_read"; hint: T.t("Segna letto"); run => { group("letto"); } }
+                        IconButton { glyph: "i_star"; hint: T.t("Contrassegna"); run => { group("stella"); } }
+                        IconButton { glyph: "i_archive"; hint: T.t("Archivia"); run => { group("archivia"); } }
+                        IconButton { glyph: "i_move"; hint: T.t("Sposta in…"); run => { group("sposta"); } }
+                        IconButton { glyph: "i_delete"; hint: T.t("Elimina"); tint: C.danger; run => { group("elimina"); } } }
+                    Rectangle { height: 2px; clip: true; background: C.border; if upload: Rectangle { width: 30%; x: (parent.width + self.width) * mod(animation-tick() / 1.1s, 1) - self.width; background: C.accent; } }
+                    Rectangle { vertical-stretch: 1; clip: true;
+                        if rows.length > 0: l := ListView { content-y <=> list-y; init => { list-height = self.visible-height; } changed visible-height => { list-height = self.visible-height; }
+                            for r[i] in rows: MailRow { r: r; tall: row-tall; lines: preview-lines; group(q) => { group-action(r.group, q); } many: root.many; choosing: marked > 0; open(plus) => { buttons.focus(); root.open(i, plus); } mark => { root.mark(i); } star => { root.star(i); } archive => { root.archive(i); } delete => { root.delete(i); } right(x, y) => { row-context(i, x, y); } }
+                            scrolled => { if (others && !root.upload && -self.content-y + self.visible-height > self.content-height - 900px) { root.more-rows(); } } }
+                        if rows.length == 0 && placeholder != "": VerticalLayout { alignment: center; spacing: 12px; padding: 30px;
+                            HorizontalLayout { alignment: center; Glyph { label: search != "" ? "i_search" : "i_inbox"; measure: 40px; tint: C.muted; } }
+                            Text { text: placeholder; color: C.muted; font-size: 15px; horizontal-alignment: center; wrap: word-wrap; } }
+                        // Latest searches and contacts, over the list.
+                        if search-open: Rectangle { background: C.surface;
+                            TouchArea { }
+                            ScrollView { VerticalLayout { alignment: start; padding: 8px; width: parent.visible-width;
+                                if suggestions.length == 0: Text { text: T.t("Le tue ricerche recenti appariranno qui."); color: C.muted; horizontal-alignment: center; font-size: 14px; }
+                                for s in suggestions: Rectangle { height: 46px; border-radius: 14px; background: st.has-hover ? C.above : transparent;
+                                    st := TouchArea { mouse-cursor: pointer; clicked => { suggested(s); } }
+                                    HorizontalLayout { padding-left: 10px; padding-right: 6px; spacing: 12px;
+                                        VerticalLayout { alignment: center; if s.variant == "recente": Rectangle { width: 32px; height: 32px; Glyph { label: "i_clock"; measure: 17px; } } if s.variant != "recente": Avatar { measure: 32px; initials: s.initials; tint: s.tint; photo: s.photo; } }
+                                        VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: s.caption; font-size: 14px; color: C.caption; overflow: elide; } if s.hint != "": Text { text: s.hint; font-size: 12px; color: C.muted; overflow: elide; } }
+                                        if s.variant == "recente": Rectangle { width: 34px; sx := TouchArea { mouse-cursor: pointer; clicked => { remove-recent(s.caption); } } Glyph { label: "i_close"; measure: 14px; tint: C.muted; } } } }
+                            } } } }
+                } }
+            Splitter { gone: two; wide <=> list-width; minimum: 240px; maximum: max(240px, root.width - menu-w - 464px); finished => { widths(); } }
+            // reading
+            Rectangle { horizontal-stretch: 1; background: C.surface; clip: true;
+                if !opened: VerticalLayout { alignment: center; spacing: 14px; HorizontalLayout { alignment: center; Glyph { label: "i_read"; measure: 54px; tint: C.strong-border; } } Text { text: T.t("Scegli un messaggio da leggere"); color: C.muted; font-size: 15px; horizontal-alignment: center; } }
+                // While the page is on its way, or can't come: the same things in the same places.
+                Rectangle { visible: opened;
+                    VerticalLayout { padding-top: 66px; alignment: start;
+                        VerticalLayout { padding-left: 24px; padding-right: 24px; padding-bottom: 12px; Text { text: subject-line; font-size: 21px; font-weight: 700; color: C.caption; wrap: word-wrap; } }
+                        for m[i] in thread: Rectangle { height: i == which ? 58px : 0px; visible: i == which;
+                            HorizontalLayout { padding-left: 24px; padding-right: 24px; spacing: 12px;
+                                VerticalLayout { alignment: center; Avatar { initials: m.initials; tint: m.tint; photo: m.photo; } }
+                                VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: m.who; font-size: 14.5px; font-weight: 600; color: C.caption; overflow: elide; } Text { text: m.a; font-size: 12.5px; color: C.muted; overflow: elide; } }
+                                Text { text: m.data; font-size: 12.5px; color: C.muted; vertical-alignment: center; } } }
+                        Rectangle { height: 2px; clip: true; background: C.border; if reading: Rectangle { width: 30%; x: (parent.width + self.width) * mod(animation-tick() / 1.1s, 1) - self.width; background: C.accent; } }
+                        if reading-error != "": VerticalLayout { padding: 40px; spacing: 12px; Text { text: reading-error; color: C.text2; font-size: 14.5px; horizontal-alignment: center; wrap: word-wrap; } HorizontalLayout { alignment: center; Button { caption: T.t("Riprova"); primary: false; run => { show(which); } } } } }
+                    IconButton { x: 14px; y: 14px; glyph: "i_back"; hint: T.t("Chiudi il messaggio"); run => { command("chiudi", 0, 0); } }
+                    IconButton { x: parent.width - 54px; y: 14px; glyph: "i_dots"; hint: T.t("Altro"); run => { command("altro", self.absolute-position.x - 220px, self.absolute-position.y + 40px); } } }
+                spot := Rectangle { }
+            }
+        }
+    }
+
+    sc := Write { visible: screen == "posta" && composing; x: menu-w + 7px; width: root.width - self.x; height: root.height;
+        a <=> s-a; cc <=> s-cc; ccn <=> s-ccn; subject-line <=> s-subject; rest <=> s-more; origin: s-from; heading: s-title; status: s-state; weight: s-weight; too-heavy: s-too-heavy; pixel: s-pixel; eye: s-eye; still: s-frozen; suggestions: s-suggestions; attachments: s-attachments;
+        run(q, x, y) => { s-action(q, x, y); } written(q, t) => { s-typed(q, t); } contact(t) => { s-contact(t); } remove(n) => { s-remove(n); } }
+    if screen == "posta" && sheet-open: Sheet { property <float> k: 0; init => { k = 1; } animate k { duration: 200ms; easing: ease-out; } opacity: k; x: menu-w + 7px + (1 - k) * 36px; width: root.width - menu-w - 7px; height: root.height;
+        heading: sheet-title; back: sheet-back; wide: sheet-wide; waiting: sheet-busy; cards: sheet-cards; above: sheet-above; footer: sheet-footer; run(a, b, x, y) => { sheet-action(a, b, x, y); } written(a, b) => { sheet-typed(a, b); } close => { sheet-close(); } round: sheet-round; }
+
+    // ---- above everything ----
+    if notice-open: Rectangle { property <float> k: 0; init => { k = 1; } animate k { duration: 180ms; easing: ease-out; } opacity: k; y: parent.height - 62px * k; width: av.preferred-width; height: 46px; border-radius: 23px; background: C.dark ? #3a3c44 : #23252d; drop-shadow-blur: 24px; drop-shadow-color: #00000055;
+        av := HorizontalLayout { padding-left: 20px; padding-right: 10px; spacing: 12px; Text { text: notice.caption; color: white; font-size: 14px; vertical-alignment: center; }
+            if notice.action != "": Rectangle { width: az.preferred-width + 24px; az := Text { text: notice.action; color: #8dbcff; font-size: 14px; font-weight: 700; } TouchArea { mouse-cursor: pointer; clicked => { notice-tap(); } } }
+            if notice.action == "": Rectangle { width: 8px; } } }
+    if menu-is-open: TouchArea { clicked => { menu-is-open = false; } pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) { menu-is-open = false; } }
+        Rectangle { property <float> k: 0; init => { k = 1; } animate k { duration: 150ms; easing: ease-out; } clip: true; opacity: 0.3 + 0.7 * k; x: menu-sx; y: menu-top; width: 260px; height: menu-height * (0.35 + 0.65 * k); border-radius: 18px; background: C.surface; border-width: 1px; border-color: C.border; drop-shadow-blur: 30px; drop-shadow-color: #14182840; drop-shadow-offset-y: 8px;
+            TouchArea { }
+            Flickable { y: 6px; height: menu-height - 12px; content-height: menu.length * 38px;
+                VerticalLayout { for v in menu: Rectangle { height: 38px; background: vt.has-hover ? C.above : transparent;
+                    vt := TouchArea { mouse-cursor: pointer; clicked => { menu-is-open = false; chosen(v.id); } }
+                    HorizontalLayout { padding-left: 16px; padding-right: 14px; spacing: 12px;
+                        VerticalLayout { alignment: center; Glyph { label: v.glyph; measure: 17px; tint: v.red ? C.danger : v.tint.alpha > 0 ? v.tint : C.text2; } }
+                        Text { text: v.label; font-size: 14px; color: v.red ? C.danger : C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                        if v.hint != "": Text { text: v.hint; font-size: 12.5px; color: C.muted; vertical-alignment: center; }
+                        if v.tick: VerticalLayout { alignment: center; Glyph { label: "i_done"; measure: 16px; tint: C.accent; } } } } } } } }
+    if question-open: Rectangle { property <float> k: 0; init => { k = 1; } animate k { duration: 170ms; easing: ease-out; } opacity: k; background: #00000066; TouchArea { }
+        Rectangle { y: (parent.height - self.height) / 2 + (1 - k) * 26px; width: 380px; height: dq.preferred-height; border-radius: 28px; background: C.surface; TouchArea { }
+            dq := VerticalLayout { padding: 26px; spacing: 12px;
+                Text { text: question; font-size: 18px; font-weight: 700; color: C.caption; wrap: word-wrap; }
+                Text { text: question-text; font-size: 14px; color: C.text2; wrap: word-wrap; }
+                HorizontalLayout { spacing: 10px; padding-top: 8px; Button { caption: T.t("Annulla"); primary: false; horizontal-stretch: 1; run => { question-open = false; answer(false); } } Button { caption: question-yes; red: question-danger; horizontal-stretch: 1; run => { question-open = false; answer(true); } } } } } }
+}

@@ -1,6 +1,6 @@
 # Posta per PC (repo pubblica dal 27/12/2026)
 
-Programma nativo in Rust con Slint per il server Posta, su Windows e Linux. Solo il testo delle mail sta in una WebView: quella che legge è senza script, quella che scrive ha solo `src/editore.js`.
+Programma nativo in Rust con Slint per il server Posta, su Windows e Linux. Solo il testo delle mail sta in una WebView: quella che legge è senza script, quella che scrive ha solo `src/editor.js`.
 
 ## Le repo
 
@@ -14,30 +14,33 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 
 | Qui | Copia da |
 |---|---|
-| `temi.rs` | `webui/web/src/themes.ts` |
-| `fornitori.rs`, `caselle.rs` | `webui/web/src/accountForm.ts`, `AccountsDialog.tsx` |
-| `filtri.rs` | `server/src/query.rs`, `webui/web/src/filters.ts`: si cambiano insieme, nelle tre lingue |
-| `documento.rs`, `buio.rs` | `webui/shared/srcdoc.ts` e i colori scuri |
-| `scrivi.rs`, `destinatari.rs` | `Composer.tsx`, `replies.ts`, `recipients.ts` |
-| `carico.rs` | `bigFiles.ts` |
-| `testi/en.json`, `testi/de.json` | `webui/web/src/i18n/`; i testi solo nostri in `testi/pc.json` |
+| `themes.rs` | `webui/web/src/themes.ts` |
+| `providers.rs`, `mailboxes.rs` | `webui/web/src/accountForm.ts`, `AccountsDialog.tsx` |
+| `filters.rs` | `server/src/query.rs`, `webui/web/src/filters.ts`: si cambiano insieme, nelle tre lingue |
+| `document.rs`, `dark.rs` | `webui/shared/srcdoc.ts` e i colori scuri |
+| `composer.rs`, `recipients.rs` | `Composer.tsx`, `replies.ts`, `recipients.ts` |
+| `uploads.rs` | `bigFiles.ts` |
+| `texts/en.json`, `texts/de.json` | `webui/web/src/i18n/`; i testi solo nostri in `texts/pc.json` |
 
 ## Com'è fatto
 
-- `ui/*.slint`: finestra, elenco, lettura (`posta.slint`), scrittura (`scrivi.slint`), pagine a schede (`foglio.slint`).
-- `app.rs`: stato e comandi. `foglio.rs`: motore delle pagine a schede; una pagina è una funzione `fn(&Rc<App>)` che si ridisegna da capo, quello che si scrive resta in `foglio::v`.
-- Le WebView stanno sempre sopra il resto: `mail-visibile` e `editor-visibile` le nascondono quando un menu, una domanda o un foglio le copre.
-- Quello che gira su altri fili torna alla finestra con `App::fai` o `poi`; le chiusure devono essere `Send`, quindi niente `Rc`.
+- `ui/*.slint`: finestra, elenco, lettura (`mail.slint`), scrittura (`compose.slint`), pagine a schede (`sheet.slint`).
+- `app.rs`: stato e comandi. `sheet.rs`: motore delle pagine a schede; una pagina è una funzione `fn(&Rc<App>)` che si ridisegna da capo, quello che si scrive resta in `sheet::v`.
+- Le WebView stanno sempre sopra il resto: `mail-visible` e `editor-visible` le nascondono quando un menu, una domanda o un foglio le copre.
+- La testata della mail (`header.rs`: tasto indietro, "Altro", pixel, risposte, avvisi) è disegnata dentro la pagina, in uno shadow root, perché niente di nativo può stare sopra una WebView. Non ha script: i menu sono `<details>` e i comandi sono collegamenti `posta:<parola>/<comando>`, con una parola casuale che la mail non può conoscere (`App::header_command`).
+- Posta smart in `smart.rs`; righe che entrano ed escono in `motion.rs`; dimensione dell'interfaccia in `App::follow_scale`; colore di accento di Windows in `themes.rs`, spento finché non lo si sceglie. Per caricare c'è la linea in alto, niente rotella.
+- Nomi, file e commenti sono in inglese. Restano in italiano perché già in uso: i comandi interni (`"archivia"`), i nomi con cui si salvano i dati e quelli di `ultima.txt`.
+- Quello che gira su altri fili torna alla finestra con `App::run` o `then`; le chiusure devono essere `Send`, quindi niente `Rc`.
 - Dati in `it.posta.pc` (`POSTA_PC_DATI` per provarne un'altra). Si scrive in locale solo cifrato.
 
 ## Compilare e provare
 
 Mai sul Raspberry: fa tutto GitHub Actions.
 
-- `controllo.yml`: solo se compila, sui due sistemi, in pochi minuti.
-- `app.yml`: prove, programma, e le schermate di `prove/passi.txt` fotografate contro `prove/finto.py` (artefatti `foto-windows` e `foto-linux`: vanno guardate).
-- `release.yml`: installer (`pacchetti/installer.nsi`), AppImage, prova d'installazione; con `pubblica` anche la release con `ultima.txt` firmata.
-- `prove/editore.py`: `editore.js` in un browser vero, con Playwright, anche in locale.
+- `check.yml`: solo se compila, sui due sistemi, in pochi minuti.
+- `app.yml`: prove, programma, e le schermate di `tests/steps.txt` fotografate contro `tests/fake_server.py` (artefatti `foto-windows` e `foto-linux`: vanno guardate).
+- `release.yml`: setup (`packaging/setup.nsi`), AppImage, prova d'installazione; con `pubblica` anche la release con `ultima.txt` firmata.
+- `tests/editor.py`: `editor.js` in un browser vero, con Playwright, anche in locale.
 - Ogni cosa nuova esce con le sue prove, accanto al codice.
 
 La chiave degli aggiornamenti è nel segreto `POSTA_CHIAVE_AGGIORNAMENTI`; quella pubblica nella variabile `POSTA_AGG_FIRMA`. Se si perde, i programmi installati non si aggiornano più.

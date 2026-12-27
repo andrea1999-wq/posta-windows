@@ -1,0 +1,84 @@
+//! Collegamento al server di Posta. Un certificato fatto in casa si accetta solo dopo che l'utente ne ha
+//! visto l'impronta, e da allora valgono quella chiave o un certificato normale.
+use base64::{Engine, engine::general_purpose::STANDARD};
+use rustls::{ClientConfig, DigitallySignedStruct, Error, RootCertStore, SignatureScheme, client::{WebPkiServerVerifier, danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier}}, crypto::{CryptoProvider, ring, verify_tls12_signature, verify_tls13_signature}, pki_types::{CertificateDer, ServerName, UnixTime}};
+use sha2::{Digest, Sha256};
+use std::{sync::{Arc, Mutex}, time::Duration};
+use reqwest::Url;
+
+/// Chiave pubblica del certificato: SHA-256 in base64, lo stesso formato che usa Chromium.
+pub fn key_of(c: &CertificateDer) -> Option<String> { Some(STANDARD.encode(Sha256::digest(webpki::EndEntityCert::try_from(c).ok()?.subject_public_key_info()))) }
+/// Impronta del certificato, scritta come la mostrano browser e openssl.
+pub fn fingerprint_of(c: &CertificateDer) -> String { Sha256::digest(c).iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(":") }
+pub fn valid_key(k: &str) -> bool { STANDARD.decode(k).is_ok_and(|b| b.len() == 32) }
+
+#[derive(Debug)]
+struct CertCheck { normal: Arc<WebPkiServerVerifier>, key: Option<String>, seen: Arc<Mutex<Option<CertificateDer<'static>>>>, p: Arc<CryptoProvider> }
+impl ServerCertVerifier for CertCheck {
+    fn verify_server_cert(&self, c: &CertificateDer, rest: &[CertificateDer], label: &ServerName, ocsp: &[u8], now: UnixTime) -> Result<ServerCertVerified, Error> {
+        *self.seen.lock().unwrap() = Some(c.clone().into_owned());
+        // La chiave confermata, oppure un certificato valido per tutti: così si può passare a uno vero senza rifare il collegamento.
+        if self.key.is_some() && key_of(c) == self.key { return Ok(ServerCertVerified::assertion()) }
+        self.normal.verify_server_cert(c, rest, label, ocsp, now)
+    }
+    // Chi risponde deve anche dimostrare di possedere la chiave: il solo certificato lo può copiare chiunque.
+    fn verify_tls12_signature(&self, m: &[u8], c: &CertificateDer, d: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, Error> { verify_tls12_signature(m, c, d, &self.p.signature_verification_algorithms) }
+    fn verify_tls13_signature(&self, m: &[u8], c: &CertificateDer, d: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, Error> { verify_tls13_signature(m, c, d, &self.p.signature_verification_algorithms) }
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> { self.p.signature_verification_algorithms.supported_schemes() }
+}
+type Seen = Arc<Mutex<Option<CertificateDer<'static>>>>;
+/// Verso il server di Posta: nessun rinvio altrove.
+pub fn client(key: Option<&str>) -> Result<(reqwest::Client, Seen), String> { create(key, reqwest::redirect::Policy::none()) }
+/// Per scaricare gli aggiornamenti: certificati normali, e pochi rinvii purché cifrati (GitHub tiene i file su un altro indirizzo).
+pub fn download() -> Result<reqwest::Client, String> {
+    create(None, reqwest::redirect::Policy::custom(|a| if a.previous().len() > 5 || a.url().scheme() != "https" { a.error("rinvio non ammesso") } else { a.follow() })).map(|x| x.0)
+}
+#[allow(deprecated)]
+fn create(key: Option<&str>, redirects: reqwest::redirect::Policy) -> Result<(reqwest::Client, Seen), String> {
+    let p = Arc::new(ring::default_provider());
+    let roots = Arc::new(RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned()));
+    let normal = WebPkiServerVerifier::builder_with_provider(roots, p.clone()).build().map_err(|e| e.to_string())?;
+    let seen = Seen::default();
+    let c = ClientConfig::builder_with_provider(p.clone()).with_safe_default_protocol_versions().map_err(|e| e.to_string())?
+        .dangerous().with_custom_certificate_verifier(Arc::new(CertCheck { normal, key: key.map(Into::into), seen: seen.clone(), p })).with_no_client_auth();
+    let http = reqwest::Client::builder().tls_backend_preconfigured(c).redirect(redirects).no_proxy().connect_timeout(Duration::from_secs(12)).build().map_err(|e| e.to_string())?;
+    Ok((http, seen))
+}
+
+/// "posta.example.com:8443/x" -> https://posta.example.com:8443/ . Senza cifratura solo verso questo stesso computer.
+pub fn addr(s: &str) -> Result<Url, String> {
+    let s = s.trim();
+    let u = Url::parse(&if s.contains("://") { s.to_string() } else { format!("https://{s}") }).map_err(|_| tr!("Indirizzo non valido"))?;
+    let home = matches!(u.host_str(), Some("localhost" | "127.0.0.1"));
+    if u.host_str().is_none_or(str::is_empty) || !u.username().is_empty() || u.password().is_some() { return Err(tr!("Indirizzo non valido")) }
+    if u.scheme() != "https" && !(u.scheme() == "http" && home) { return Err(tr!("L'indirizzo deve iniziare con https://: senza cifratura password e posta viaggerebbero in chiaro")) }
+    Url::parse(&format!("{}/", u.origin().ascii_serialization())).map_err(|_| tr!("Indirizzo non valido"))
+}
+
+#[derive(serde::Serialize, Debug)]
+pub struct Certificate { #[serde(rename = "impronta")] pub fingerprint: String, #[serde(rename = "chiave")] pub key: String }
+/// `Ok(None)` = tutto a posto; `Ok(Some(_))` = certificato da far confermare. Non manda nulla di segreto.
+pub async fn try_out(u: &Url, key: Option<&str>) -> Result<Option<Certificate>, String> {
+    let (http, seen) = client(key)?;
+    match http.get(u.join("auth/methods").unwrap()).timeout(Duration::from_secs(20)).send().await {
+        Ok(r) => {
+            let v: serde_json::Value = r.text().await.ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+            if v["password"].is_boolean() && !v["registration"].is_null() { Ok(None) } else { Err(tr!("A questo indirizzo risponde qualcosa che non è Posta")) }
+        }
+        Err(_) => match seen.lock().unwrap().as_ref() {
+            Some(_) if key.is_some() => Err(tr!("Il certificato è cambiato rispetto a quello che hai confermato. Riprova da capo e confronta l'impronta.")),
+            Some(c) => Ok(Some(Certificate { fingerprint: fingerprint_of(c), key: key_of(c).ok_or_else(|| tr!("Il certificato del server non è leggibile"))? })),
+            None => Err(tr!("Il server non risponde. Controlla l'indirizzo e, se serve, che la VPN sia accesa.")),
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn addresses() {
+        for (s, a) in [("posta.example.com", "https://posta.example.com/"), (" https://10.0.0.1:8443/x?y#z ", "https://10.0.0.1:8443/"), ("http://localhost:8090", "http://localhost:8090/")] { assert_eq!(addr(s).unwrap().as_str(), a) }
+        for s in ["", "http://posta.example.com", "file:///etc/passwd", "javascript:alert(1)", "https://a:b@x.it", "http://localhost.x.it", "https://"] { assert!(addr(s).is_err(), "{s}") }
+    }
+}

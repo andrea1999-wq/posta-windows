@@ -19,9 +19,9 @@ jobs:
       - uses: actions/cache/save@v4
         with: { path: "~/.cargo/registry\ntarget", key: "rwin-${{ github.run_id }}" }
       - shell: pwsh
-        run: pacchetti/windows.ps1
+        run: packaging/windows.ps1
       - shell: pwsh
-        run: prove/installer.ps1
+        run: tests/setup.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: foto-installer, path: foto-installer }
@@ -41,11 +41,11 @@ jobs:
       # Before the packages: if those fail, the next time it isn't all built again.
       - uses: actions/cache/save@v4
         with: { path: "~/.cargo/registry\ntarget", key: "rlin-${{ github.run_id }}" }
-      - run: pacchetti/linux.sh
+      - run: packaging/linux.sh
       # On a system without WebKit: what's needed must be inside.
       - run: |
           sudo apt-get remove -y -qq 'libwebkit2gtk-4.1*' 'libjavascriptcoregtk-4.1*' > /dev/null
-          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1200x800x24" dbus-run-session bash prove/appimage.sh
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1200x800x24" dbus-run-session bash tests/appimage.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: linux, path: uscita }
@@ -61,7 +61,7 @@ jobs:
         with: { path: f }
       - env: { POSTA_CHIAVE_AGGIORNAMENTI: "${{ secrets.POSTA_CHIAVE_AGGIORNAMENTI }}", GH_TOKEN: "${{ github.token }}" }
         run: |
-          e=$(ls f/windows/*-installa.exe); a=$(ls f/linux/*.AppImage)
-          pacchetti/avviso.sh "$e" "$a" > ultima.txt
+          e=$(ls f/windows/*-setup.exe); a=$(ls f/linux/*.AppImage)
+          packaging/notice.sh "$e" "$a" > ultima.txt
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          gh release create "v$v" "$e" "$a" ultima.txt -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Posta PC $v" --notes-file note.md
+          gh release create "v$v" "$e" "$a" ultima.txt -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Posta PC $v" --notes-file release-notes.md

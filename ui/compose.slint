@@ -1,0 +1,67 @@
+// The message being written: the fields here, the text in a web view of its own placed over `testo-…` (src/write_down.rs).
+import { C, T, I } from "theme.slint";
+import { Glyph, IconButton, Button, Avatar } from "parts.slint";
+
+export struct Suggestion { variant: string, caption: string, hint: string, initials: string, tint: color, photo: image }
+export struct Ready { label: string, weight: string, glyph: string }
+
+component Row inherits Rectangle {
+    in property <string> label; in-out property <string> caption <=> i.text; in property <bool> still;
+    out property <bool> here: i.has-focus;
+    callback written(); callback forward();
+    public function take-focus() { i.focus(); i.set-selection-offsets(10000, 10000); }
+    height: 44px;
+    HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
+        Text { text: label; width: 66px; font-size: 13.5px; color: C.muted; vertical-alignment: center; overflow: elide; }
+        Rectangle { horizontal-stretch: 1; clip: true; i := TextInput { width: 100%; height: 100%; enabled: !still; font-size: 14.5px; color: C.caption; vertical-alignment: center; single-line: true; selection-background-color: C.full; selection-foreground-color: white; accessible-label: label; edited => { written(); } accepted => { forward(); } } }
+        @children
+    }
+    Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; }
+}
+export component Write inherits Rectangle {
+    in-out property <string> a <=> ra.caption; in-out property <string> cc; in-out property <string> ccn; in-out property <string> subject-line <=> ro.caption; in-out property <bool> rest; in property <string> origin; in property <string> heading; in property <string> status; in property <string> weight; in property <bool> too-heavy; in property <int> pixel; in property <bool> eye; in property <bool> still; in property <[Suggestion]> suggestions; in property <[Ready]> attachments;
+    callback run(string, length, length); callback written(string, string); callback contact(string); callback remove(int);
+    out property <length> text-x: spot.absolute-position.x; out property <length> text-y: spot.absolute-position.y; out property <length> text-w: spot.width; out property <length> text-h: spot.height;
+    public function take-focus(q: string) { if (q == "a") { ra.take-focus(); } if (q == "oggetto") { ro.take-focus(); } if (q == "cc") { rc.take-focus(); } if (q == "ccn") { rn.take-focus(); } }
+    background: C.surface; clip: true;
+    TouchArea { }
+    VerticalLayout {
+        HorizontalLayout { height: 56px; padding-left: 22px; padding-right: 12px; spacing: 6px;
+            Text { text: heading; font-size: 19px; font-weight: 700; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Text { text: status; font-size: 13px; color: C.muted; vertical-alignment: center; }
+            VerticalLayout { alignment: center; IconButton { glyph: "i_drafts"; hint: T.t("Salva bozza"); disabled: still; run => { root.run("bozza", 0, 0); } } }
+            VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Chiudi"); run => { root.run("chiudi", 0, 0); } } } }
+        Rectangle { height: 44px;
+            HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
+                Text { text: T.t("Da"); width: 66px; font-size: 13.5px; color: C.muted; vertical-alignment: center; }
+                d := Rectangle { horizontal-stretch: 1; dt := TouchArea { mouse-cursor: pointer; clicked => { root.run("da", d.absolute-position.x, d.absolute-position.y + 40px); } }
+                    HorizontalLayout { alignment: start; spacing: 7px; Text { text: origin; font-size: 14.5px; color: C.caption; vertical-alignment: center; overflow: elide; } VerticalLayout { alignment: center; Glyph { label: "i_down"; measure: 14px; } } } }
+                VerticalLayout { alignment: center; visible: !rest; IconButton { glyph: "i_people"; hint: T.t("Cc e Ccn"); inner: 17px; run => { rest = true; rc.take-focus(); } } } }
+            Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; } }
+        ra := Row { label: T.t("A"); still: still; written => { root.written("a", self.caption); } forward => { root.run("avanti a", 0, 0); } }
+        rc := Row { visible: rest; height: rest ? 44px : 0px; label: "Cc"; still: still; caption <=> cc; written => { root.written("cc", self.caption); } forward => { root.run("avanti cc", 0, 0); } }
+        rn := Row { visible: rest; height: rest ? 44px : 0px; label: T.t("Ccn"); still: still; caption <=> ccn; written => { root.written("ccn", self.caption); } forward => { root.run("avanti ccn", 0, 0); } }
+        // They push the rest down instead of covering it: the text is in a window of its own, always on top.
+        for s[i] in suggestions: Rectangle { height: 42px; background: t.has-hover || i == 0 ? C.above : transparent;
+            t := TouchArea { mouse-cursor: pointer; clicked => { contact(s.hint != "" ? s.hint : s.caption); } }
+            HorizontalLayout { padding-left: 98px; padding-right: 14px; spacing: 11px;
+                VerticalLayout { alignment: center; Avatar { measure: 28px; initials: s.initials; tint: s.tint; photo: s.photo; } }
+                Text { text: s.caption; font-size: 14px; color: C.caption; vertical-alignment: center; overflow: elide; }
+                Text { text: s.hint; font-size: 12.5px; color: C.muted; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } }
+        ro := Row { label: T.t("Oggetto"); still: still; written => { root.written("oggetto", self.caption); } forward => { root.run("testo", 0, 0); } }
+        HorizontalLayout { height: 42px; padding-left: 16px; padding-right: 14px; spacing: 1px; alignment: start;
+            for z in [{ i: "i_bold", n: T.t("Grassetto"), f: "bold" }, { i: "i_italic", n: T.t("Corsivo"), f: "italic" }, { i: "i_underline", n: T.t("Sottolineato"), f: "underline" }, { i: "i_strike", n: T.t("Barrato"), f: "strikeThrough" }, { i: "i_dots", n: T.t("Elenco puntato"), f: "insertUnorderedList" }, { i: "i_numbers", n: T.t("Elenco numerato"), f: "insertOrderedList" }, { i: "i_quote", n: T.t("Citazione"), f: "cita" }, { i: "i_link", n: T.t("Collegamento"), f: "link" }, { i: "i_clean", n: T.t("Togli la formattazione"), f: "removeFormat" }]: VerticalLayout { alignment: center; IconButton { glyph: z.i; hint: z.n; inner: 17px; disabled: still; run => { root.run("stile " + z.f, self.absolute-position.x, self.absolute-position.y + 40px); } } } }
+        spot := Rectangle { vertical-stretch: 1; min-height: 90px; background: C.surface; }
+        if attachments.length > 0: Rectangle { height: 48px; Flickable { content-width: to.preferred-width; to := HorizontalLayout { padding-left: 22px; padding-right: 22px; padding-top: 8px; spacing: 8px; alignment: start;
+            for x[i] in attachments: Rectangle { border-radius: 14px; background: C.veil; HorizontalLayout { padding-left: 12px; padding-right: 3px; spacing: 8px;
+                VerticalLayout { alignment: center; Glyph { label: x.glyph; measure: 16px; } } Text { text: x.label; font-size: 13px; color: C.caption; vertical-alignment: center; max-width: 240px; overflow: elide; } Text { text: x.weight; font-size: 12px; color: C.muted; vertical-alignment: center; }
+                VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Togli"); inner: 14px; disabled: still; run => { remove(i); } } } } } } } }
+        HorizontalLayout { height: 64px; padding-left: 22px; padding-right: 14px; spacing: 8px;
+            VerticalLayout { alignment: center; Button { caption: T.t("Invia"); glyph: "i_send"; disabled: still; run => { root.run("invia", 0, 0); } } }
+            VerticalLayout { alignment: center; IconButton { glyph: "i_clock"; hint: T.t("Invia più tardi"); disabled: still; run => { root.run("tardi", self.absolute-position.x, self.absolute-position.y - 210px); } } }
+            VerticalLayout { alignment: center; IconButton { glyph: "i_attachment"; hint: T.t("Allega file"); disabled: still; run => { root.run("allega", 0, 0); } } }
+            if eye: VerticalLayout { alignment: center; IconButton { glyph: pixel == 0 ? "i_eye_off" : "i_eye"; hint: T.t("Pixel di lettura"); lit: pixel > 0; disabled: still; run => { root.run("pixel", self.absolute-position.x, self.absolute-position.y - 130px); } } }
+            Text { text: weight; font-size: 12.5px; color: too-heavy ? C.danger : C.muted; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            VerticalLayout { alignment: center; IconButton { glyph: "i_delete"; hint: T.t("Butta via"); run => { root.run("butta", 0, 0); } } } }
+    }
+}

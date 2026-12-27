@@ -32,7 +32,7 @@ You need a Posta server: the app does nothing without one. [**posta-webui**](htt
 
 **[Download the latest version](https://github.com/vinciraia99/posta-windows/releases/latest)**
 
-- **Windows 10 or 11 (64-bit)**: run `PostaPC-…-installa.exe`. It installs for you only, without administrator rights. Windows may say the app is not recognised, because it isn't signed with a paid certificate: "More info", "Run anyway".
+- **Windows 10 or 11 (64-bit)**: run `PostaPC-…-setup.exe`. It installs for you only, without administrator rights. Windows may say the app is not recognised, because it isn't signed with a paid certificate: "More info", "Run anyway".
 - **Linux (64-bit)**: make `PostaPC-…-x86_64.AppImage` executable and open it.
 
 Then type the address of your server. The app looks for new versions by itself, and installs only what is signed with this project's key.
@@ -47,6 +47,9 @@ Then type the address of your server. The app looks for new versions by itself, 
 
 - All mailboxes together, conversations, folders, categories, search with filters and history.
 - Writing with formatting, signatures, attachments, drafts, scheduled send and undo. Files too big for an email go to your Google Drive or OneDrive.
+- The unified inbox is split into people, notifications, newsletters and already read, and every mailbox has its own colour.
+- Made to measure: size of the interface and of the text, two or three columns, preview lines, order of the menu, light and dark themes, and if you like the Windows accent colour.
+- Tracking pixels are blocked, and an icon next to the sender says so.
 - Calendar, subscriptions, read receipts, all of Posta's settings.
 - It stays next to the clock and notifies you of new mail. On Windows it can ask for Windows Hello.
 - Private: messages are shown in a page without scripts and without network; what is kept on disk is encrypted.
@@ -60,7 +63,7 @@ cargo test
 cargo build --release
 ```
 
-`python3 prove/finto.py` starts a pretend server with invented mail on `http://localhost:8099`.
+`python3 tests/fake_server.py` starts a pretend server with invented mail on `http://localhost:8099`.
 
 ## License and credits
 
@@ -86,7 +89,7 @@ Serve un server Posta: senza, l'app non fa niente. Quello per cui è fatta è [*
 
 **[Scarica l'ultima versione](https://github.com/vinciraia99/posta-windows/releases/latest)**
 
-- **Windows 10 o 11 (64 bit)**: apri `PostaPC-…-installa.exe`. Si installa solo per te, senza permessi da amministratore. Windows può dire che l'app non è riconosciuta, perché non è firmata con un certificato a pagamento: «Ulteriori informazioni», «Esegui comunque».
+- **Windows 10 o 11 (64 bit)**: apri `PostaPC-…-setup.exe`. Si installa solo per te, senza permessi da amministratore. Windows può dire che l'app non è riconosciuta, perché non è firmata con un certificato a pagamento: «Ulteriori informazioni», «Esegui comunque».
 - **Linux (64 bit)**: rendi eseguibile `PostaPC-…-x86_64.AppImage` e aprilo.
 
 Poi scrivi l'indirizzo del tuo server. L'app cerca da sola le versioni nuove, e installa solo ciò che è firmato con la chiave di questo progetto.
@@ -101,6 +104,9 @@ Poi scrivi l'indirizzo del tuo server. L'app cerca da sola le versioni nuove, e 
 
 - Tutte le caselle insieme, conversazioni, cartelle, categorie, ricerca con filtri e cronologia.
 - Scrittura con formattazione, firme, allegati, bozze, invio programmato e annullabile. I file troppo grandi per una mail vanno sul tuo Google Drive o OneDrive.
+- La posta di tutte le caselle è divisa in persone, notifiche, newsletter e già letti, e ogni casella ha il suo colore.
+- Su misura: dimensione dell'interfaccia e del testo, due o tre colonne, righe di anteprima, ordine del menu, temi chiari e scuri e, se vuoi, il colore di Windows.
+- I pixel di tracciamento sono bloccati, e un'icona accanto al mittente lo dice.
 - Calendario, iscrizioni, pixel di lettura, tutte le impostazioni di Posta.
 - Resta accanto all'orologio e avvisa della posta nuova. Su Windows può chiedere Windows Hello.
 - Privata: i messaggi si vedono in una pagina senza script e senza rete; quello che resta su disco è cifrato.
@@ -114,7 +120,7 @@ cargo test
 cargo build --release
 ```
 
-`python3 prove/finto.py` avvia un server finto con posta inventata su `http://localhost:8099`.
+`python3 tests/fake_server.py` avvia un server finto con posta inventata su `http://localhost:8099`.
 
 ## Licenza e riconoscimenti
 

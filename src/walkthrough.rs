@@ -1,0 +1,64 @@
+//! Only in the builds for trying things out: the program walks through its own screens (POSTA_PC_PASSI, "name:command argument"
+//! separated by ";"), leaving a file for each so that whoever watches can take a picture. See `tests/screenshots.sh`.
+use crate::app::{App, then};
+use std::{rc::Rc, time::Duration};
+
+pub fn walk(a: &Rc<App>) {
+    let Ok(steps_done) = std::env::var("POSTA_PC_PASSI") else { return };
+    let place = std::path::PathBuf::from(std::env::var("POSTA_PC_SEGNI").unwrap_or(".".into()));
+    a.rt.spawn(async move {
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        for p in steps_done.split(';').map(str::trim).filter(|p| !p.is_empty()) {
+            let (label, what_is) = p.split_once(':').unwrap_or((p, ""));
+            let (c, arg) = what_is.split_once(' ').unwrap_or((what_is, ""));
+            println!("passo {label}: {what_is}");
+            let (c, arg) = (c.to_string(), arg.to_string());
+            then(move |a| run(a, &c, &arg));
+            tokio::time::sleep(Duration::from_millis(2500)).await;
+            let f = place.join(format!("{label}.vai"));
+            let _ = std::fs::write(&f, "");
+            // Until the picture is taken.
+            for _ in 0..100 { if !f.exists() { break } tokio::time::sleep(Duration::from_millis(100)).await }
+        }
+        let _ = std::fs::write(place.join("finito"), "");
+        then(|_| { let _ = slint::quit_event_loop(); });
+    });
+}
+/// Where a button of the page is on the screen, left in a file for whoever has the mouse.
+fn click(a: &Rc<App>, what_is: &str) {
+    use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
+    let f = &a.f;
+    let (x, y, w, h) = (f.get_mail_x(), f.get_mail_y(), f.get_mail_w(), f.get_mail_h());
+    let (x, y) = match what_is { "indietro" => (x + 32.0, y + 32.0), "altro" => (x + w - 36.0, y + 32.0), "voce" => (x + w - 150.0, y + 80.0), "pixel" => (x + w - 89.0, y + 134.0), "rispondi" => (x + w - 60.0, y + h - 37.0), _ => (x + w / 2.0, y + h / 2.0) };
+    let k = f.window().scale_factor();
+    let Some(Ok(p)) = f.window().with_winit_window(|w| w.inner_position()) else { return };
+    let _ = std::fs::write(std::path::PathBuf::from(std::env::var("POSTA_PC_SEGNI").unwrap_or(".".into())).join("mouse"), format!("{} {}", p.x + (x * k) as i32, p.y + (y * k) as i32));
+}
+fn run(a: &Rc<App>, c: &str, arg: &str) {
+    let f = &a.f;
+    match c {
+        "collega" => f.invoke_link_up(arg.into()),
+        "entra" => f.invoke_enter("prova".into(), "prova".into(), "".into()),
+        "apri" => f.invoke_open(arg.parse().unwrap_or(0), false),
+        "destro" => f.invoke_row_context(arg.parse().unwrap_or(0), 420.0, 260.0),
+        "chiudi" => { f.set_menu_is_open(false); f.set_search_open(false); f.set_question_open(false); crate::more::close(a) }
+        "ricerca" => { f.invoke_focus_search(); f.set_search(arg.into()); f.invoke_searching(arg.into()) }
+        "cerca" => f.invoke_search_now(arg.into()),
+        "tutto" => f.invoke_close_search(),
+        // The mouse, really: on what the page draws, with `xdotool` in `screenshots.sh`.
+        "clicca" => click(a, arg),
+        "misura" => { let (k, v) = arg.split_once(' ').unwrap_or((arg, "")); let n: u32 = v.parse().unwrap_or(0); a.store.change(|i| match k { "interfaccia" => i.interface = n, "righe" => i.preview_lines = n, "colonne" => i.two_columns = n == 2, _ => i.menu_below = n == 1 }); a.arrange(); a.colors(); a.draw() }
+        "tema" => a.preference("theme", arg.into()),
+        "lingua" => a.preference("language", arg.into()),
+        "rispondi" => f.invoke_command("rispondi".into(), 0.0, 0.0),
+        "archivia" => f.invoke_command("archivia".into(), 0.0, 0.0),
+        "scrivi" => crate::composer::newer(a),
+        // The message being written: "campo a ida", "testo Ciao", "componi invia".
+        "campo" => if let Some((k, t)) = arg.split_once(' ') { match k { "a" => f.set_s_a(t.into()), "cc" => f.set_s_cc(t.into()), _ => f.set_s_subject(t.into()) } crate::composer::written(a, k, t) },
+        "contatto" => crate::composer::contact(a, arg),
+        "componi" => crate::composer::tap(a, arg, 700.0, 300.0),
+        "editore" => println!("editore: {} lettere", crate::composer::try_out()),
+        "altro" => crate::more::open(a, arg),
+        x => crate::more::try_out(a, x, arg),
+    }
+}
