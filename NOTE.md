@@ -1,13 +1,15 @@
-Unsubscribe is no longer hidden when the sender check fails
+Read PDFs inside Posta, and messages with columns stay readable on phones
 
-- **Unsubscribe** now also appears when the sender check (DMARC) fails, as happens to small companies whose newsletter service isn't set up properly. Before, the button was hidden without saying why.
-- In that case Posta warns that the sender may be forged and asks for confirmation: use it only if you know who is writing.
-- This needs the server at this version.
+- **PDF reader**: tap an attached PDF on Android, or press “Read” next to it on the web, Windows and Linux. Zoom, page number, links and download are there; on the web you can also select and copy the text. The file is opened by your own server and device, never by an outside service.
+- **Password-protected PDFs** ask for the password. On Android this, and links inside a PDF, need Android 15 or newer; on older phones a protected file can be downloaded.
+- **Narrow columns**: messages with side-by-side boxes, such as daily payment reports, no longer show one letter per line. Words stay whole and the Android app shrinks the page to fit the screen.
+- Update both the app and the server.
 
 ---
 
-La disiscrizione non sparisce più quando il controllo del mittente fallisce
+I PDF si leggono dentro Posta, e le mail con le colonne restano leggibili sul telefono
 
-- **Disiscriviti** ora compare anche quando il controllo del mittente (DMARC) fallisce, come capita alle piccole aziende che non hanno configurato bene il servizio delle newsletter. Prima il pulsante spariva senza dire perché.
-- In quel caso Posta avvisa che il mittente potrebbe essere falso e chiede conferma: va usato solo se si conosce chi scrive.
-- Serve il server a questa versione.
+- **Lettore PDF**: su Android tocca il PDF allegato, sul web, Windows e Linux premi “Leggi” lì accanto. Ci sono ingrandimento, numero di pagina, collegamenti e scaricamento; sul web il testo si può anche selezionare e copiare. Il file lo aprono solo il tuo server e il tuo dispositivo, mai un servizio esterno.
+- **PDF con password**: viene chiesta la password. Su Android questo, e i collegamenti dentro un PDF, richiedono Android 15 o più nuovo; sui telefoni più vecchi un file protetto si può scaricare.
+- **Colonne strette**: le mail con riquadri affiancati, come i resoconti giornalieri dei pagamenti, non mostrano più una lettera per riga. Le parole restano intere e l'app Android rimpicciolisce la pagina perché stia nello schermo.
+- Vanno aggiornati sia l'app sia il server.
