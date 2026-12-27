@@ -4,7 +4,7 @@ use slint::{Color, ComponentHandle, Image};
 use std::{cell::RefCell, collections::HashMap};
 include!(concat!(env!("OUT_DIR"), "/icone.rs"));
 
-pub struct Tema { pub id: &'static str, pub scuro: bool, /** fondo, superficie, superficie2, bordo, bordo_forte, testo, testo2, tenue, accento, pieno, pericolo, successo, stella, notifica, giornale, foglio, link. */ tinte: [u32; 17] }
+pub struct Tema { pub id: &'static str, pub scuro: bool, /** fondo, superficie, superficie2, bordo, bordo_forte, testo, testo2, tenue, accento, pieno, pericolo, successo, stella, notifica, giornale, foglio, link. */ pub tinte: [u32; 17] }
 pub const TEMI: &[Tema] = &[
     Tema { id: "light", scuro: false, tinte: [0xf2f3f7, 0xffffff, 0xf4f5f9, 0xe7e8ee, 0xcfd2dc, 0x10131a, 0x454b59, 0x686d7c, 0x0a64f0, 0x0a64f0, 0xd0232e, 0x15803d, 0xe09600, 0xc2570c, 0x7c4bd0, 0xffffff, 0x0a5fe0] },
     Tema { id: "white", scuro: false, tinte: [0xffffff, 0xffffff, 0xf6f6f8, 0xececf0, 0xcfd2dc, 0x10131a, 0x454b59, 0x686d7c, 0x0a64f0, 0x0a64f0, 0xd0232e, 0x15803d, 0xe09600, 0xc2570c, 0x7c4bd0, 0xffffff, 0x0a5fe0] },

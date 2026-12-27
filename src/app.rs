@@ -19,7 +19,7 @@ pub struct App {
     certificato: RefCell<Option<(String, String)>>, mossa: Cell<Option<Instant>>,
 }
 thread_local!(static APP: OnceCell<Rc<App>> = const { OnceCell::new() });
-/// Whether the message left halfway has already been looked for, since the last sign-in.
+// Whether the message left halfway has already been looked for, since the last sign-in.
 thread_local!(static RIPRESO: Cell<bool> = const { Cell::new(false) });
 /// From wherever: on the window's thread, as soon as possible.
 pub fn poi(f: impl FnOnce(&Rc<App>) + Send + 'static) { let _ = slint::invoke_from_event_loop(move || con(f)); }
