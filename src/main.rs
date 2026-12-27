@@ -1,5 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#[macro_use]
+mod lingua;
+mod api;
+mod buio;
+mod conversazioni;
+mod dati;
+mod documento;
+mod filtri;
 mod pagina;
+mod rete;
+mod scorta;
+mod tempo;
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{cell::RefCell, rc::Rc, time::Duration};
 slint::include_modules!();

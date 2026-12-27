@@ -11,6 +11,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/cache@v4
         with: { path: "~/.cargo/registry\ntarget", key: "win-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}", restore-keys: "win-" }
+      - run: cargo test --no-fail-fast
       - run: cargo build
       - name: Fotografia
         shell: pwsh
@@ -35,7 +36,8 @@ jobs:
       - uses: actions/cache@v4
         with: { path: "~/.cargo/registry\ntarget", key: "lin-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}", restore-keys: "lin-" }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev libxkbcommon-x11-0 xvfb openbox imagemagick dbus dbus-x11 fonts-dejavu > /dev/null
-      - run: rustup update stable && cargo build
+      - run: rustup update stable && cargo test --no-fail-fast
+      - run: cargo build
       - name: Fotografia
         run: |
           mkdir -p foto; cat > giro.sh <<'S'
