@@ -15,8 +15,8 @@ SetCompressor /SOLID lzma
 ManifestDPIAware true
 BrandingText "Posta PC ${VERSIONE}"
 VIProductVersion "${VERSIONE}.0"
-Var Desktop
-Var Avvio
+Var VuoiIcona
+Var VuoiAvvio
 Var CasellaDesktop
 Var CasellaAvvio
 
@@ -86,19 +86,19 @@ Function .onInit
     Abort
   ${EndIf}
   ; The first time both are proposed; afterwards things stay as they are.
-  StrCpy $Desktop 1
-  StrCpy $Avvio 1
+  StrCpy $VuoiIcona 1
+  StrCpy $VuoiAvvio 1
   ${If} ${FileExists} "$INSTDIR\PostaPC.exe"
     ${IfNot} ${FileExists} "$DESKTOP\Posta PC.lnk"
-      StrCpy $Desktop 0
+      StrCpy $VuoiIcona 0
     ${EndIf}
     ReadRegStr $0 HKCU "${RUN}" "PostaPC"
     ${If} $0 == ""
-      StrCpy $Avvio 0
+      StrCpy $VuoiAvvio 0
     ${EndIf}
   ${ElseIf} ${Silent}
-    StrCpy $Desktop 0
-    StrCpy $Avvio 0
+    StrCpy $VuoiIcona 0
+    StrCpy $VuoiAvvio 0
   ${EndIf}
 FunctionEnd
 
@@ -106,16 +106,16 @@ Function Scelte
   ${NSD_CreateCheckbox} 120u 128u 195u 12u "$(ICONA)"
   Pop $CasellaDesktop
   SetCtlColors $CasellaDesktop "" "${MUI_BGCOLOR}"
-  ${NSD_SetState} $CasellaDesktop $Desktop
+  ${NSD_SetState} $CasellaDesktop $VuoiIcona
   ${NSD_CreateCheckbox} 120u 145u 195u 20u "$(COLPC)"
   Pop $CasellaAvvio
   ${NSD_AddStyle} $CasellaAvvio ${BS_MULTILINE}|${BS_TOP}
   SetCtlColors $CasellaAvvio "" "${MUI_BGCOLOR}"
-  ${NSD_SetState} $CasellaAvvio $Avvio
+  ${NSD_SetState} $CasellaAvvio $VuoiAvvio
 FunctionEnd
 Function Scelto
-  ${NSD_GetState} $CasellaDesktop $Desktop
-  ${NSD_GetState} $CasellaAvvio $Avvio
+  ${NSD_GetState} $CasellaDesktop $VuoiIcona
+  ${NSD_GetState} $CasellaAvvio $VuoiAvvio
 FunctionEnd
 
 ; Posta stays on next to the clock: to replace it, it has to be closed.
@@ -167,12 +167,12 @@ Section
   File "/oname=LICENZA.txt" "..\LICENSE"
   WriteUninstaller "$INSTDIR\Disinstalla.exe"
   CreateShortcut "$SMPROGRAMS\Posta PC.lnk" "$INSTDIR\PostaPC.exe"
-  ${If} $Desktop == 1
+  ${If} $VuoiIcona == 1
     CreateShortcut "$DESKTOP\Posta PC.lnk" "$INSTDIR\PostaPC.exe"
   ${Else}
     Delete "$DESKTOP\Posta PC.lnk"
   ${EndIf}
-  ${If} $Avvio == 1
+  ${If} $VuoiAvvio == 1
     WriteRegStr HKCU "${RUN}" "PostaPC" '"$INSTDIR\PostaPC.exe" --nascosta'
   ${Else}
     DeleteRegValue HKCU "${RUN}" "PostaPC"
