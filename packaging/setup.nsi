@@ -5,20 +5,20 @@ Unicode true
 !include WinVer.nsh
 !include FileFunc.nsh
 !include nsDialogs.nsh
-!define CHIAVE "Software\Microsoft\Windows\CurrentVersion\Uninstall\PostaPC"
+!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\PostaPC"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 Name "Posta PC"
-OutFile "${USCITA}"
+OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\PostaPC"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 ManifestDPIAware true
-BrandingText "Posta PC ${VERSIONE}"
-VIProductVersion "${VERSIONE}.0"
-Var VuoiIcona
-Var VuoiAvvio
-Var CasellaDesktop
-Var CasellaAvvio
+BrandingText "Posta PC ${VERSION}"
+VIProductVersion "${VERSION}.0"
+Var WantIcon
+Var WantStartup
+Var DesktopBox
+Var StartupBox
 
 !define MUI_ICON "..\icons\icon.ico"
 !define MUI_UNICON "..\icons\icon.ico"
@@ -34,45 +34,45 @@ Var CasellaAvvio
 !define MUI_INSTFILESPAGE_PROGRESSBAR smooth
 
 ; One page to choose, one that works, one to open Posta.
-!define MUI_WELCOMEPAGE_TITLE "$(BENVENUTO)"
-!define MUI_WELCOMEPAGE_TEXT "$(SPIEGA)"
-!define MUI_PAGE_CUSTOMFUNCTION_SHOW Scelte
-!define MUI_PAGE_CUSTOMFUNCTION_LEAVE Scelto
+!define MUI_WELCOMEPAGE_TITLE "$(WELCOME)"
+!define MUI_WELCOMEPAGE_TEXT "$(EXPLAIN)"
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW ShowChoices
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE KeepChoices
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_TITLE "$(FATTO)"
-!define MUI_FINISHPAGE_TEXT "$(FATTO_SPIEGA)"
+!define MUI_FINISHPAGE_TITLE "$(DONE)"
+!define MUI_FINISHPAGE_TEXT "$(DONE_EXPLAIN)"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\PostaPC.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "$(APRI)"
+!define MUI_FINISHPAGE_RUN_TEXT "$(OPEN)"
 !define MUI_FINISHPAGE_NOREBOOTSUPPORT
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
 ; Windows picks its own; for any other language the first one, English.
-!macro Lingua NOME ID DESCRIZIONE
-  !insertmacro MUI_LANGUAGE "${NOME}"
+!macro Language NAME ID DESCRIPTION
+  !insertmacro MUI_LANGUAGE "${NAME}"
   VIAddVersionKey /LANG=${ID} ProductName "Posta PC"
-  VIAddVersionKey /LANG=${ID} FileDescription "${DESCRIZIONE}"
-  VIAddVersionKey /LANG=${ID} FileVersion "${VERSIONE}"
-  VIAddVersionKey /LANG=${ID} ProductVersion "${VERSIONE}"
+  VIAddVersionKey /LANG=${ID} FileDescription "${DESCRIPTION}"
+  VIAddVersionKey /LANG=${ID} FileVersion "${VERSION}"
+  VIAddVersionKey /LANG=${ID} ProductVersion "${VERSION}"
   VIAddVersionKey /LANG=${ID} LegalCopyright "AGPL-3.0"
 !macroend
-!insertmacro Lingua English 1033 "Posta setup"
-!insertmacro Lingua Italian 1040 "Installazione di Posta"
-!insertmacro Lingua German 1031 "Installation von Posta"
-!macro Testo NOME EN IT DE
-  LangString ${NOME} 1033 "${EN}"
-  LangString ${NOME} 1040 "${IT}"
-  LangString ${NOME} 1031 "${DE}"
+!insertmacro Language English 1033 "Posta setup"
+!insertmacro Language Italian 1040 "Installazione di Posta"
+!insertmacro Language German 1031 "Installation von Posta"
+!macro Testo NAME EN IT DE
+  LangString ${NAME} 1033 "${EN}"
+  LangString ${NAME} 1040 "${IT}"
+  LangString ${NAME} 1031 "${DE}"
 !macroend
-!insertmacro Testo BENVENUTO "Your mail, on your computer" "La tua posta, sul computer" "Deine E-Mails, auf deinem Computer"
-!insertmacro Testo SPIEGA "Posta ${VERSIONE} is installed for you only, without administrator rights. It takes a few seconds.$\r$\n$\r$\nAt the first start it asks for the address of your Posta server." "Posta ${VERSIONE} si installa solo per te, senza permessi da amministratore. Bastano pochi secondi.$\r$\n$\r$\nAl primo avvio ti chiede l'indirizzo del tuo server di Posta." "Posta ${VERSIONE} wird nur für dich installiert, ohne Administratorrechte. Das dauert ein paar Sekunden.$\r$\n$\r$\nBeim ersten Start fragt es nach der Adresse deines Posta-Servers."
+!insertmacro Testo WELCOME "Your mail, on your computer" "La tua posta, sul computer" "Deine E-Mails, auf deinem Computer"
+!insertmacro Testo EXPLAIN "Posta ${VERSION} is installed for you only, without administrator rights. It takes a few seconds.$\r$\n$\r$\nAt the first start it asks for the address of your Posta server." "Posta ${VERSION} si installa solo per te, senza permessi da amministratore. Bastano pochi secondi.$\r$\n$\r$\nAl primo avvio ti chiede l'indirizzo del tuo server di Posta." "Posta ${VERSION} wird nur für dich installiert, ohne Administratorrechte. Das dauert ein paar Sekunden.$\r$\n$\r$\nBeim ersten Start fragt es nach der Adresse deines Posta-Servers."
 !insertmacro Testo ICONA "Icon on the desktop" "Icona sul desktop" "Symbol auf dem Desktop"
 !insertmacro Testo COLPC "Start with the computer, to be told about new mail" "Avvia insieme al PC, per gli avvisi di posta nuova" "Mit dem Computer starten, um neue E-Mails zu melden"
-!insertmacro Testo FATTO "Posta is ready" "Posta è pronta" "Posta ist bereit"
-!insertmacro Testo FATTO_SPIEGA "When you close the window, Posta stays next to the clock and tells you about new mail. To quit, use the menu of that icon." "Quando chiudi la finestra, Posta resta accanto all'orologio e ti avvisa della posta nuova. Per chiuderla del tutto usa il menu di quell'icona." "Wenn du das Fenster schließt, bleibt Posta neben der Uhr und meldet neue E-Mails. Zum Beenden nutze das Menü dieses Symbols."
-!insertmacro Testo APRI "Open Posta" "Apri Posta" "Posta öffnen"
+!insertmacro Testo DONE "Posta is ready" "Posta è pronta" "Posta ist bereit"
+!insertmacro Testo DONE_EXPLAIN "When you close the window, Posta stays next to the clock and tells you about new mail. To quit, use the menu of that icon." "Quando chiudi la finestra, Posta resta accanto all'orologio e ti avvisa della posta nuova. Per chiuderla del tutto usa il menu di quell'icona." "Wenn du das Fenster schließt, bleibt Posta neben der Uhr und meldet neue E-Mails. Zum Beenden nutze das Menü dieses Symbols."
+!insertmacro Testo OPEN "Open Posta" "Apri Posta" "Posta öffnen"
 !insertmacro Testo SISTEMA "Posta needs 64-bit Windows 10 or 11." "Posta richiede Windows 10 o 11 a 64 bit." "Posta benötigt Windows 10 oder 11 mit 64 Bit."
 !insertmacro Testo PAGINE "Adding WebView2, the Microsoft component that displays pages…" "Aggiungo WebView2, il componente di Microsoft che mostra le pagine…" "WebView2 wird hinzugefügt, die Microsoft-Komponente zum Anzeigen von Seiten…"
 !insertmacro Testo MANCA "WebView2 could not be installed: check the Internet connection and run this setup again. Without it Posta does not show the text of messages." "Non sono riuscito a installare WebView2: controlla il collegamento a Internet e riapri questa installazione. Senza, Posta non mostra il testo delle mail." "WebView2 konnte nicht installiert werden: Prüfe die Internetverbindung und starte diese Installation erneut. Ohne sie zeigt Posta den Text der E-Mails nicht an."
@@ -86,39 +86,39 @@ Function .onInit
     Abort
   ${EndIf}
   ; The first time both are proposed; afterwards things stay as they are.
-  StrCpy $VuoiIcona 1
-  StrCpy $VuoiAvvio 1
+  StrCpy $WantIcon 1
+  StrCpy $WantStartup 1
   ${If} ${FileExists} "$INSTDIR\PostaPC.exe"
     ${IfNot} ${FileExists} "$DESKTOP\Posta PC.lnk"
-      StrCpy $VuoiIcona 0
+      StrCpy $WantIcon 0
     ${EndIf}
     ReadRegStr $0 HKCU "${RUN}" "PostaPC"
     ${If} $0 == ""
-      StrCpy $VuoiAvvio 0
+      StrCpy $WantStartup 0
     ${EndIf}
   ${ElseIf} ${Silent}
-    StrCpy $VuoiIcona 0
-    StrCpy $VuoiAvvio 0
+    StrCpy $WantIcon 0
+    StrCpy $WantStartup 0
   ${EndIf}
 FunctionEnd
 
-Function Scelte
+Function ShowChoices
   ${NSD_CreateCheckbox} 120u 128u 195u 12u "$(ICONA)"
-  Pop $CasellaDesktop
-  SetCtlColors $CasellaDesktop "" "${MUI_BGCOLOR}"
-  ${NSD_SetState} $CasellaDesktop $VuoiIcona
+  Pop $DesktopBox
+  SetCtlColors $DesktopBox "" "${MUI_BGCOLOR}"
+  ${NSD_SetState} $DesktopBox $WantIcon
   ${NSD_CreateCheckbox} 120u 145u 195u 20u "$(COLPC)"
-  Pop $CasellaAvvio
-  ${NSD_AddStyle} $CasellaAvvio ${BS_MULTILINE}|${BS_TOP}
-  SetCtlColors $CasellaAvvio "" "${MUI_BGCOLOR}"
-  ${NSD_SetState} $CasellaAvvio $VuoiAvvio
+  Pop $StartupBox
+  ${NSD_AddStyle} $StartupBox ${BS_MULTILINE}|${BS_TOP}
+  SetCtlColors $StartupBox "" "${MUI_BGCOLOR}"
+  ${NSD_SetState} $StartupBox $WantStartup
   ; The page's own text goes down to the bottom and would hide them: they go in front (no move, no resize).
-  System::Call 'user32::SetWindowPos(p $CasellaDesktop, p 0, i 0, i 0, i 0, i 0, i 0x13)'
-  System::Call 'user32::SetWindowPos(p $CasellaAvvio, p 0, i 0, i 0, i 0, i 0, i 0x13)'
+  System::Call 'user32::SetWindowPos(p $DesktopBox, p 0, i 0, i 0, i 0, i 0, i 0x13)'
+  System::Call 'user32::SetWindowPos(p $StartupBox, p 0, i 0, i 0, i 0, i 0, i 0x13)'
 FunctionEnd
-Function Scelto
-  ${NSD_GetState} $CasellaDesktop $VuoiIcona
-  ${NSD_GetState} $CasellaAvvio $VuoiAvvio
+Function KeepChoices
+  ${NSD_GetState} $DesktopBox $WantIcon
+  ${NSD_GetState} $StartupBox $WantStartup
 FunctionEnd
 
 ; Posta stays on next to the clock: to replace it, it has to be closed.
@@ -166,34 +166,34 @@ Section
     Sleep 500
   ${EndWhile}
   SetOutPath "$INSTDIR"
-  File "/oname=PostaPC.exe" "${PROGRAMMA}"
+  File "/oname=PostaPC.exe" "${PROGRAM}"
   File "/oname=LICENSE.txt" "..\LICENSE"
   ; The names of versions up to 1.13.
   Delete "$INSTDIR\Disinstalla.exe"
   Delete "$INSTDIR\LICENZA.txt"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\Posta PC.lnk" "$INSTDIR\PostaPC.exe"
-  ${If} $VuoiIcona == 1
+  ${If} $WantIcon == 1
     CreateShortcut "$DESKTOP\Posta PC.lnk" "$INSTDIR\PostaPC.exe"
   ${Else}
     Delete "$DESKTOP\Posta PC.lnk"
   ${EndIf}
-  ${If} $VuoiAvvio == 1
+  ${If} $WantStartup == 1
     WriteRegStr HKCU "${RUN}" "PostaPC" '"$INSTDIR\PostaPC.exe" --hidden'
   ${Else}
     DeleteRegValue HKCU "${RUN}" "PostaPC"
   ${EndIf}
-  WriteRegStr HKCU "${CHIAVE}" "DisplayName" "Posta PC"
-  WriteRegStr HKCU "${CHIAVE}" "DisplayVersion" "${VERSIONE}"
-  WriteRegStr HKCU "${CHIAVE}" "Publisher" "Posta"
-  WriteRegStr HKCU "${CHIAVE}" "DisplayIcon" "$INSTDIR\PostaPC.exe"
-  WriteRegStr HKCU "${CHIAVE}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${CHIAVE}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-  WriteRegStr HKCU "${CHIAVE}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
+  WriteRegStr HKCU "${KEY}" "DisplayName" "Posta PC"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${KEY}" "Publisher" "Posta"
+  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\PostaPC.exe"
+  WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegStr HKCU "${KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
-  WriteRegDWORD HKCU "${CHIAVE}" "EstimatedSize" "$0"
-  WriteRegDWORD HKCU "${CHIAVE}" "NoModify" 1
-  WriteRegDWORD HKCU "${CHIAVE}" "NoRepair" 1
+  WriteRegDWORD HKCU "${KEY}" "EstimatedSize" "$0"
+  WriteRegDWORD HKCU "${KEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
   ; An update started by Posta: it opens again as it was.
   ${If} ${Silent}
     ${GetParameters} $3
@@ -222,7 +222,7 @@ Section Uninstall
   Delete "$DESKTOP\Posta PC.lnk"
   DeleteRegValue HKCU "${RUN}" "PostaPC"
   DeleteRegKey HKCU "Software\Classes\AppUserModelId\it.posta.pc"
-  DeleteRegKey HKCU "${CHIAVE}"
+  DeleteRegKey HKCU "${KEY}"
   ; The sign-in stays on the computer only if one wants it to; the mail is on the server anyway.
   MessageBox MB_ICONQUESTION|MB_YESNO "$(ACCESSO)" /SD IDNO IDNO fine
     RMDir /r "$LOCALAPPDATA\it.posta.pc"

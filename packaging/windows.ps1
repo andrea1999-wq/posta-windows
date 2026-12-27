@@ -11,7 +11,7 @@ $s = Get-AuthenticodeSignature $wv
 if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw "WebView2: firma $($s.Status)" }
 $n = 'C:\Program Files (x86)\NSIS\makensis.exe'
 if (!(Test-Path $n)) { choco install nsis -y --no-progress | Out-Null }
-& $n /V2 /WX "/DVERSIONE=$v" "/DUSCITA=$u\PostaPC-$v-setup.exe" "/DPROGRAMMA=$((Resolve-Path ../target/release/PostaPC.exe).Path)" "/DWEBVIEW=$wv" setup.nsi
+& $n /V2 /WX "/DVERSION=$v" "/DOUTPUT=$u\PostaPC-$v-setup.exe" "/DPROGRAM=$((Resolve-Path ../target/release/PostaPC.exe).Path)" "/DWEBVIEW=$wv" setup.nsi
 if ($LASTEXITCODE) { throw 'makensis' }
 Remove-Item $wv
 Get-Item "$u\PostaPC-$v-setup.exe" | Select-Object Name, Length

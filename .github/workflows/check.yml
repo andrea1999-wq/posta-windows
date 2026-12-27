@@ -20,7 +20,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq --no-install-recommends nsis > /dev/null; echo x > /tmp/vuoto.exe; cd packaging
           sed -E '/^(!define|!insertmacro MUI_LANG)/!s/\\(LICENSE)/\/\1/; s/"(\.\.|artwork|icons)\\/"\1\//; s/icons\\icon/icons\/icon/' setup.nsi > prova.nsi
-          makensis -V2 -WX -DVERSIONE=1.0.0 -DUSCITA=/tmp/prova.exe -DPROGRAMMA=/tmp/vuoto.exe -DWEBVIEW=/tmp/vuoto.exe prova.nsi
+          makensis -V2 -WX -DVERSION=1.0.0 -DOUTPUT=/tmp/prova.exe -DPROGRAM=/tmp/vuoto.exe -DWEBVIEW=/tmp/vuoto.exe prova.nsi
       - run: rustup update stable --no-self-update && cargo check --tests
       - uses: actions/cache/save@v4
         if: always()
