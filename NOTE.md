@@ -1,15 +1,17 @@
-Read PDFs inside Posta, and messages with columns stay readable on phones
+Import and export a whole mailbox from Settings
 
-- **PDF reader**: tap an attached PDF on Android, or press “Read” next to it on the web, Windows and Linux. Zoom, page number, links and download are there; on the web you can also select and copy the text. The file is opened by your own server and device, never by an outside service.
-- **Password-protected PDFs** ask for the password. On Android this, and links inside a PDF, need Android 15 or newer; on older phones a protected file can be downloaded.
-- **Narrow columns**: messages with side-by-side boxes, such as daily payment reports, no longer show one letter per line. Words stay whole and the Android app shrinks the page to fit the screen.
+- **Export**: Settings → Mail → Export saves a mailbox as one ZIP, with an MBOX file per folder. Thunderbird and most mail programs can read it. Messages that could not be read are listed inside the ZIP.
+- **Import**: ZIP, MBOX and EML files, including those from Thunderbird and Google Takeout. Folders, dates, read and starred marks are kept, missing folders are created, and messages already there are skipped, so you can safely repeat an import. Once the file is uploaded you can close the page.
+- **Your recent mail stays on top**: imported messages take their place by date, and do not trigger new-mail notifications.
+- The exported file is **not encrypted**: keep it somewhere safe. While importing, the server needs enough free disk space for the uploaded file.
 - Update both the app and the server.
 
 ---
 
-I PDF si leggono dentro Posta, e le mail con le colonne restano leggibili sul telefono
+Importa ed esporta un'intera casella dalle Impostazioni
 
-- **Lettore PDF**: su Android tocca il PDF allegato, sul web, Windows e Linux premi “Leggi” lì accanto. Ci sono ingrandimento, numero di pagina, collegamenti e scaricamento; sul web il testo si può anche selezionare e copiare. Il file lo aprono solo il tuo server e il tuo dispositivo, mai un servizio esterno.
-- **PDF con password**: viene chiesta la password. Su Android questo, e i collegamenti dentro un PDF, richiedono Android 15 o più nuovo; sui telefoni più vecchi un file protetto si può scaricare.
-- **Colonne strette**: le mail con riquadri affiancati, come i resoconti giornalieri dei pagamenti, non mostrano più una lettera per riga. Le parole restano intere e l'app Android rimpicciolisce la pagina perché stia nello schermo.
+- **Esporta**: Impostazioni → Posta → Esporta salva una casella in un solo ZIP, con un file MBOX per cartella. Lo leggono Thunderbird e quasi tutti i programmi di posta. I messaggi che non si è riusciti a leggere sono elencati dentro lo ZIP.
+- **Importa**: file ZIP, MBOX ed EML, anche di Thunderbird e Google Takeout. Cartelle, date, letto e stella restano, le cartelle che mancano vengono create e i messaggi già presenti saltati: un'importazione si può ripetere senza rischi. Caricato il file, puoi chiudere la pagina.
+- **La posta recente resta in cima**: i messaggi importati vanno al loro posto per data, e non fanno partire le notifiche di posta nuova.
+- Il file esportato **non è cifrato**: tienilo in un posto sicuro. Durante l'importazione il server ha bisogno di spazio libero sul disco per il file caricato.
 - Vanno aggiornati sia l'app sia il server.
