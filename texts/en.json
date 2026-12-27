@@ -978,5 +978,8 @@
   "Ricerche recenti": "Recent searches",
   "Contatti": "Contacts",
   "Filtri": "Filters",
-  "Le tue ricerche compariranno qui, su tutti i dispositivi. Puoi anche scrivere i filtri, per esempio {0}": "Your searches will appear here, on all your devices. You can also type filters, for example {0}"
+  "Le tue ricerche compariranno qui, su tutti i dispositivi. Puoi anche scrivere i filtri, per esempio {0}": "Your searches will appear here, on all your devices. You can also type filters, for example {0}",
+  "Allegato pericoloso": "Dangerous attachment",
+  "Scarica lo stesso": "Download anyway",
+  "L'antivirus ha bloccato {0}. Aprilo solo se sai per certo cos'è.": "The antivirus has blocked {0}. Open it only if you know for sure what it is."
 }

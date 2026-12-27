@@ -1,3 +1,5 @@
+**1.15.5** / Allegati con un virus: con il server 1.17, che ha un antivirus integrato, si aprono solo dopo una conferma. / Attachments with a virus: with server 1.17, which has a built-in antivirus, they open only after a confirmation.
+
 **1.15.4** / Correggere un destinatario: il testo si vede per intero e segue il cursore, e dopo la correzione il riquadro mostra di nuovo il nome. / Correcting a recipient: the text is all visible and follows the cursor, and afterwards the box shows the name again.
 Pixel di lettura: ora dice "Probabilmente letta" o "Scaricata in automatico, forse non letta", per non confondere chi legge con i programmi che controllano la posta. / Read pixels: now "Probably read" or "Downloaded automatically, maybe not read", so that programs checking mail are not taken for readers.
 

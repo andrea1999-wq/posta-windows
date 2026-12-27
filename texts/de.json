@@ -978,5 +978,8 @@
   "Ricerche recenti": "Letzte Suchen",
   "Contatti": "Kontakte",
   "Filtri": "Filter",
-  "Le tue ricerche compariranno qui, su tutti i dispositivi. Puoi anche scrivere i filtri, per esempio {0}": "Deine Suchen erscheinen hier, auf allen Geräten. Du kannst auch Filter eintippen, zum Beispiel {0}"
+  "Le tue ricerche compariranno qui, su tutti i dispositivi. Puoi anche scrivere i filtri, per esempio {0}": "Deine Suchen erscheinen hier, auf allen Geräten. Du kannst auch Filter eintippen, zum Beispiel {0}",
+  "Allegato pericoloso": "Gefährlicher Anhang",
+  "Scarica lo stesso": "Trotzdem herunterladen",
+  "L'antivirus ha bloccato {0}. Aprilo solo se sai per certo cos'è.": "Der Virenschutz hat {0} blockiert. Nur öffnen, wenn du genau weißt, was es ist."
 }

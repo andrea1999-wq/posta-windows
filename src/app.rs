@@ -701,14 +701,25 @@ impl App {
         let via = format!("{}&{which}", state::asked_for(&mail_ref));
         Some((mail_ref, file::safe_name(x["filename"].as_str().unwrap_or("")), via))
     }
+    /// With a virus inside, only after a yes.
     fn attachment(self: &Rc<Self>, n: usize, how: &str) {
+        let bad = self.current().map(|r| {
+            let labels: Vec<String> = self.read.borrow().as_ref().and_then(|d| d["attachments"].as_array().cloned()).unwrap_or_default().iter().enumerate()
+                .filter(|(i, a)| if how == "tutti" { a["inline"] != true } else { *i == n }).filter_map(|(_, a)| a["filename"].as_str().map(String::from)).collect();
+            blocked(self.checker.borrow().get(&r), &labels)
+        }).unwrap_or_default();
+        if bad.is_empty() { return self.attachment_now(n, how) }
+        let how = how.to_string();
+        self.ask(&tr!("Allegato pericoloso"), &tr!("L'antivirus ha bloccato {0}. Aprilo solo se sai per certo cos'è.", bad.join(", ")), &tr!("Scarica lo stesso"), true, move |a| a.attachment_now(n, &how));
+    }
+    fn attachment_now(self: &Rc<Self>, n: usize, how: &str) {
         match how {
             "tutti" => self.all_attachments(),
             "fattura" => self.read_invoice(n),
             "salva" => { let (d, gone) = file::place(self.store.load().folder.as_deref()); self.download(n, Some(d), gone) }
             "dove" => self.run(async { Ok(rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())) }, move |a, r| if let Ok(Some(d)) = r { a.download(n, Some(d), false) }),
             // What can run isn't opened with a click: it's only saved.
-            _ => match self.about(n) { Some(x) if file::executable(&x.1) => self.attachment(n, "salva"), _ => self.download(n, None, false) },
+            _ => match self.about(n) { Some(x) if file::executable(&x.1) => self.attachment_now(n, "salva"), _ => self.download(n, None, false) },
         }
     }
     /// Into a folder, or only to look at it.
@@ -1042,9 +1053,21 @@ fn row_key(r: &Row) -> String { format!("{:?}", r.lead.mail_ref) }
 impl Moving for ListRow { fn key(&self) -> String { self.key.to_string() } fn fresh(&mut self) -> &mut bool { &mut self.fresh } fn leaving(&mut self) -> &mut bool { &mut self.leaving } }
 impl Moving for FolderEntry { fn key(&self) -> String { format!("{} {} {}", self.variant, self.id, self.mail_folder) } fn fresh(&mut self) -> &mut bool { &mut self.fresh } fn leaving(&mut self) -> &mut bool { &mut self.leaving } }
 
+/// Which of these the antivirus of the server has blocked; an older one doesn't say.
+fn blocked(check: Option<&Value>, labels: &[String]) -> Vec<String> {
+    let l: Vec<&str> = check.and_then(|v| v["blocked"].as_array()).into_iter().flatten().filter_map(Value::as_str).collect();
+    labels.iter().filter(|x| l.contains(&x.as_str())).cloned().collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn attachments_with_a_virus() {
+        let l = ["a.pdf".to_string(), "b.doc".to_string()];
+        assert_eq!(blocked(Some(&json!({"blocked": ["b.doc"]})), &l), ["b.doc"]);
+        assert!(blocked(Some(&json!({"verdict": "ok"})), &l).is_empty() && blocked(None, &l).is_empty());
+    }
     #[test]
     fn window_on_the_screen() {
         let s = (1920, 1080);
