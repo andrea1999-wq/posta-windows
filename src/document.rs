@@ -38,7 +38,7 @@ fn build(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: f32, he
         else { format!("html,body{{background:{};color:{};color-scheme:dark}}body *{{color:inherit!important;background-color:transparent!important;border-color:{}!important}}a,a *{{color:{}!important}}", c.bottom, c.caption, c.border, c.link) };
     let body = match header {
         // The room at the end is for the buttons that float over it.
-        Some(h) => { after += "html,body{margin:0!important;padding:0!important;transform:none!important;filter:none!important;perspective:none!important}"; format!("{h}<div style=\"position:relative!important;z-index:0!important;contain:layout!important;padding:18px 24px 84px!important;zoom:{zoom}\">{body}</div>") }
+        Some(h) => { after += "html,body{margin:0!important;padding:0!important;transform:none!important;filter:none!important;perspective:none!important}"; format!("{h}<div style=\"position:relative!important;z-index:0!important;contain:layout!important;overflow-x:auto!important;padding:18px 24px 84px!important;zoom:{zoom}\">{body}</div>") }
         None => body,
     };
     if zoom != 1.0 && header.is_none() { after += &format!("body{{zoom:{zoom}}}") }
@@ -73,7 +73,7 @@ mod tests {
     fn under_the_header() {
         let d = reading("<p>x</p>", "body{padding:9px}", Way::Light, true, &c(), 1.2, "<posta-header></posta-header>");
         let (h, m) = (d.find("<posta-header>").unwrap(), d.find("<p>x</p>").unwrap());
-        assert!(h < m && d[h..m].contains("contain:layout!important") && d[h..m].contains("zoom:1.2") && !d.contains("body{zoom"));
+        assert!(h < m && d[h..m].contains("contain:layout!important;overflow-x:auto!important") && d[h..m].contains("zoom:1.2") && !d.contains("body{zoom"));
     }
     #[test]
     fn plain_text() { assert_eq!(from_text("vedi https://example.com/a?b=1&c. <b>"), "<pre style=\"font:inherit;margin:0\">vedi <a href=\"https://example.com/a?b=1&amp;c\">https://example.com/a?b=1&amp;c</a>. &lt;b&gt;</pre>") }
