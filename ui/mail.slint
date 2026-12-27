@@ -286,7 +286,7 @@ export component MainWindow inherits Window {
                     IconButton { x: 14px; y: 14px; glyph: "i_back"; hint: T.t("Chiudi il messaggio"); run => { command("chiudi", 0, 0); } }
                     IconButton { x: parent.width - 54px; y: 14px; glyph: "i_dots"; hint: T.t("Altro"); run => { command("altro", self.absolute-position.x - 220px, self.absolute-position.y + 40px); } } }
                 spot := Rectangle { }
-                } }
+            }
         }
     }
 
