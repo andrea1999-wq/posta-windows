@@ -1,4 +1,4 @@
-//! The message itself: a web view placed inside our window, without scripts and without network.
+//! The message itself: a web view placed inside our window, without network. The only script in it is ours, for the zoom (`pinch.js`): the message has none, the server takes them away and the page forbids them.
 use slint::ComponentHandle;
 use std::cell::{Cell, RefCell};
 use wry::{NewWindowResponse, Rect, WebView, WebViewBuilder, dpi::{PhysicalPosition, PhysicalSize}};
@@ -70,7 +70,7 @@ impl Page {
         if v.is_none() {
             if !is_visible || place.2 < 10.0 || self.html.borrow().is_none() { return }
             let html = self.html.borrow_mut().take().unwrap_or_default();
-            let done_one = WebViewBuilder::new().with_bounds(spot(place)).with_javascript_disabled().with_incognito(true).with_focused(false).with_devtools(false).with_hotkeys_zoom(true).with_html(html)
+            let done_one = WebViewBuilder::new().with_bounds(spot(place)).with_initialization_script(include_str!("pinch.js")).with_incognito(true).with_focused(false).with_devtools(false).with_hotkeys_zoom(false).with_html(html)
                 .with_navigation_handler(move |u| { let our = u.starts_with("about:") || u.starts_with("data:"); if !our { outside(u) } our })
                 .with_new_window_req_handler(move |u, _| { outside(u); NewWindowResponse::Deny })
                 .with_download_started_handler(|_, _| false)

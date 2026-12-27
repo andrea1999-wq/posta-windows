@@ -53,7 +53,7 @@ Then type the address of your server. The app looks for new versions by itself, 
 - Tracking pixels are blocked, and an icon next to the sender says so.
 - Calendar, subscriptions, read receipts, all of Posta's settings.
 - It stays next to the clock and notifies you of new mail. On Windows it can ask for Windows Hello.
-- Private: messages are shown in a page without scripts and without network; what is kept on disk is encrypted.
+- Private: messages cannot run scripts or reach the network; what is kept on disk is encrypted.
 
 ## Build it
 
@@ -111,7 +111,7 @@ Poi scrivi l'indirizzo del tuo server. L'app cerca da sola le versioni nuove, e 
 - I pixel di tracciamento sono bloccati, e un'icona accanto al mittente lo dice.
 - Calendario, iscrizioni, pixel di lettura, tutte le impostazioni di Posta.
 - Resta accanto all'orologio e avvisa della posta nuova. Su Windows può chiedere Windows Hello.
-- Privata: i messaggi si vedono in una pagina senza script e senza rete; quello che resta su disco è cifrato.
+- Privata: i messaggi non possono eseguire script né usare la rete; quello che resta su disco è cifrato.
 
 ## Compilare
 

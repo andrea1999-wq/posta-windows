@@ -190,28 +190,30 @@ impl App {
         let heading = |id: &str, glyph: &str, label: &str, number: i64, opened: bool| FolderEntry { variant: "titolo".into(), id: id.into(), glyph: glyph.into(), label: label.into(), number: number as i32, opened, ..Default::default() };
         let mut boxes = vec![];
         // Every mailbox in a card of its own colour.
-        let mut card = |mut l: Vec<FolderEntry>, tint: Color| {
+        let card = |mut l: Vec<FolderEntry>, tint: Color| {
             let last = l.len() - 1;
             for (n, x) in l.iter_mut().enumerate() { x.tint = tint; x.card = if last == 0 { 1 } else if n == 0 { 2 } else if n == last { 4 } else { 3 } }
-            boxes.append(&mut l);
+            l
         };
         for c in &p.mailboxes {
             let opened = *shut.get(&c.id).unwrap_or(&(!many || d.mailbox.as_ref() == Some(&c.id)));
             let mut l = vec![heading(&c.id, &c.logo, c.view(), c.for_usage("inbox").map_or(0, |f| f.unread_count()), opened)];
             if let Some(e) = &c.error { l.push(FolderEntry { variant: "errore".into(), id: c.id.as_str().into(), label: e.into(), ..Default::default() }) }
             if opened { for f in c.sorted() { l.push(FolderEntry { indent: if f.usage().is_empty() { f.inner() as i32 } else { 0 }, ..entry(icon_usage(f.usage()), f.label(), f.unread_count(), &c.id, &f.path) }) } }
-            card(l, themes::readable(&c.color, on));
+            boxes.append(&mut card(l, themes::readable(&c.color, on)));
         }
+        // Next to the shared entries, wherever they are: they are about every mailbox too.
+        let mut topics = vec![];
         let themes_shown: Vec<&Value> = p.topics.iter().filter(|t| t["hidden"] != true).collect();
         if !themes_shown.is_empty() {
             let opened = *shut.get(state::TOPIC).unwrap_or(&true);
             let mut l = vec![heading(state::TOPIC, "i_categories", &tr!("Categorie"), 0, opened)];
             if opened { for t in themes_shown { l.push(entry("i_categories", t["name"].as_str().unwrap_or("").into(), t["unread"].as_i64().unwrap_or(0), "", &format!("{}{}", state::TOPIC, t["id"].as_str().unwrap_or("")))) } }
-            card(l, self.f.global::<C>().get_newsletter());
+            topics = card(l, self.f.global::<C>().get_newsletter());
         }
         drop(shut);
         let below = self.store.load().menu_below;
-        let l: Vec<FolderEntry> = if below { boxes.into_iter().chain(common).collect() } else { common.into_iter().chain(boxes).collect() };
+        let l: Vec<FolderEntry> = if below { boxes.into_iter().chain(topics).chain(common).collect() } else { common.into_iter().chain(topics).chain(boxes).collect() };
         if motion::sync(&self.folders_shown, l, 60) { motion::settle(&self.folders_shown) }
         let n = p.unread_count();
         self.f.set_heading(self.list_name(&p).into());

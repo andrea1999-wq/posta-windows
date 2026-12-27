@@ -227,7 +227,7 @@ fn computer(a: &Rc<App>) {
     c.yes(tr!("Programmi e app"), tr!("Un allegato può essere pericoloso: lascia spento se non sei sicuro."), i.open_programs, |a, yes| { a.store.change(|i| i.open_programs = yes); computer(a) });
     c.yes(tr!("Archivi (.zip, .rar e simili)"), "", i.open_archives, |a, yes| { a.store.change(|i| i.open_archives = yes); computer(a) });
     c.caption(tr!("Si aprono con il programma predefinito. Dallo spam non si apre mai niente da solo."));
-    c.tab(); c.heading(format!("Posta {}", env!("CARGO_PKG_VERSION"))).caption(tr!("Posta è software libero (AGPL-3.0), derivato da {0}.", "Ratatoskr"));
+    c.tab(); c.heading(format!("Posta {}", env!("CARGO_PKG_VERSION")));
     c.icon_button("tasto2", "i_refresh", tr!("Cerca aggiornamenti"), |a| { a.of(&tr!("Cerco…")); update::search_now() });
     if c_e("da dove") {
         c.field("repo", tr!("Repo su GitHub"), "", &update::place(&a.store)).secret("gettone", tr!("Token di GitHub"), if a.store.token().is_some() { tr!("Non cambiato") } else { tr!("Solo se la repo è privata") });

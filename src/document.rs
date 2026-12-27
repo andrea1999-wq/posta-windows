@@ -1,5 +1,5 @@
-//! The page given to the web view for one message, as webui/shared/srcdoc.ts. The web view has no scripts; the policy written
-//! here is a second lock: nothing loads except inline styles and data: pictures.
+//! The page given to the web view for one message, as webui/shared/srcdoc.ts. The server takes scripts
+//! away; the policy written here is the lock that keeps them out: nothing loads except inline styles and data: pictures.
 use crate::dark::{self, Tints};
 use regex::Regex;
 use std::sync::LazyLock;
@@ -38,7 +38,7 @@ fn build(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: f32, he
         else { format!("html,body{{background:{};color:{};color-scheme:dark}}body *{{color:inherit!important;background-color:transparent!important;border-color:{}!important}}a,a *{{color:{}!important}}", c.bottom, c.caption, c.border, c.link) };
     let body = match header {
         // The room at the end is for the buttons that float over it.
-        Some(h) => { after += "html,body{margin:0!important;padding:0!important;transform:none!important;filter:none!important;perspective:none!important}"; format!("{h}<div style=\"position:relative!important;z-index:0!important;contain:layout!important;overflow-x:auto!important;padding:18px 24px 84px!important;zoom:{zoom}\">{body}</div>") }
+        Some(h) => { after += "html,body{margin:0!important;padding:0!important;transform:none!important;filter:none!important;perspective:none!important}"; format!("{h}<div style=\"position:relative!important;z-index:0!important;contain:layout!important;overflow-x:auto!important\"><div data-zoom=\"{zoom}\" style=\"box-sizing:border-box!important;margin:0 auto!important;padding:18px 24px 84px!important;touch-action:pan-x pan-y!important;zoom:{zoom}\">{body}</div></div>") }
         None => body,
     };
     if zoom != 1.0 && header.is_none() { after += &format!("body{{zoom:{zoom}}}") }
