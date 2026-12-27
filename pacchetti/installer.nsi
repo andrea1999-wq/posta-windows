@@ -112,6 +112,9 @@ Function Scelte
   ${NSD_AddStyle} $CasellaAvvio ${BS_MULTILINE}|${BS_TOP}
   SetCtlColors $CasellaAvvio "" "${MUI_BGCOLOR}"
   ${NSD_SetState} $CasellaAvvio $VuoiAvvio
+  ; The page's own text goes down to the bottom and would hide them: they go in front (no move, no resize).
+  System::Call 'user32::SetWindowPos(p $CasellaDesktop, p 0, i 0, i 0, i 0, i 0, i 0x13)'
+  System::Call 'user32::SetWindowPos(p $CasellaAvvio, p 0, i 0, i 0, i 0, i 0, i 0x13)'
 FunctionEnd
 Function Scelto
   ${NSD_GetState} $CasellaDesktop $VuoiIcona
