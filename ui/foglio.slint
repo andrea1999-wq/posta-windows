@@ -74,26 +74,27 @@ component UnPezzo inherits VerticalLayout {
         if p.testo != "": Text { text: p.testo; font-size: 13px; font-weight: 600; color: C.testo2; }
         Rectangle { border-radius: 14px; background: C.velo; border-width: a.has-focus ? 2px : 0; border-color: C.accento;
             VerticalLayout { padding: 12px; a := TextInput { init => { self.text = p.valore; } single-line: false; wrap: word-wrap; min-height: 74px; font-size: 14px; color: C.testo; selection-background-color: C.pieno; selection-foreground-color: white; edited => { root.scritto(p.id, self.text); } } } } }
-    if p.tipo == "si": Rectangle { min-height: 40px; accessible-role: switch; accessible-label: p.testo; accessible-checked: p.segno; accessible-action-default => { fai(p.id, "", 0, 0); }
+    // The least height is inside: written on the outside it would win over a text of more lines.
+    if p.tipo == "si": Rectangle { accessible-role: switch; accessible-label: p.testo; accessible-checked: p.segno; accessible-action-default => { fai(p.id, "", 0, 0); }
         TouchArea { mouse-cursor: pointer; clicked => { fai(p.id, "", 0, 0); } }
         HorizontalLayout { spacing: 14px; padding-top: 6px; padding-bottom: 6px;
             VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; Text { text: p.testo; font-size: 14.5px; color: C.testo; wrap: word-wrap; } if p.nota != "": Text { text: p.nota; font-size: 12.5px; color: C.tenue; wrap: word-wrap; } }
-            VerticalLayout { alignment: center; Leva { si: p.segno; } } } }
+            VerticalLayout { alignment: center; min-height: 28px; Leva { si: p.segno; } } } }
     if p.tipo == "scelta": HorizontalLayout { spacing: 14px; height: 42px;
         Text { text: p.testo; font-size: 14.5px; color: C.testo; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
         s := Rectangle { border-radius: 14px; background: st.has-hover ? C.attivo : C.velo; max-width: 380px; accessible-role: combobox; accessible-label: p.testo; accessible-value: p.valore;
             st := TouchArea { mouse-cursor: pointer; clicked => { fai(p.id, "", s.absolute-position.x, s.absolute-position.y + s.height + 4px); } }
             HorizontalLayout { padding-left: 14px; padding-right: 10px; spacing: 8px; Text { text: p.valore; font-size: 14px; color: C.testo; vertical-alignment: center; overflow: elide; } VerticalLayout { alignment: center; Icona { nome: "i_giu"; misura: 15px; } } } } }
-    if p.tipo == "riga": Rectangle { min-height: 48px; border-radius: 12px; background: p.segno && rt.has-hover ? C.sopra : transparent;
+    if p.tipo == "riga": Rectangle { border-radius: 12px; background: p.segno && rt.has-hover ? C.sopra : transparent;
         rt := TouchArea { enabled: p.segno; mouse-cursor: p.segno ? pointer : default; clicked => { fai(p.id, "", 0, 0); } }
-        HorizontalLayout { spacing: 13px; padding-left: 4px; padding-top: 5px; padding-bottom: 5px;
+        HorizontalLayout { Rectangle { width: 0px; min-height: 48px; } HorizontalLayout { horizontal-stretch: 1; spacing: 13px; padding-left: 4px; padding-top: 5px; padding-bottom: 5px;
             if p.icona != "": VerticalLayout { alignment: center; Icona { nome: p.icona; tinta: p.tinta.alpha > 0 ? p.tinta : C.testo2; } }
             if p.icona == "" && p.tinta.alpha > 0: VerticalLayout { alignment: center; Rectangle { width: 13px; height: 13px; border-radius: 6.5px; background: p.tinta; } }
             VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 1px; Text { text: p.testo; font-size: 14.5px; font-weight: p.nota != "" ? 600 : 400; color: C.testo; wrap: word-wrap; min-width: 80px; } if p.nota != "": Text { text: p.nota; font-size: 12.5px; color: C.tenue; wrap: word-wrap; min-width: 80px; } }
             if p.valore != "": Text { text: p.valore; font-size: 13px; color: C.tenue; vertical-alignment: center; }
             for z in p.azioni: VerticalLayout { alignment: center;
                 if z.icona == "": Bottone { testo: z.nota; principale: false; alto: 34px; spento: p.spento; fai => { root.fai(p.id, z.id, self.absolute-position.x, self.absolute-position.y + 38px); } }
-                if z.icona != "": Tasto { icona: z.icona; nota: z.nota; dentro: 17px; spento: p.spento; fai => { root.fai(p.id, z.id, self.absolute-position.x, self.absolute-position.y + 38px); } } } } }
+                if z.icona != "": Tasto { icona: z.icona; nota: z.nota; dentro: 17px; spento: p.spento; fai => { root.fai(p.id, z.id, self.absolute-position.x, self.absolute-position.y + 38px); } } } } } }
     if p.tipo == "tasto" || p.tipo == "tasto2" || p.tipo == "rosso": HorizontalLayout { alignment: start; Bottone { testo: p.testo; icona: p.icona; principale: p.tipo == "tasto"; rosso: p.tipo == "rosso"; spento: p.spento; alto: 40px; fai => { root.fai(p.id, "", self.absolute-position.x, self.absolute-position.y + 44px); } } }
     if p.tipo == "schede": Rectangle { height: 40px; border-radius: 20px; background: C.velo;
         HorizontalLayout { padding: 3px; for v[i] in p.voci: Rectangle { border-radius: 17px; horizontal-stretch: 1; background: i == p.scelto ? C.superficie : lt.has-hover ? C.sopra : transparent; accessible-role: tab; accessible-label: v;

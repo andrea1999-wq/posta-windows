@@ -85,7 +85,7 @@ impl App {
         let i = self.dati.leggi();
         if (&i.tema, &i.tinta, &i.lingua) == (&tema, &tinta, &l) { return }
         self.dati.cambia(|i| { i.tema = tema; i.tinta = tinta; i.lingua = l.clone() });
-        if lingua::usa(l.as_deref()) { let t = self.f.global::<T>(); t.set_lingua(t.get_lingua() + 1); self.disegna() }
+        if lingua::usa(l.as_deref()) { let t = self.f.global::<T>(); t.set_lingua(t.get_lingua() + 1); self.disegna(); crate::altro::rileggi(self) }
         self.colori();
     }
 
@@ -314,12 +314,12 @@ impl App {
         let (api, corpo) = (self.api.clone(), stato::corpo_azione(&rif, &azione));
         let prima = SoloQui(prima);
         self.fai(async move { api.manda("POST", "api/messages/actions", corpo).await }, move |a, r| { let prima = prima; match r {
-            Ok(v) => { if let Some(d) = detto { let u = v["undo"].as_array().cloned().unwrap_or_default(); a.avvisa(&d, (!u.is_empty()).then(|| (tr!("Annulla"), Box::new(move |a: &Rc<App>| a.annulla(u)) as Fai))) } a.cartelle() }
+            Ok(v) => { if let Some(d) = detto { let u = v["undo"].as_array().cloned().unwrap_or_default(); a.avvisa(&d, (!u.is_empty()).then(|| (tr!("Annulla§disfa"), Box::new(move |a: &Rc<App>| a.annulla(u)) as Fai))) } a.cartelle() }
             Err(e) => { a.p.borrow_mut().torna(prima.0); a.segui_aperta(); a.disegna(); a.sbaglio(&e) }
         } });
     }
     /// Done, and it can be undone.
-    pub fn fatto_con_ritorno(self: &Rc<Self>, t: &str, undo: Vec<Value>) { self.avvisa(t, (!undo.is_empty()).then(|| (tr!("Annulla"), Box::new(move |a: &Rc<App>| a.annulla(undo)) as Fai))) }
+    pub fn fatto_con_ritorno(self: &Rc<Self>, t: &str, undo: Vec<Value>) { self.avvisa(t, (!undo.is_empty()).then(|| (tr!("Annulla§disfa"), Box::new(move |a: &Rc<App>| a.annulla(undo)) as Fai))) }
     fn annulla(self: &Rc<Self>, l: Vec<Value>) {
         let api = self.api.clone();
         self.fai(async move {
@@ -411,7 +411,7 @@ impl App {
             a.p.borrow_mut().giro += 1; a.leggi(false, false); a.cartelle();
             if v["pending"] == true { return a.di(&tr!("Segno tutto come letto: ti avviso quando ho finito")) }
             let rif: Vec<Rif> = v["marked"].as_array().into_iter().flatten().flat_map(|m| m["uids"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|n| Some(Rif { account_id: m["accountId"].as_str()?.into(), folder: m["folder"].as_str()?.into(), uid: n.as_i64()?, uid_validity: m["uidValidity"].as_str()?.into() })).collect::<Vec<_>>()).collect();
-            if rif.is_empty() { a.di(&tr!("Era già tutto letto")) } else { a.avvisa(&tr!("Segnati come letti: {0}", rif.len()), Some((tr!("Annulla"), Box::new(move |a| for l in rif.chunks(1000) { a.agisci(l.to_vec(), json!({"type": "seen", "value": false}), None) })))) }
+            if rif.is_empty() { a.di(&tr!("Era già tutto letto")) } else { a.avvisa(&tr!("Segnati come letti: {0}", rif.len()), Some((tr!("Annulla§disfa"), Box::new(move |a| for l in rif.chunks(1000) { a.agisci(l.to_vec(), json!({"type": "seen", "value": false}), None) })))) }
         });
     }
 
@@ -804,7 +804,7 @@ impl App {
         });
     }
     /// At every turn of the window: the web view follows its place.
-    pub fn giro(self: &Rc<Self>) { let f = &self.f; self.pagina.segui(f, (f.get_mail_x(), f.get_mail_y(), f.get_mail_w(), f.get_mail_h()), f.get_mail_visibile(), file::fuori_da_pagina); crate::scrivi::segui(self) }
+    pub fn giro(self: &Rc<Self>) { let f = &self.f; let k = f.window().scale_factor(); self.pagina.segui(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visibile(), file::fuori_da_pagina); crate::scrivi::segui(self) }
 }
 /// Goes to the network's thread and back without being touched there.
 struct SoloQui<T>(T);

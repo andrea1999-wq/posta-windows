@@ -37,7 +37,8 @@ fn del_pc() -> Vec<String> { ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map
 /// Puts the values in place of {0}, {1}..., without reading again what they contain.
 pub fn componi(chiave: &str, valori: &[&dyn Display]) -> String {
     let n = ADESSO.load(Ordering::Relaxed);
-    let mut r = if n == 0 { chiave } else { TESTI.get(chiave).map_or(chiave, |t| &t[n - 1]) };
+    // After "§" there's only what tells apart two equal Italian words.
+    let mut r = if n == 0 { chiave.split('§').next().unwrap_or_default() } else { TESTI.get(chiave).map_or(chiave, |t| &t[n - 1]) };
     let mut o = String::new();
     while let Some(i) = r.find('{') {
         o.push_str(&r[..i]);
@@ -58,6 +59,12 @@ mod prove {
     fn sceglie() {
         for (p, l) in [(&["it-IT"][..], "it"), (&["fr-FR", "de-CH", "en"], "de"), (&["de_DE.UTF-8"], "de"), (&["C", "fr"], "en"), (&[], "en")] { assert_eq!(LINGUE[decidi(&p.iter().map(|s| s.to_string()).collect::<Vec<_>>())], l, "{p:?}") }
         assert!(!nota("fr") && !nota("") && nota("de"));
+    }
+    #[test]
+    fn parole_uguali() {
+        assert_eq!(TESTI["Annulla§disfa"][0], "Undo");
+        ADESSO.store(0, Ordering::Relaxed);
+        assert_eq!(componi("Annulla§disfa", &[]), "Annulla");
     }
     /// Every text of the code and of the windows is translated.
     #[test]

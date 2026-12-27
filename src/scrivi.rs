@@ -5,10 +5,10 @@ use regex::Regex;
 use serde_json::{Value, json};
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::{cell::RefCell, collections::HashMap, path::PathBuf, rc::Rc, sync::{Arc, LazyLock, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
-use wry::{DragDropEvent, NewWindowResponse, Rect, WebView, WebViewBuilder, dpi::{LogicalPosition, LogicalSize}};
+use wry::{DragDropEvent, NewWindowResponse, WebView, WebViewBuilder};
+use crate::pagina::{COLPI, Posto, posto, sposta};
 
 const OGNI: Duration = Duration::from_secs(10);
-type Posto = (f32, f32, f32, f32);
 #[derive(Clone, Debug, PartialEq)]
 struct Nuovo { via: PathBuf, nome: String, peso: u64 }
 struct Sale { quanti: usize, peso: u64, fatti: u64, fermo: Arc<AtomicBool> }
@@ -23,7 +23,7 @@ struct Stato {
     /** Bytes the attachments can weigh in all with each mailbox; an older server doesn't say it. */ limiti: HashMap<String, i64>,
     campo: String, trovati: Vec<Persona>, cerca: u64, attesa: Option<(u64, Box<dyn FnOnce(&Rc<App>)>)>, letture: u64,
 }
-struct Editore { v: WebView, dove: Posto, si: bool }
+struct Editore { v: WebView, dove: Posto, si: bool, colpi: u8 }
 thread_local! {
     static S: RefCell<Option<Stato>> = const { RefCell::new(None) };
     static V: RefCell<Option<Editore>> = const { RefCell::new(None) };
@@ -197,21 +197,21 @@ fn di_casella(a: &Rc<App>) {
 
 // ---- the page with the text ----
 
-fn posto(p: Posto) -> Rect { Rect { position: LogicalPosition::new(p.0, p.1).into(), size: LogicalSize::new(p.2.max(1.0), p.3.max(1.0)).into() } }
 /// Called at every turn of the window.
 pub fn segui(a: &Rc<App>) {
     let f = &a.f;
     let Some((giro, html)) = S.with_borrow(|s| s.as_ref().map(|s| (s.giro, (!s.pronto).then(|| s.html.clone())))) else { return };
-    let (si, dove) = (f.get_editor_visibile(), (f.get_editor_x(), f.get_editor_y(), f.get_editor_w(), f.get_editor_h()));
+    let k = f.window().scale_factor();
+    let (si, dove) = (f.get_editor_visibile(), (f.get_editor_x() * k, f.get_editor_y() * k, f.get_editor_w() * k, f.get_editor_h() * k));
     if V.with_borrow(|v| v.is_none()) {
         let Some(html) = html.filter(|_| si && dove.2 > 10.0) else { return };
         // Until the page answers there is nothing else to do: it's made only once.
-        match crea(a, giro, dove, &html) { Ok(v) => V.set(Some(Editore { v, dove, si })), Err(e) => { eprintln!("editore: {e}"); via(a); a.di(&tr!("Qui manca il componente per mostrare le pagine (WebView2 o WebKitGTK).")) } }
+        match crea(a, giro, dove, &html) { Ok(v) => V.set(Some(Editore { v, dove, si, colpi: COLPI })), Err(e) => { eprintln!("editore: {e}"); via(a); a.di(&tr!("Qui manca il componente per mostrare le pagine (WebView2 o WebKitGTK).")) } }
         return;
     }
     V.with_borrow_mut(|v| if let Some(v) = v {
-        if si && dove != v.dove { let _ = v.v.set_bounds(posto(dove)); v.dove = dove }
-        if si != v.si { let _ = v.v.set_visible(si); v.si = si; if !si { let _ = v.v.focus_parent(); } }
+        if si && (v.colpi > 0 || dove != v.dove) { sposta(&v.v, dove); v.dove = dove; v.colpi = v.colpi.saturating_sub(1) }
+        if si != v.si { let _ = v.v.set_visible(si); v.si = si; v.colpi = COLPI; if !si { let _ = v.v.focus_parent(); } }
     });
     if st(|s| s.pronto && !s.inviando && s.ultimo.is_none_or(|t| t.elapsed() > OGNI)).unwrap_or(false) { st(|s| s.ultimo = Some(Instant::now())); salva_da_solo(a) }
 }
@@ -431,7 +431,7 @@ fn parti(a: &Rc<App>, quando: Option<i64>, pixel: i32) {
                 let t = tempo::istante(s(coda, "sendAt")).unwrap_or(0);
                 // Never more than the chosen wait, even if this computer's clock is behind.
                 let resta = if programmato { 9 } else { ((t - chrono::Local::now().timestamp_millis()) / 1000).clamp(1, attesa.max(1)) as u64 };
-                a.avvisa_per(&if programmato { tr!("Parte {0}", tempo::torna(t)) } else { tr!("Invio…") }, Some((tr!("Annulla"), annulla)), resta);
+                a.avvisa_per(&if programmato { tr!("Parte {0}", tempo::torna(t)) } else { tr!("Invio…") }, Some((tr!("Annulla§disfa"), annulla)), resta);
             } else { a.di(&r["warning"].as_str().map_or_else(|| tr!("Inviato"), |w| tr!("Inviato. {0}", w))) }
             a.rinfresca();
         });

@@ -17,6 +17,11 @@ pub fn apri(a: &Rc<App>, quale: &str) {
         q => if let Some(t) = q.strip_prefix("impostazioni ") { crate::impostazioni::apri(a, t) },
     }
 }
+/// The language changed: the page on the screen starts again, unless something is being typed there.
+pub fn rileggi(a: &Rc<App>) {
+    let n = foglio::nome(a);
+    match n.split_once('/') { Some(("impostazioni", k)) => crate::impostazioni::apri(a, k), None if ["calendario", "caselle", "iscrizioni", "pixel", "uscita"].contains(&n.as_str()) => apri(a, &n), _ => {} }
+}
 pub fn chiudi(a: &Rc<App>) { crate::calendario::via(); foglio::chiudi(a) }
 /// "it" 1234 -> "1.234".
 pub fn numero(x: i64) -> String {

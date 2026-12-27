@@ -162,6 +162,8 @@ impl Carta {
         f.set_foglio_giro(questa().1); f.set_foglio_aperto(true);
     }
 }
+/// The page on the screen, "" if there is none.
+pub fn nome(a: &App) -> String { if a.f.get_foglio_aperto() { S.with_borrow(|s| s.nome.clone()) } else { String::new() } }
 /// Starts a page: before the first drawing nothing of the one before must be left.
 pub fn apri(a: &Rc<App>, nome: &str) { S.with_borrow_mut(|s| { let giro = s.giro + 1; *s = Stato { nome: nome.into(), giro, ..Default::default() } }); a.f.set_menu_aperto(false) }
 

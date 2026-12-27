@@ -31,7 +31,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/cache@v4
         with: { path: "~/.cargo/registry\ntarget", key: "lin-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}", restore-keys: "lin-" }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev libxkbcommon-x11-0 xvfb openbox imagemagick dbus dbus-x11 fonts-dejavu > /dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev librsvg2-dev file patchelf desktop-file-utils libxkbcommon-x11-0 xvfb openbox imagemagick dbus dbus-x11 fonts-dejavu > /dev/null
       - run: rustup update stable && cargo test --no-fail-fast
       - run: cargo build
         if: always()
@@ -41,3 +41,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: foto-linux, path: foto }
+      # The same tour with the AppImage, on a system left without WebKit: the page's own processes must be inside.
+      - name: AppImage
+        run: |
+          pacchetti/linux.sh target/debug/PostaPC
+          sudo apt-get remove -y -qq 'libwebkit2gtk-4.1*' 'libjavascriptcoregtk-4.1*' > /dev/null
+          APPIMAGE_EXTRACT_AND_RUN=1 PROGRAMMA=$(ls $PWD/uscita/*.AppImage) FOTO=foto-appimage xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session bash prove/foto.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: foto-appimage, path: foto-appimage }
