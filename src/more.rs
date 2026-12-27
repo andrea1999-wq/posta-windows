@@ -67,15 +67,15 @@ fn subscriptions(a: &Rc<App>) {
     let d = datum("iscrizioni");
     let v0 = d.clone().unwrap_or_default();
     let mailboxes = list(&v0["mailboxes"]);
-    let lette: Vec<&Value> = mailboxes.iter().filter(|m| m["scanning"] == true && m["complete"] != true).collect();
-    let reading = !lette.is_empty() || d.is_none() && !sheet::c_e("errore");
+    let read_ones: Vec<&Value> = mailboxes.iter().filter(|m| m["scanning"] == true && m["complete"] != true).collect();
+    let reading = !read_ones.is_empty() || d.is_none() && !sheet::c_e("errore");
     let mut c = Card::new(tr!("Iscrizioni")).waiting(reading);
     let recents = v("recenti") == "1";
     c.tab();
     c.caption(tr!("Newsletter e liste nella posta in arrivo di chi ti ha scritto negli ultimi 3 mesi. Il cestino prende solo quelle: ordini, ricevute e altre mail dello stesso mittente restano, se non sono state mandate come lista."));
     c.cards(vec![tr!("Scrivono di più"), tr!("Più recenti")], recents as usize, |a, n| { sheet::write_down("recenti", n.to_string()); subscriptions(a) });
     c.field_submit("cerca", "", tr!("Cerca un mittente"), "", subscriptions);
-    if reading { let t: i64 = lette.iter().map(|m| n(m, "total")).sum(); c.caption(if t > 0 { tr!("Leggo la posta in arrivo: {0} di {1}…", number(lette.iter().map(|m| n(m, "scanned")).sum()), number(t)) } else { tr!("Leggo la posta in arrivo…") }); }
+    if reading { let t: i64 = read_ones.iter().map(|m| n(m, "total")).sum(); c.caption(if t > 0 { tr!("Leggo la posta in arrivo: {0} di {1}…", number(read_ones.iter().map(|m| n(m, "scanned")).sum()), number(t)) } else { tr!("Leggo la posta in arrivo…") }); }
     c.mistakes();
     for m in &mailboxes {
         if let Some(e) = m["error"].as_str() { c.error(format!("{}: {e}", mailbox_name(a, s(m, "accountId")))); }

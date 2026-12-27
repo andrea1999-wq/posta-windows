@@ -5,14 +5,14 @@ use std::{cell::RefCell, rc::Rc, time::{Duration, Instant}};
 
 const PAUSE: Duration = Duration::from_secs(5 * 60);
 #[derive(Default)]
-struct Dentro { is_open: bool, usage: Option<Instant>, asks: bool }
-impl Dentro {
+struct Inner { is_open: bool, usage: Option<Instant>, asks: bool }
+impl Inner {
     fn closed(&mut self, now: Instant) -> bool {
         if self.usage.is_none_or(|t| now.saturating_duration_since(t) > PAUSE) { self.is_open = false }
         !self.is_open
     }
 }
-thread_local!(static D: RefCell<Dentro> = Default::default());
+thread_local!(static D: RefCell<Inner> = Default::default());
 
 pub fn active(a: &App) -> bool { cfg!(windows) && a.store.load().lock }
 pub fn closed(a: &App) -> bool { active(a) && D.with_borrow_mut(|d| d.closed(Instant::now())) }
@@ -76,7 +76,7 @@ mod tests {
     #[test]
     fn when_it_closes() {
         let (t, s) = (Instant::now(), Duration::from_secs);
-        let mut d = Dentro::default();
+        let mut d = Inner::default();
         assert!(d.closed(t), "all'avvio è chiusa");
         (d.is_open, d.usage) = (true, Some(t));
         assert!(!d.closed(t + s(299)));

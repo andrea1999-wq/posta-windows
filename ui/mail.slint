@@ -7,8 +7,8 @@ export { Suggestion, Action, Piece, TabCard, CalendarItem, Day, Lock, G, Ready }
 export { C, T, I }
 
 export struct FolderEntry { variant: string, id: string, mail-folder: string, glyph: string, label: string, number: int, chosen: bool, red: bool, indent: int, tint: color, opened: bool }
-export struct ListRow { key: string, who: string, subject-line: string, preview: string, data: string, how-many: int, is-read: bool, star: bool, answer: bool, attachments: bool, draft: bool, suspicious: bool, initials: string, tint: color, foto: image, mailbox: color, chosen: bool, marked-one: bool }
-export struct ThreadEntry { key: string, who: string, a: string, data: string, preview: string, initials: string, tint: color, foto: image, is-read: bool }
+export struct ListRow { key: string, who: string, subject-line: string, preview: string, data: string, how-many: int, is-read: bool, star: bool, answer: bool, attachments: bool, draft: bool, suspicious: bool, initials: string, tint: color, photo: image, mailbox: color, chosen: bool, marked-one: bool }
+export struct ThreadEntry { key: string, who: string, a: string, data: string, preview: string, initials: string, tint: color, photo: image, is-read: bool }
 export struct Attachment { position: int, label: string, weight: string, glyph: string }
 export struct PopupEntry { id: string, glyph: string, label: string, hint: string, red: bool, tick: bool, tint: color }
 export struct Notice { caption: string, action: string }
@@ -16,7 +16,7 @@ export struct Note { id: string, glyph: string, caption: string, tint: color, ac
 
 component MailRow inherits Rectangle {
     in property <ListRow> r; in property <bool> choosing; in property <bool> many;
-    callback open(bool); callback mark(); callback star(); callback archivia(); callback delete(); callback right(length, length);
+    callback open(bool); callback mark(); callback star(); callback archive(); callback delete(); callback right(length, length);
     height: 82px;
     background: r.chosen ? C.active : t.has-hover ? C.above : transparent;
     accessible-role: list-item; accessible-label: r.who + ", " + r.subject-line + ", " + r.data; accessible-action-default => { open(false); }
@@ -29,7 +29,7 @@ component MailRow inherits Rectangle {
     HorizontalLayout {
         padding-left: 19px; padding-right: 14px; padding-top: 11px; padding-bottom: 11px; spacing: 13px;
         VerticalLayout { alignment: center;
-            if !r.marked-one: Avatar { initials: r.initials; tint: r.tint; foto: r.foto; TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
+            if !r.marked-one: Avatar { initials: r.initials; tint: r.tint; photo: r.photo; TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
             if r.marked-one: Rectangle { width: 40px; height: 40px; border-radius: 20px; background: C.full; Glyph { label: "i_done"; tint: white; } TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
         }
         VerticalLayout { spacing: 2px; alignment: center; horizontal-stretch: 1;
@@ -54,9 +54,9 @@ component MailRow inherits Rectangle {
     Rectangle { visible: t.has-hover || q.has-hover; x: parent.width - self.width - 10px; y: 24px; width: 114px; height: 36px; border-radius: 18px; background: C.surface; border-width: 1px; border-color: C.border;
         q := TouchArea { }
         HorizontalLayout { alignment: center;
-            IconButton { glyph: r.star ? "i_star_full" : "i_star"; hint: r.star ? T.t("Togli il contrassegno") : T.t("Contrassegna"); tint: r.star ? C.star : C.text2; dentro: 17px; run => { star(); } }
-            IconButton { glyph: "i_archive"; hint: T.t("Archivia"); dentro: 17px; run => { archivia(); } }
-            IconButton { glyph: "i_delete"; hint: T.t("Elimina"); dentro: 17px; run => { delete(); } }
+            IconButton { glyph: r.star ? "i_star_full" : "i_star"; hint: r.star ? T.t("Togli il contrassegno") : T.t("Contrassegna"); tint: r.star ? C.star : C.text2; inner: 17px; run => { star(); } }
+            IconButton { glyph: "i_archive"; hint: T.t("Archivia"); inner: 17px; run => { archive(); } }
+            IconButton { glyph: "i_delete"; hint: T.t("Elimina"); inner: 17px; run => { delete(); } }
         } }
     Rectangle { y: parent.height - 1px; x: 72px; width: parent.width - 72px; height: 1px; background: C.border; }
 }
@@ -96,7 +96,7 @@ export component MainWindow inherits Window {
     property <length> mail-width: root.width - menu-w - list-w - 14px; property <bool> narrow: mail-width < 600px;
     in property <[FolderEntry]> folders; in property <string> user-name; callback go(FolderEntry); callback folder-context(FolderEntry, length, length); callback footer(string);
     in property <[ListRow]> rows; in property <string> heading; in property <string> placeholder; in property <bool> upload; in property <bool> others; in property <bool> many; in property <bool> unread-only; in property <int> marked;
-    callback open(int, bool); callback mark(int); callback star(int); callback archivia(int); callback delete(int); callback row-context(int, length, length); callback again(); callback reload(); callback only-unread(); callback mark-all-read(); callback write-down(); callback group(string);
+    callback open(int, bool); callback mark(int); callback star(int); callback archive(int); callback delete(int); callback row-context(int, length, length); callback again(); callback reload(); callback only-unread(); callback mark-all-read(); callback write-down(); callback group(string);
     in-out property <string> search; in-out property <bool> search-open; in property <[Suggestion]> suggestions; in property <[PopupEntry]> filters;
     callback searching(string); callback search-now(string); callback suggested(Suggestion); callback remove-recent(string); callback filter(string); callback close-search();
     in property <bool> opened; in property <string> subject-line; in property <[ThreadEntry]> thread; in-out property <int> which; in property <[Attachment]> attachments; in property <[Note]> notes; in property <bool> reading; in property <string> reading-error; in property <bool> open-star; in property <bool> to-all; in property <string> shield: "i_shield_empty"; in property <color> shield-tint: C.text2;
@@ -229,7 +229,7 @@ export component MainWindow inherits Window {
                     Rectangle { height: 2px; clip: true; background: C.border; if upload: Rectangle { width: 30%; x: (parent.width + self.width) * mod(animation-tick() / 1.1s, 1) - self.width; background: C.accent; } }
                     Rectangle { vertical-stretch: 1; clip: true;
                         if rows.length > 0: l := ListView { content-y <=> list-y; init => { list-height = self.visible-height; } changed visible-height => { list-height = self.visible-height; }
-                            for r[i] in rows: MailRow { r: r; many: root.many; choosing: marked > 0; open(plus) => { buttons.focus(); root.open(i, plus); } mark => { root.mark(i); } star => { root.star(i); } archivia => { root.archivia(i); } delete => { root.delete(i); } right(x, y) => { row-context(i, x, y); } }
+                            for r[i] in rows: MailRow { r: r; many: root.many; choosing: marked > 0; open(plus) => { buttons.focus(); root.open(i, plus); } mark => { root.mark(i); } star => { root.star(i); } archive => { root.archive(i); } delete => { root.delete(i); } right(x, y) => { row-context(i, x, y); } }
                             scrolled => { if (others && !upload && -self.content-y + self.visible-height > self.content-height - 900px) { again(); } } }
                         if rows.length == 0 && placeholder != "": VerticalLayout { alignment: center; spacing: 12px; padding: 30px;
                             HorizontalLayout { alignment: center; Glyph { label: search != "" ? "i_search" : "i_inbox"; measure: 40px; tint: C.muted; } }
@@ -242,7 +242,7 @@ export component MainWindow inherits Window {
                                 for s in suggestions: Rectangle { height: 46px; border-radius: 14px; background: st.has-hover ? C.above : transparent;
                                     st := TouchArea { mouse-cursor: pointer; clicked => { suggested(s); } }
                                     HorizontalLayout { padding-left: 10px; padding-right: 6px; spacing: 12px;
-                                        VerticalLayout { alignment: center; if s.variant == "recente": Rectangle { width: 32px; height: 32px; Glyph { label: "i_clock"; measure: 17px; } } if s.variant != "recente": Avatar { measure: 32px; initials: s.initials; tint: s.tint; foto: s.foto; } }
+                                        VerticalLayout { alignment: center; if s.variant == "recente": Rectangle { width: 32px; height: 32px; Glyph { label: "i_clock"; measure: 17px; } } if s.variant != "recente": Avatar { measure: 32px; initials: s.initials; tint: s.tint; photo: s.photo; } }
                                         VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: s.caption; font-size: 14px; color: C.caption; overflow: elide; } if s.hint != "": Text { text: s.hint; font-size: 12px; color: C.muted; overflow: elide; } }
                                         if s.variant == "recente": Rectangle { width: 34px; sx := TouchArea { mouse-cursor: pointer; clicked => { remove-recent(s.caption); } } Glyph { label: "i_close"; measure: 14px; tint: C.muted; } } } }
                             } } } }
@@ -274,7 +274,7 @@ export component MainWindow inherits Window {
                             for m[i] in thread: Rectangle { height: 62px; background: i == which || thread.length == 1 ? transparent : mt.has-hover ? C.above : C.surface2;
                                 mt := TouchArea { mouse-cursor: pointer; clicked => { show(i); } }
                                 HorizontalLayout { padding-left: 24px; padding-right: 24px; spacing: 12px;
-                                    VerticalLayout { alignment: center; Avatar { initials: m.initials; tint: m.tint; foto: m.foto; } }
+                                    VerticalLayout { alignment: center; Avatar { initials: m.initials; tint: m.tint; photo: m.photo; } }
                                     VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: m.who; font-size: 14.5px; font-weight: 600; color: C.caption; overflow: elide; } Text { text: i == which ? m.a : m.preview; font-size: 12.5px; color: C.muted; overflow: elide; } }
                                     Text { text: m.data; font-size: 12.5px; color: C.muted; vertical-alignment: center; } } } } }
                     for n in notes: VerticalLayout { padding-left: 24px; padding-right: 24px; padding-bottom: 8px; Rectangle { border-radius: 16px; background: n.tint.with-alpha(12%);
@@ -293,7 +293,7 @@ export component MainWindow inherits Window {
                                 VerticalLayout { alignment: center; Glyph { label: a.glyph; measure: 17px; } }
                                 Text { text: a.label; font-size: 13px; color: C.caption; vertical-alignment: center; overflow: elide; max-width: 220px; }
                                 Text { text: a.weight; font-size: 12px; color: C.muted; vertical-alignment: center; }
-                                VerticalLayout { alignment: center; IconButton { glyph: "i_download"; hint: T.t("Scarica"); dentro: 16px; run => { attachment(a.position, "salva"); } } } } } } } }
+                                VerticalLayout { alignment: center; IconButton { glyph: "i_download"; hint: T.t("Scarica"); inner: 16px; run => { attachment(a.position, "salva"); } } } } } } } }
                     Rectangle { height: 1px; background: C.border; }
                     spot := Rectangle { vertical-stretch: 1;
                         if reading: Text { text: T.t("Carico…"); color: C.muted; }

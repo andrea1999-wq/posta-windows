@@ -53,7 +53,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
       gtk::init()?;
       // GTK and WebKit have connections of their own, but Xlib tells errors to everyone: the window would take theirs for its own and stop.
       slint::winit_030::winit::platform::x11::register_xlib_error_hook(Box::new(|_, e| { let e = unsafe { &*(e as *const ErrorX) }; eprintln!("X11: errore {} alla richiesta {}", e.code, e.request); e.code >= 128 || e.code == 3 || e.code == 9 })); }
-    let hidden = std::env::args().any(|a| a == startup::HIDDEN);
+    let hidden = std::env::args().any(|a| a == startup::HIDDEN || a == startup::HIDDEN_OLD);
     // Elsewhere with POSTA_PC_DATI: to try it without touching the real one.
     let dir = std::env::var_os("POSTA_PC_DATI").map(Into::into).unwrap_or_else(|| dirs::data_local_dir().unwrap_or_default().join("it.posta.pc"));
     // The web view's own files stay with ours, not next to the program.

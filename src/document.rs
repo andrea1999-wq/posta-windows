@@ -34,7 +34,7 @@ pub fn document(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: 
         else if fit { format!("html,body{{background:{};color:{};color-scheme:dark}}", c.bottom, c.caption) }
         else { format!("html,body{{background:{};color:{};color-scheme:dark}}body *{{color:inherit!important;background-color:transparent!important;border-color:{}!important}}a,a *{{color:{}!important}}", c.bottom, c.caption, c.border, c.link) };
     if zoom != 1.0 { after += &format!("body{{zoom:{zoom}}}") }
-    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"{REGOLE}\"><meta name=\"referrer\" content=\"no-referrer\"><style>{base}{before}</style><style>{}</style><style>{after}</style></head><body>{body}</body></html>", closed(&his))
+    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"{RULES}\"><meta name=\"referrer\" content=\"no-referrer\"><style>{base}{before}</style><style>{}</style><style>{after}</style></head><body>{body}</body></html>", closed(&his))
 }
 
 /// Written without formatting: addresses become links.

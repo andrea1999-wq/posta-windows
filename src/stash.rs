@@ -6,7 +6,7 @@ use std::{io::{Read, Write}, path::PathBuf, sync::atomic::{AtomicU64, Ordering},
 
 pub const DAY: u64 = 86_400_000;
 const MAXIMUM: u64 = 150 << 20;
-const UNA: usize = 6 << 20;
+const CHOICE: usize = 6 << 20;
 /// Between one count of the folder and the next.
 const CONTA: u64 = 4 << 20;
 
@@ -52,7 +52,7 @@ impl Stash {
     }
     /// `da`: `giro()` when it was asked for.
     pub fn write_down(&self, what_is: &str, light: &[u8], origin: u64) {
-        let Some(b) = self.close(what_is, light, right_now()).filter(|b| b.len() <= UNA) else { return };
+        let Some(b) = self.close(what_is, light, right_now()).filter(|b| b.len() <= CHOICE) else { return };
         if origin != self.round() { return }
         crate::store::write_down(&self.file(what_is), &b);
         // Emptied in the meantime: this one was old.

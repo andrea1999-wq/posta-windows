@@ -202,7 +202,7 @@ fn notices_tab(a: &Rc<App>) {
 fn computer(a: &Rc<App>) {
     let i = a.store.load();
     let mut c = card(a, "computer");
-    c.tab(); c.yes(tr!("Avvia insieme al PC"), tr!("Si apre nascosta, accanto all’orologio, e avvisa della posta nuova."), startup::col_pc(), |a, yes| { if let Err(e) = startup::change(yes) { a.of(&e.to_string()) } tray::update(a); computer(a) });
+    c.tab(); c.yes(tr!("Avvia insieme al PC"), tr!("Si apre nascosta, accanto all’orologio, e avvisa della posta nuova."), startup::with_computer(), |a, yes| { if let Err(e) = startup::change(yes) { a.of(&e.to_string()) } tray::update(a); computer(a) });
     if cfg!(windows) { c.yes(tr!("Chiedi Windows Hello per aprire"), tr!("Impronta, volto o PIN all’avvio e dopo cinque minuti senza usarla."), i.lock, |a, yes| { lock::change(a, yes); computer(a) }); }
     c.tab(); c.heading(format!("Posta {}", env!("CARGO_PKG_VERSION"))).caption(tr!("Posta è software libero (AGPL-3.0), derivato da {0}.", "Ratatoskr"));
     c.icon_button("tasto2", "i_refresh", tr!("Cerca aggiornamenti"), |a| { a.of(&tr!("Cerco…")); update::search_now() });

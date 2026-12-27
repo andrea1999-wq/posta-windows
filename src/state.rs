@@ -13,7 +13,7 @@ impl Folder {
     pub fn label(&self) -> String {
         match self.usage() { "inbox" => tr!("Posta in arrivo"), "sent" => tr!("Inviati"), "drafts" => tr!("Bozze"), "trash" => tr!("Cestino"), "archive" => tr!("Archivio"), "junk" => tr!("Spam"), "snoozed" => tr!("Posticipati"), _ => self.name.clone() }
     }
-    pub fn dentro(&self) -> usize { if self.parent_path.is_empty() || self.delimiter.is_empty() { 0 } else { 1 + self.parent_path.matches(&self.delimiter).count() } }
+    pub fn inner(&self) -> usize { if self.parent_path.is_empty() || self.delimiter.is_empty() { 0 } else { 1 + self.parent_path.matches(&self.delimiter).count() } }
     /// Numbers only where they say something.
     pub fn unread_count(&self) -> i64 { if matches!(self.usage(), "sent" | "drafts" | "trash" | "snoozed") { 0 } else { self.unread.unwrap_or(0) } }
 }
@@ -160,7 +160,7 @@ pub fn keepable(m: &Message) -> bool { m.snoozed_until.is_none() && !m.draft && 
 
 /// Where a notification leads: the addresses are those of the site ("web/src/routing.ts").
 #[derive(Debug, PartialEq, Default)]
-pub struct Meta { pub settings: bool, /** A folder of one mailbox, not of all of them. */ pub una: bool, pub mail_folder: String, /** Mailbox, validity, number. */ pub which: Option<(String, String, i64)> }
+pub struct Meta { pub settings: bool, /** A folder of one mailbox, not of all of them. */ pub choice: bool, pub mail_folder: String, /** Mailbox, validity, number. */ pub which: Option<(String, String, i64)> }
 pub fn from_notification(u: &str) -> Option<Meta> {
     if !u.starts_with('/') || u.starts_with("//") { return None }
     let u = reqwest::Url::parse(&format!("https://x{u}")).ok()?;
@@ -171,8 +171,8 @@ pub fn from_notification(u: &str) -> Option<Meta> {
     let number = |s: &str| !s.is_empty() && s.len() <= 20 && s.bytes().all(|b| b.is_ascii_digit());
     let which = match (o.next(), o.next(), o.next(), o.next()) { (Some(c), Some(v), Some(n), None) if !c.is_empty() && number(v) && number(n) => Some((c.to_string(), v.to_string(), n.parse().ok()?)), _ => None };
     let pieces: Vec<String> = u.path_segments()?.map(from_percent).collect();
-    if pieces.len() >= 3 && pieces[0] == "mail" { return Some(Meta { una: true, mail_folder: pieces[2..].join("/"), which, ..Default::default() }) }
-    Some(Meta { una: asked_for("in").is_some(), mail_folder: asked_for("in").unwrap_or("INBOX".into()), which, ..Default::default() })
+    if pieces.len() >= 3 && pieces[0] == "mail" { return Some(Meta { choice: true, mail_folder: pieces[2..].join("/"), which, ..Default::default() }) }
+    Some(Meta { choice: asked_for("in").is_some(), mail_folder: asked_for("in").unwrap_or("INBOX".into()), which, ..Default::default() })
 }
 fn from_percent(s: &str) -> String {
     let (b, mut o, mut i) = (s.as_bytes(), vec![], 0);
@@ -241,9 +241,9 @@ mod tests {
     #[test]
     fn from_the_notices() {
         let m = from_notification("/mail/abc/Lavoro%2FAltro?open=abc.12.7").unwrap();
-        assert_eq!((m.una, m.mail_folder.as_str(), m.which), (true, "Lavoro/Altro", Some(("abc".into(), "12".into(), 7))));
+        assert_eq!((m.choice, m.mail_folder.as_str(), m.which), (true, "Lavoro/Altro", Some(("abc".into(), "12".into(), 7))));
         let m = from_notification("/?open=abc.12.7").unwrap();
-        assert_eq!((m.una, m.mail_folder.as_str(), m.which.is_some()), (false, "INBOX", true));
+        assert_eq!((m.choice, m.mail_folder.as_str(), m.which.is_some()), (false, "INBOX", true));
         assert!(from_notification("/?settings=sicurezza").unwrap().settings);
         assert!(from_notification("https://altro.example/?open=a.1.1").is_none() && from_notification("//altro/?open=a.1.1").is_none());
         assert!(from_notification("/?open=a.1.x").unwrap().which.is_none());

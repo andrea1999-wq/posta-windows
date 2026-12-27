@@ -96,10 +96,10 @@ fn only_mine(_: &Path, _: u32) {}
 #[cfg(windows)]
 fn dpapi(b: &[u8], closes: bool) -> Option<Vec<u8>> {
     use windows::Win32::{Foundation::{HLOCAL, LocalFree}, Security::Cryptography::{CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData}};
-    let dentro = CRYPT_INTEGER_BLOB { cbData: b.len() as u32, pbData: b.as_ptr() as *mut u8 };
+    let inner = CRYPT_INTEGER_BLOB { cbData: b.len() as u32, pbData: b.as_ptr() as *mut u8 };
     let mut outside = CRYPT_INTEGER_BLOB::default();
     unsafe {
-        if closes { CryptProtectData(&dentro, None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut outside) } else { CryptUnprotectData(&dentro, None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut outside) }.ok()?;
+        if closes { CryptProtectData(&inner, None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut outside) } else { CryptUnprotectData(&inner, None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut outside) }.ok()?;
         let o = std::slice::from_raw_parts(outside.pbData, outside.cbData as usize).to_vec();
         LocalFree(Some(HLOCAL(outside.pbData as _)));
         Some(o)

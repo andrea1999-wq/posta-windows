@@ -2,21 +2,23 @@
 use crate::app::then;
 use std::{io::{Read, Write}, net::{Ipv4Addr, TcpListener, TcpStream}, path::Path, time::Duration};
 
-pub const HIDDEN: &str = "--nascosta";
+pub const HIDDEN: &str = "--hidden";
+/// What versions up to 1.13 left written in the start-up entry.
+pub const HIDDEN_OLD: &str = "--nascosta";
 
 #[cfg(windows)]
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(windows)]
-pub fn col_pc() -> bool { windows_registry::CURRENT_USER.open(RUN).and_then(|k| k.get_string("PostaPC")).is_ok() }
+pub fn with_computer() -> bool { windows_registry::CURRENT_USER.open(RUN).and_then(|k| k.get_string("PostaPC")).is_ok() }
 #[cfg(windows)]
 pub fn change(yes: bool) -> std::io::Result<()> {
     let k = windows_registry::CURRENT_USER.create(RUN).map_err(std::io::Error::other)?;
-    if yes { k.set_string("PostaPC", format!("\"{}\" {NASCOSTA}", std::env::current_exe()?.display())).map_err(std::io::Error::other) } else { let _ = k.remove_value("PostaPC"); Ok(()) }
+    if yes { k.set_string("PostaPC", format!("\"{}\" {HIDDEN}", std::env::current_exe()?.display())).map_err(std::io::Error::other) } else { let _ = k.remove_value("PostaPC"); Ok(()) }
 }
 #[cfg(not(windows))]
 fn entry() -> std::path::PathBuf { dirs::config_dir().unwrap_or_default().join("autostart/posta-pc.desktop") }
 #[cfg(not(windows))]
-pub fn col_pc() -> bool { entry().is_file() }
+pub fn with_computer() -> bool { entry().is_file() }
 #[cfg(not(windows))]
 pub fn change(yes: bool) -> std::io::Result<()> {
     let f = entry();
@@ -24,7 +26,7 @@ pub fn change(yes: bool) -> std::io::Result<()> {
     // The AppImage itself, not the program unpacked from it for this time only.
     let here = std::env::var_os("APPIMAGE").map(Into::into).map_or_else(std::env::current_exe, Ok)?;
     std::fs::create_dir_all(f.parent().unwrap())?;
-    std::fs::write(f, format!("[Desktop Entry]\nType=Application\nName=Posta\nExec=\"{}\" {NASCOSTA}\n", here.display()))
+    std::fs::write(f, format!("[Desktop Entry]\nType=Application\nName=Posta\nExec=\"{}\" {HIDDEN}\n", here.display()))
 }
 
 /// The one already open listens on a door of this computer only; which door and the word to say are in a file only the user

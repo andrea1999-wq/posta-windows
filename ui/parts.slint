@@ -6,7 +6,7 @@ export component Glyph inherits Image {
 }
 /** Only an icon; `nota` says its name when the mouse stays on it, and to screen readers. */
 export component IconButton inherits Rectangle {
-    in property <string> glyph; in property <string> hint; in property <color> tint: C.text2; in property <bool> lit; in property <bool> disabled; in property <length> dentro: 19px;
+    in property <string> glyph; in property <string> hint; in property <color> tint: C.text2; in property <bool> lit; in property <bool> disabled; in property <length> inner: 19px;
     callback run();
     width: 36px; height: 36px; border-radius: self.height / 2; opacity: disabled ? 0.4 : 1;
     background: lit ? C.active : t.has-hover && !disabled ? C.veil : transparent;
@@ -15,7 +15,7 @@ export component IconButton inherits Rectangle {
     t := TouchArea { enabled: !disabled; mouse-cursor: pointer; clicked => { run(); } }
     f := FocusScope { enabled: !disabled; focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { run(); return accept; } return reject; } }
     if f.has-focus: Rectangle { border-radius: parent.border-radius; border-width: 2px; border-color: C.accent; }
-    Glyph { label: glyph; tint: lit ? C.accent : root.tint; measure: dentro; }
+    Glyph { label: glyph; tint: lit ? C.accent : root.tint; measure: inner; }
 }
 export component Button inherits Rectangle {
     in property <string> caption; in property <string> glyph; in property <bool> primary: true; in property <bool> red; in property <bool> disabled; in property <length> tall: 42px;
@@ -50,10 +50,10 @@ export component Field inherits Rectangle {
 }
 /** The sender: the picture if there is one, otherwise the initials on their colour. */
 export component Avatar inherits Rectangle {
-    in property <string> initials; in property <color> tint; in property <image> foto; in property <length> measure: 40px;
-    width: measure; height: measure; border-radius: measure / 2; background: foto.width > 0 ? white : @linear-gradient(160deg, tint.brighter(28%) 0%, tint 70%); clip: true;
-    if foto.width == 0: Text { text: initials; color: white; font-weight: 600; font-size: measure * 0.36; }
-    if foto.width > 0: Image { source: foto; width: 100%; height: 100%; image-fit: cover; }
+    in property <string> initials; in property <color> tint; in property <image> photo; in property <length> measure: 40px;
+    width: measure; height: measure; border-radius: measure / 2; background: photo.width > 0 ? white : @linear-gradient(160deg, tint.brighter(28%) 0%, tint 70%); clip: true;
+    if photo.width == 0: Text { text: initials; color: white; font-weight: 600; font-size: measure * 0.36; }
+    if photo.width > 0: Image { source: photo; width: 100%; height: 100%; image-fit: cover; }
 }
 /** An entry of the menu on the left. */
 export component MenuEntry inherits Rectangle {

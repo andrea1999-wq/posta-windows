@@ -6,8 +6,8 @@ use slint::{Color, ComponentHandle, ModelRc, VecModel};
 use std::{cell::RefCell, rc::Rc};
 
 #[derive(Default)]
-struct Cal { day: Option<NaiveDate>, sources: Option<Vec<Value>>, events: Vec<EventData>, errors: Vec<String>, read: String, is_open: bool, /** The event being changed and how it was. */ event: Option<EventData>, form: Option<FormBody>, before: Option<FormBody> }
-thread_local!(static K: RefCell<Cal> = RefCell::default());
+struct CalendarOf { day: Option<NaiveDate>, sources: Option<Vec<Value>>, events: Vec<EventData>, errors: Vec<String>, read: String, is_open: bool, /** The event being changed and how it was. */ event: Option<EventData>, form: Option<FormBody>, before: Option<FormBody> }
+thread_local!(static K: RefCell<CalendarOf> = RefCell::default());
 const NAME: &str = "calendario";
 fn model<T: Clone + 'static>(l: Vec<T>) -> ModelRc<T> { ModelRc::new(VecModel::from(l)) }
 /// Another page takes its place.
@@ -211,17 +211,17 @@ fn save(a: &Rc<App>) {
     let (e, before) = K.with_borrow(|k| (k.event.clone(), k.before.clone()));
     if let Some(no) = m.error(before.as_ref()) { return a.of(&no) }
     let j = m.json(before.as_ref(), &Local, &events::zone());
-    let (from_the, cal, newer) = (m.from_the, m.calendar.clone(), e.is_none());
+    let (from_the, calendar_id, newer) = (m.from_the, m.calendar.clone(), e.is_none());
     let (method, body) = match &e { None => ("POST", json!({"calendarId": m.calendar, "event": j})), Some(e) => ("PUT", json!({"target": e.target_spot(), "event": j})) };
     sheet::submit(a, method, "api/events".into(), body, form, move |a, _| {
-        if newer { a.store.change(|i| i.latest_calendar = cal) }
+        if newer { a.store.change(|i| i.latest_calendar = calendar_id) }
         K.with_borrow_mut(|k| k.day = Some(from_the));
         finished(a, &if newer { tr!("Evento creato") } else { tr!("Evento aggiornato") });
     });
 }
-fn delete(a: &Rc<App>, una: bool) {
+fn delete(a: &Rc<App>, choice: bool) {
     let Some(e) = K.with_borrow(|k| k.event.clone()) else { return };
-    sheet::submit(a, "POST", "api/events/delete".into(), json!({"target": e.target_spot(), "single": una, "tz": events::zone()}), form, |a, _| finished(a, &tr!("Evento eliminato")));
+    sheet::submit(a, "POST", "api/events/delete".into(), json!({"target": e.target_spot(), "single": choice, "tz": events::zone()}), form, |a, _| finished(a, &tr!("Evento eliminato")));
 }
 /// What the server had ready is now old: straight to the current ones.
 fn finished(a: &Rc<App>, t: &str) { a.of(t); sheet::open(a, NAME); K.with_borrow_mut(|k| k.is_open = true); draw(a); reload(a) }

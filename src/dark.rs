@@ -22,9 +22,9 @@ pub fn load(s: &str) -> Option<Rgba> {
         let n = |i: usize| h.get(i..i + 2).and_then(|x| u8::from_str_radix(x, 16).ok()).map(|x| x as f64 / 255.0);
         return Some([n(0)?, n(2)?, n(4)?, n(6).unwrap_or(1.0)]);
     }
-    let (label, dentro) = t.strip_suffix(')')?.split_once('(')?;
+    let (label, inner) = t.strip_suffix(')')?.split_once('(')?;
     let rgb = match label { "rgb" | "rgba" => true, "hsl" | "hsla" => false, _ => return None };
-    let v: Vec<&str> = dentro.split(|c: char| c.is_whitespace() || c == ',' || c == '/').filter(|x| !x.is_empty()).collect();
+    let v: Vec<&str> = inner.split(|c: char| c.is_whitespace() || c == ',' || c == '/').filter(|x| !x.is_empty()).collect();
     let n: Vec<f64> = v.iter().filter_map(|x| number(x)).collect();
     if n.len() != v.len() || !(3..=4).contains(&n.len()) { return None }
     let part = |i: usize, up: f64| (n[i] / if v[i].ends_with('%') { 100.0 } else { up }).clamp(0.0, 1.0);
@@ -59,19 +59,19 @@ pub fn darken(color: &str, usage: Use, t: &Tints) -> String {
         if l >= 0.75 { return color.into() }
         let [tl, ta, tb] = in_lab(load(&t.caption).unwrap_or([0.91, 0.93, 0.96, 1.0]));
         // Black and greys take the theme's hue; colours stay themselves, only lighter.
-        let grigio = a.hypot(b) < 0.03;
-        return from_lab(among(0.0, 0.75, tl, 0.75), if grigio { ta } else { a * 0.8 }, if grigio { tb } else { b * 0.8 }, c[3]);
+        let grey = a.hypot(b) < 0.03;
+        return from_lab(among(0.0, 0.75, tl, 0.75), if grey { ta } else { a * 0.8 }, if grey { tb } else { b * 0.8 }, c[3]);
     }
     let [fl, ago, fb] = in_lab(load(&t.bottom).unwrap_or([0.106, 0.125, 0.165, 1.0]));
-    let grigio = a.hypot(b) < 0.02;
+    let grey = a.hypot(b) < 0.02;
     let (q, l2) = if usage == Use::Border {
-        if l <= 0.5 && !grigio { return color.into() }
+        if l <= 0.5 && !grey { return color.into() }
         (0.6, if l <= 0.5 { 0.5 } else { among(0.5, 1.0, 0.5, fl + 0.12) })
     } else {
         if l <= 0.55 { return color.into() }
         (if l > 0.9 { 0.5 } else { 0.8 }, among(0.55, 1.0, 0.5, fl))
     };
-    from_lab(l2, if grigio { ago } else { a * q }, if grigio { fb } else { b * q }, c[3])
+    from_lab(l2, if grey { ago } else { a * q }, if grey { fb } else { b * q }, c[3])
 }
 
 static PROPERTY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)(^|[;{\s])(color|-webkit-text-fill-color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left))?(?:-color)?|outline(?:-color)?|text-decoration(?:-color)?)(\s*:)([^;{}]+)").expect("proprietà"));

@@ -14,7 +14,7 @@ pub struct App {
     rows: RefCell<Vec<Row>>, model: Rc<VecModel<ListRow>>, marked: RefCell<HashSet<MailRef>>,
     upload: Cell<bool>, to_reload: Cell<bool>, shut: RefCell<HashMap<String, bool>>,
     pub opened: RefCell<Option<Row>>, pub read: RefCell<Option<Value>>, white: Cell<bool>, checker: RefCell<HashMap<MailRef, Value>>,
-    pub page: Page, foto: RefCell<HashMap<String, Option<Image>>>, porte: Arc<tokio::sync::Semaphore>,
+    pub page: Page, photo: RefCell<HashMap<String, Option<Image>>>, gates: Arc<tokio::sync::Semaphore>,
     menu: RefCell<Option<Chosen>>, question: RefCell<Option<Run>>, notice: RefCell<Option<Run>>, notice_timer: Timer, search_timer: Timer, lookup: Cell<u64>,
     certificate: RefCell<Option<(String, String)>>, move_step: Cell<Option<Instant>>,
 }
@@ -41,7 +41,7 @@ impl App {
         f.window().set_size(slint::LogicalSize::new(i.window.0 as f32, i.window.1 as f32));
         f.global::<I>().on_of(|n| themes::glyph(&n));
         f.global::<T>().on_translate(|k, _| language::compose(&k, &[]).into());
-        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), white: Cell::new(false), checker: Default::default(), page: Page::default(), foto: Default::default(), porte: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None) });
+        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), white: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None) });
         APP.with(|x| { let _ = x.set(a.clone()); });
         a.colors();
         a.link_up();
@@ -112,7 +112,7 @@ impl App {
         self.empty_out();
         self.f.set_screen("accesso".into());
     }
-    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.foto.borrow_mut().clear(); self.model.set_vec(vec![]); self.f.set_folders(model(vec![])); }
+    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.photo.borrow_mut().clear(); self.model.set_vec(vec![]); self.f.set_folders(model(vec![])); }
     fn io(self: &Rc<Self>) {
         let api = self.api.clone();
         let s = self.stash.clone();
@@ -171,7 +171,7 @@ impl App {
             let opened = *shut.get(&c.id).unwrap_or(&(!many || d.mailbox.as_ref() == Some(&c.id)));
             l.push(heading(&c.id, c.view(), c.for_usage("inbox").map_or(0, |f| f.unread_count()), themes::from_text(&c.color), opened));
             if let Some(e) = &c.error { l.push(FolderEntry { variant: "errore".into(), label: e.into(), ..Default::default() }) }
-            if opened { for f in c.sorted() { l.push(FolderEntry { indent: if f.usage().is_empty() { f.dentro() as i32 } else { 0 }, ..entry(icon_usage(f.usage()), f.label(), f.unread_count(), &c.id, &f.path) }) } }
+            if opened { for f in c.sorted() { l.push(FolderEntry { indent: if f.usage().is_empty() { f.inner() as i32 } else { 0 }, ..entry(icon_usage(f.usage()), f.label(), f.unread_count(), &c.id, &f.path) }) } }
         }
         drop(shut);
         self.f.set_folders(model(l));
@@ -238,66 +238,66 @@ impl App {
     }
     pub fn draw(self: &Rc<Self>) {
         let rows = self.p.borrow().rows();
-        let (new_ones, foto) = {
+        let (new_ones, photo) = {
             let (p, marked, opened) = (self.p.borrow(), self.marked.borrow(), self.opened.borrow());
             let now = chrono::Local::now();
             let my_ones = matches!(p.place.usage(&p), "sent" | "drafts");
             let with_photo = p.preference("contactPhotos") != false;
-            let mut foto = vec![];
+            let mut photo = vec![];
             let l: Vec<ListRow> = rows.iter().map(|r| {
                 let m = &r.lead;
                 let who = if my_ones { m.to.first() } else { r.thread.last().and_then(|m| m.from.first()).or(m.from.first()) };
                 let (addr, view) = who.map_or(("", String::new()), |c| (c.address.as_str(), c.view().to_string()));
                 let label = if my_ones { let a = m.to.iter().map(|x| x.view()).collect::<Vec<_>>().join(", "); tr!("A: {0}", if a.is_empty() { tr!("(nessun destinatario)") } else { a }) } else { let x = attendees(&r.thread, |i| p.own(i)); if x.is_empty() { tr!("(mittente sconosciuto)") } else { x } };
-                let picture = if with_photo { who.and_then(|c| self.photo_of(c, &mut foto)) } else { None };
+                let picture = if with_photo { who.and_then(|c| self.photo_of(c, &mut photo)) } else { None };
                 ListRow { key: format!("{:?}", m.mail_ref).into(), who: label.into(), subject_line: if m.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { caption(&m.subject) }, preview: caption(&m.snippet),
                     data: dates::short(m.snoozed_until.as_deref().and_then(dates::instant).or_else(|| dates::instant(&m.date)).unwrap_or(m.arrived), now).into(), how_many: r.thread.len() as i32, is_read: r.is_read(), star: r.star(), answer: r.answer(), attachments: r.attachments(), draft: m.draft, suspicious: m.spam.as_ref().is_some_and(|s| !s.is_empty()),
-                    initials: themes::initials(&view).into(), tint: themes::tint_of(addr), foto: picture.unwrap_or_default(), mailbox: p.mailboxes.iter().find(|c| c.id == m.mail_ref.account_id).map_or(NOTHING, |c| themes::from_text(&c.color)), chosen: opened.as_ref().is_some_and(|a| r.has(&a.lead.mail_ref)), marked_one: marked.contains(&m.mail_ref) }
+                    initials: themes::initials(&view).into(), tint: themes::tint_of(addr), photo: picture.unwrap_or_default(), mailbox: p.mailboxes.iter().find(|c| c.id == m.mail_ref.account_id).map_or(NOTHING, |c| themes::from_text(&c.color)), chosen: opened.as_ref().is_some_and(|a| r.has(&a.lead.mail_ref)), marked_one: marked.contains(&m.mail_ref) }
             }).collect();
             let placeholder = if !p.arrival { String::new() } else if !p.place.search.is_empty() { tr!("Nessun messaggio trovato") } else if p.place.unread_only { tr!("Hai letto tutto") } else { tr!("Nessun messaggio") };
             self.f.set_placeholder(placeholder.into()); self.f.set_others(p.caret.is_some()); self.f.set_unread_only(p.place.unread_only); self.f.set_marked(marked.len() as i32);
-            (l, foto)
+            (l, photo)
         };
         *self.rows.borrow_mut() = rows;
         update(&self.model, new_ones);
         self.draw_folders();
-        for (e, v) in foto { self.ask_photos(e, v) }
+        for (e, v) in photo { self.ask_photos(e, v) }
     }
     /// The picture if it's here; otherwise it goes among those to ask for.
     fn photo_of(&self, c: &Person, asked_ones: &mut Vec<(String, Option<String>)>) -> Option<Image> {
         if c.address.is_empty() || c.photo.as_deref() == Some("") { return None }
         let k = format!("{} {}", c.address.to_lowercase(), c.photo.as_deref().unwrap_or(""));
-        if let Some(x) = self.foto.borrow().get(&k) { return x.clone() }
-        self.foto.borrow_mut().insert(k, None);
+        if let Some(x) = self.photo.borrow().get(&k) { return x.clone() }
+        self.photo.borrow_mut().insert(k, None);
         asked_ones.push((c.address.clone(), c.photo.clone()));
         None
     }
     fn ask_photos(&self, addr: String, version: Option<String>) {
-        let (api, s, porte) = (self.api.clone(), self.stash.clone(), self.porte.clone());
+        let (api, s, gates) = (self.api.clone(), self.stash.clone(), self.gates.clone());
         self.rt.spawn(async move {
             let k = format!("{} {}", addr.to_lowercase(), version.as_deref().unwrap_or(""));
             // Without a version one can't know whether it's still the same one.
             let holds = if version.is_some() { 30 * stash::DAY } else { stash::DAY };
             let label = format!("foto {k}");
             let b = match s.load(&label, holds) { Some(b) => b, None => {
-                let Ok(_p) = porte.acquire().await else { return };
+                let Ok(_p) = gates.acquire().await else { return };
                 let g = s.round();
                 let Ok(b) = api.byte(&format!("api/avatar?email={}{}", q(&addr), version.map(|v| format!("&v={}", q(&v))).unwrap_or_default())).await else { return };
                 s.write_down(&label, &b, g); b
             } };
-            then(move |a| { let Ok(i) = Image::load_from_data(&b, None) else { return }; a.foto.borrow_mut().insert(k, Some(i.clone())); a.put_foto(&addr.to_lowercase(), i) });
+            then(move |a| { let Ok(i) = Image::load_from_data(&b, None) else { return }; a.photo.borrow_mut().insert(k, Some(i.clone())); a.put_photo(&addr.to_lowercase(), i) });
         });
     }
     /// Only the rows of that sender are drawn again.
-    fn put_foto(&self, addr: &str, i: Image) {
+    fn put_photo(&self, addr: &str, i: Image) {
         let p = self.p.borrow();
         let my_ones = matches!(p.place.usage(&p), "sent" | "drafts");
         for (n, r) in self.rows.borrow().iter().enumerate() {
             let who = if my_ones { r.lead.to.first() } else { r.thread.last().and_then(|m| m.from.first()) };
-            if who.is_some_and(|c| c.address.eq_ignore_ascii_case(addr)) && let Some(x) = self.model.row_data(n) { self.model.set_row_data(n, ListRow { foto: i.clone(), ..x }) }
+            if who.is_some_and(|c| c.address.eq_ignore_ascii_case(addr)) && let Some(x) = self.model.row_data(n) { self.model.set_row_data(n, ListRow { photo: i.clone(), ..x }) }
         }
         let thread = self.f.get_thread();
-        if let Some(r) = self.opened.borrow().as_ref() { for (n, m) in r.thread.iter().enumerate() { if m.from.first().is_some_and(|c| c.address.eq_ignore_ascii_case(addr)) && let Some(x) = thread.row_data(n) { thread.set_row_data(n, ThreadEntry { foto: i.clone(), ..x }) } } }
+        if let Some(r) = self.opened.borrow().as_ref() { for (n, m) in r.thread.iter().enumerate() { if m.from.first().is_some_and(|c| c.address.eq_ignore_ascii_case(addr)) && let Some(x) = thread.row_data(n) { thread.set_row_data(n, ThreadEntry { photo: i.clone(), ..x }) } } }
     }
 
     // ---- actions ----
@@ -329,7 +329,7 @@ impl App {
     }
     pub fn mark_read(self: &Rc<Self>, l: &[Row], yes: bool) { self.act(state::to_mark(l, yes), json!({"type": "seen", "value": yes}), None) }
     fn stars(self: &Rc<Self>, l: &[Row], yes: bool) { self.act(state::to_star(l, yes), json!({"type": "flagged", "value": yes}), None) }
-    fn archivia(self: &Rc<Self>, l: &[Row]) { self.act(state::all(l), json!({"type": "archive"}), Some(tr!("Archiviato"))) }
+    fn archive(self: &Rc<Self>, l: &[Row]) { self.act(state::all(l), json!({"type": "archive"}), Some(tr!("Archiviato"))) }
     fn delete(self: &Rc<Self>, l: Vec<Row>) {
         let forever = { let p = self.p.borrow(); l.iter().any(|r| p.usage(&r.lead.mail_ref.account_id, &r.lead.mail_ref.folder) == "trash") };
         let via = move |a: &Rc<App>| a.act(state::all(&l), json!({"type": "delete"}), Some(tr!("Eliminato")));
@@ -368,15 +368,15 @@ impl App {
         match id {
             "letto" => self.mark_read(&l, true), "nonletto" => self.mark_read(&l, false),
             "stella" => self.stars(&l, true), "nostella" => self.stars(&l, false),
-            "archivia" => self.archivia(&l), "elimina" => self.delete(l), "spam" => self.for_usage(&l, "junk"), "nospam" => self.for_usage(&l, "inbox"),
+            "archivia" => self.archive(&l), "elimina" => self.delete(l), "spam" => self.for_usage(&l, "junk"), "nospam" => self.for_usage(&l, "inbox"),
             "riporta" => self.act(state::all(&l), json!({"type": "unsnooze"}), Some(tr!("Riportato nella posta in arrivo"))),
             "posticipa" => self.snooze_menu(l, x, y), "sposta" => self.move_menu(l, x, y),
             "stampa" => self.page.print_out(),
             "gruppo" => {
                 let Some(who) = l.first().and_then(|r| r.thread.last()).and_then(|m| m.from.first()).map(|p| p.address.clone()) else { return };
                 let now = l[0].lead.category.clone();
-                let una = |id: &str, i: &str, n: String| PopupEntry { tick: now == id, ..entry(id, i, n) };
-                self.open_menu(x, y, vec![una("person", "i_people", tr!("Persone")), una("notification", "i_bell", tr!("Notifiche")), una("newsletter", "i_newsletter", tr!("Newsletter")), una("", "i_group", tr!("Decidi da solo"))], move |a, id| {
+                let choice = |id: &str, i: &str, n: String| PopupEntry { tick: now == id, ..entry(id, i, n) };
+                self.open_menu(x, y, vec![choice("person", "i_people", tr!("Persone")), choice("notification", "i_bell", tr!("Notifiche")), choice("newsletter", "i_newsletter", tr!("Newsletter")), choice("", "i_group", tr!("Decidi da solo"))], move |a, id| {
                     let k = if id.is_empty() { Value::Null } else { id.into() };
                     a.submit("POST", "api/categories".into(), json!({"address": who, "category": k}), |a, _| { a.of(&tr!("Fatto: vale anche per i prossimi messaggi.")); a.load(false, false) });
                 });
@@ -438,11 +438,11 @@ impl App {
         let n = r.thread.iter().position(|m| !m.seen).unwrap_or(r.thread.len() - 1);
         self.f.set_subject_line(if r.lead.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { caption(&r.lead.subject) });
         self.f.set_open_star(r.star()); self.f.set_opened(true);
-        let mut foto = vec![];
+        let mut photo = vec![];
         { let p = self.p.borrow(); let now = chrono::Local::now();
           self.f.set_thread(model(r.thread.iter().map(|m| { let c = m.from.first().cloned().unwrap_or_default(); let a = m.to.iter().map(|x| if p.own(&x.address) { tr!("io") } else { x.view().to_string() }).collect::<Vec<_>>().join(", ");
-              ThreadEntry { key: "".into(), who: if p.own(&c.address) { tr!("io").into() } else { caption(c.view()) }, a: tr!("a {0}", if a.is_empty() { tr!("(nascosti)") } else { a }).into(), data: dates::short(dates::instant(&m.date).unwrap_or(m.arrived), now).into(), preview: caption(&m.snippet), initials: themes::initials(c.view()).into(), tint: themes::tint_of(&c.address), foto: self.photo_of(&c, &mut foto).unwrap_or_default(), is_read: m.seen } }).collect())); }
-        for (e, v) in foto { self.ask_photos(e, v) }
+              ThreadEntry { key: "".into(), who: if p.own(&c.address) { tr!("io").into() } else { caption(c.view()) }, a: tr!("a {0}", if a.is_empty() { tr!("(nascosti)") } else { a }).into(), data: dates::short(dates::instant(&m.date).unwrap_or(m.arrived), now).into(), preview: caption(&m.snippet), initials: themes::initials(c.view()).into(), tint: themes::tint_of(&c.address), photo: self.photo_of(&c, &mut photo).unwrap_or_default(), is_read: m.seen } }).collect())); }
+        for (e, v) in photo { self.ask_photos(e, v) }
         let already = r.is_read();
         *self.opened.borrow_mut() = Some(r.clone());
         self.show(n as i32, None);
@@ -579,11 +579,11 @@ impl App {
                 let Ok(v) = r else { return };
                 if a.lookup.get() != round || !a.f.get_search_open() { return }
                 let l: Vec<Person> = serde_json::from_value(v).unwrap_or_default();
-                let mut foto = vec![];
+                let mut photo = vec![];
                 let mut all: Vec<Suggestion> = a.f.get_suggestions().iter().filter(|s| s.variant == "recente").collect();
-                all.extend(l.iter().take(6).map(|p| Suggestion { variant: "contatto".into(), caption: caption(p.view()), hint: if p.name.is_empty() { "".into() } else { caption(&p.address) }, initials: themes::initials(p.view()).into(), tint: themes::tint_of(&p.address), foto: a.photo_of(p, &mut foto).unwrap_or_default() }));
+                all.extend(l.iter().take(6).map(|p| Suggestion { variant: "contatto".into(), caption: caption(p.view()), hint: if p.name.is_empty() { "".into() } else { caption(&p.address) }, initials: themes::initials(p.view()).into(), tint: themes::tint_of(&p.address), photo: a.photo_of(p, &mut photo).unwrap_or_default() }));
                 a.f.set_suggestions(model(all));
-                for (e, v) in foto { a.ask_photos(e, v) }
+                for (e, v) in photo { a.ask_photos(e, v) }
             });
         }));
     }
@@ -664,7 +664,7 @@ impl App {
         f.on_open(|n, plus| with(|a| if plus || !a.marked.borrow().is_empty() { a.mark(n) } else if let Some(r) = a.row(n) { if !a.p.borrow().place.search.is_empty() { let t = a.p.borrow().place.search.clone(); a.remember(&t) } a.open_row(r, true) }));
         f.on_mark(|n| with(|a| a.mark(n)));
         f.on_star(|n| with(|a| if let Some(r) = a.row(n) { let yes = !r.star(); a.stars(&[r], yes) }));
-        f.on_archivia(|n| with(|a| if let Some(r) = a.row(n) { a.archivia(&[r]) }));
+        f.on_archive(|n| with(|a| if let Some(r) = a.row(n) { a.archive(&[r]) }));
         f.on_delete(|n| with(|a| if let Some(r) = a.row(n) { a.delete(vec![r]) }));
         f.on_row_context(|n, x, y| with(|a| if let Some(r) = a.row(n) { a.row_menu(r, x, y, false) }));
         f.on_again(|| with(|a| a.again()));
@@ -794,7 +794,7 @@ impl App {
         let Some(x) = state::from_notification(u) else { return };
         if x.settings { return crate::more::open(self, "impostazioni") }
         let Some((mailbox, validity, uid)) = x.which else { return };
-        self.go(Where::of(x.una.then_some(mailbox.as_str()), &x.mail_folder));
+        self.go(Where::of(x.choice.then_some(mailbox.as_str()), &x.mail_folder));
         let mail_ref = MailRef { account_id: mailbox, folder: x.mail_folder, uid, uid_validity: validity };
         let api = self.api.clone();
         let r2 = mail_ref.clone();

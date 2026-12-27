@@ -2,7 +2,7 @@
 import { C, T, I } from "theme.slint";
 import { Glyph, IconButton, Button, Avatar } from "parts.slint";
 
-export struct Suggestion { variant: string, caption: string, hint: string, initials: string, tint: color, foto: image }
+export struct Suggestion { variant: string, caption: string, hint: string, initials: string, tint: color, photo: image }
 export struct Ready { label: string, weight: string, glyph: string }
 
 component Row inherits Rectangle {
@@ -36,7 +36,7 @@ export component Write inherits Rectangle {
                 Text { text: T.t("Da"); width: 66px; font-size: 13.5px; color: C.muted; vertical-alignment: center; }
                 d := Rectangle { horizontal-stretch: 1; dt := TouchArea { mouse-cursor: pointer; clicked => { root.run("da", d.absolute-position.x, d.absolute-position.y + 40px); } }
                     HorizontalLayout { alignment: start; spacing: 7px; Text { text: origin; font-size: 14.5px; color: C.caption; vertical-alignment: center; overflow: elide; } VerticalLayout { alignment: center; Glyph { label: "i_down"; measure: 14px; } } } }
-                VerticalLayout { alignment: center; visible: !rest; IconButton { glyph: "i_people"; hint: T.t("Cc e Ccn"); dentro: 17px; run => { rest = true; rc.focus(); } } } }
+                VerticalLayout { alignment: center; visible: !rest; IconButton { glyph: "i_people"; hint: T.t("Cc e Ccn"); inner: 17px; run => { rest = true; rc.focus(); } } } }
             Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; } }
         ra := Row { label: T.t("A"); still: still; written => { root.written("a", self.caption); } forward => { root.run("avanti a", 0, 0); } }
         rc := Row { visible: rest; height: rest ? 44px : 0px; label: "Cc"; still: still; caption <=> cc; written => { root.written("cc", self.caption); } forward => { root.run("avanti cc", 0, 0); } }
@@ -45,17 +45,17 @@ export component Write inherits Rectangle {
         for s[i] in suggestions: Rectangle { height: 42px; background: t.has-hover || i == 0 ? C.above : transparent;
             t := TouchArea { mouse-cursor: pointer; clicked => { contact(s.hint != "" ? s.hint : s.caption); } }
             HorizontalLayout { padding-left: 98px; padding-right: 14px; spacing: 11px;
-                VerticalLayout { alignment: center; Avatar { measure: 28px; initials: s.initials; tint: s.tint; foto: s.foto; } }
+                VerticalLayout { alignment: center; Avatar { measure: 28px; initials: s.initials; tint: s.tint; photo: s.photo; } }
                 Text { text: s.caption; font-size: 14px; color: C.caption; vertical-alignment: center; overflow: elide; }
                 Text { text: s.hint; font-size: 12.5px; color: C.muted; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } }
         ro := Row { label: T.t("Oggetto"); still: still; written => { root.written("oggetto", self.caption); } forward => { root.run("testo", 0, 0); } }
         HorizontalLayout { height: 42px; padding-left: 16px; padding-right: 14px; spacing: 1px; alignment: start;
-            for z in [{ i: "i_bold", n: T.t("Grassetto"), f: "bold" }, { i: "i_italic", n: T.t("Corsivo"), f: "italic" }, { i: "i_underline", n: T.t("Sottolineato"), f: "underline" }, { i: "i_strike", n: T.t("Barrato"), f: "strikeThrough" }, { i: "i_dots", n: T.t("Elenco puntato"), f: "insertUnorderedList" }, { i: "i_numbers", n: T.t("Elenco numerato"), f: "insertOrderedList" }, { i: "i_quote", n: T.t("Citazione"), f: "cita" }, { i: "i_link", n: T.t("Collegamento"), f: "link" }, { i: "i_clean", n: T.t("Togli la formattazione"), f: "removeFormat" }]: VerticalLayout { alignment: center; IconButton { glyph: z.i; hint: z.n; dentro: 17px; disabled: still; run => { root.run("stile " + z.f, self.absolute-position.x, self.absolute-position.y + 40px); } } } }
+            for z in [{ i: "i_bold", n: T.t("Grassetto"), f: "bold" }, { i: "i_italic", n: T.t("Corsivo"), f: "italic" }, { i: "i_underline", n: T.t("Sottolineato"), f: "underline" }, { i: "i_strike", n: T.t("Barrato"), f: "strikeThrough" }, { i: "i_dots", n: T.t("Elenco puntato"), f: "insertUnorderedList" }, { i: "i_numbers", n: T.t("Elenco numerato"), f: "insertOrderedList" }, { i: "i_quote", n: T.t("Citazione"), f: "cita" }, { i: "i_link", n: T.t("Collegamento"), f: "link" }, { i: "i_clean", n: T.t("Togli la formattazione"), f: "removeFormat" }]: VerticalLayout { alignment: center; IconButton { glyph: z.i; hint: z.n; inner: 17px; disabled: still; run => { root.run("stile " + z.f, self.absolute-position.x, self.absolute-position.y + 40px); } } } }
         spot := Rectangle { vertical-stretch: 1; min-height: 90px; background: C.surface; }
         if attachments.length > 0: Rectangle { height: 48px; Flickable { content-width: to.preferred-width; to := HorizontalLayout { padding-left: 22px; padding-right: 22px; padding-top: 8px; spacing: 8px; alignment: start;
             for x[i] in attachments: Rectangle { border-radius: 14px; background: C.veil; HorizontalLayout { padding-left: 12px; padding-right: 3px; spacing: 8px;
                 VerticalLayout { alignment: center; Glyph { label: x.glyph; measure: 16px; } } Text { text: x.label; font-size: 13px; color: C.caption; vertical-alignment: center; max-width: 240px; overflow: elide; } Text { text: x.weight; font-size: 12px; color: C.muted; vertical-alignment: center; }
-                VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Togli"); dentro: 14px; disabled: still; run => { remove(i); } } } } } } } }
+                VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Togli"); inner: 14px; disabled: still; run => { remove(i); } } } } } } } }
         HorizontalLayout { height: 64px; padding-left: 22px; padding-right: 14px; spacing: 8px;
             VerticalLayout { alignment: center; Button { caption: T.t("Invia"); glyph: "i_send"; disabled: still; run => { root.run("invia", 0, 0); } } }
             VerticalLayout { alignment: center; IconButton { glyph: "i_clock"; hint: T.t("Invia più tardi"); disabled: still; run => { root.run("tardi", self.absolute-position.x, self.absolute-position.y - 210px); } } }
