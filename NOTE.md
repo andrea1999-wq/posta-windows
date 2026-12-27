@@ -1,17 +1,19 @@
-Password-protected exports and Italian simplified invoices
+Posta on iPhone and iPad
 
-- **Protected export**: when exporting a mailbox you can set a password. The ZIP is encrypted with AES-256: Posta asks for the password when importing it, and programs such as 7-Zip can open it too (Windows can't on its own). If you lose the password nobody can recover it. Folder names stay readable.
-- **Italian simplified invoice** (FatturaPA simplified, used for small amounts): opens as a readable page like the others, also signed (`.p7m`), with its total.
-- **Android, important**: when adding or editing a mailbox, the password was shown in clear text while typing. It is now hidden, as is the Google client secret.
-- **Android**: the progress of an import or export could stop updating on screen. Fixed.
-- Update both the app and the server.
+- **iPhone and iPad**: the web version now suits them. In Safari tap Share, then "Add to Home Screen": Posta opens full screen and notifications arrive (iOS 16.4 or later). Posta itself suggests it the first time.
+- **Writing**: the keyboard no longer covers "Send", also with the iPhone on its side.
+- **iPad held upright**: the list and the message are side by side.
+- **Saving attachments** from the Home Screen: the iOS sheet asks where to save them or which app to send them to.
+- Bigger buttons and fields for fingers on every touch screen, and nothing hidden behind the camera.
+- Tested with Safari's engine and simulated screens, not yet on a real iPhone or iPad: if something is off, open an issue.
 
 ---
 
-Esportazione protetta da password e fatture semplificate italiane
+Posta su iPhone e iPad
 
-- **Esportazione protetta**: quando esporti una casella puoi mettere una password. Lo ZIP è cifrato con AES-256: Posta chiede la password quando lo importi, e lo aprono anche programmi come 7-Zip (Windows da solo non ci riesce). Se perdi la password nessuno può recuperarla. I nomi delle cartelle restano leggibili.
-- **Fattura semplificata italiana** (la FatturaPA per gli importi piccoli): si apre come pagina leggibile come le altre, anche firmata (`.p7m`), con il suo totale.
-- **Android, importante**: aggiungendo o modificando una casella la password si leggeva in chiaro mentre la scrivevi. Ora è coperta, come il segreto del client di Google.
-- **Android**: l'avanzamento di un'importazione o esportazione poteva restare fermo sullo schermo. Corretto.
-- Vanno aggiornati sia l'app sia il server.
+- **iPhone e iPad**: la versione web ora è fatta anche per loro. In Safari tocca Condividi e poi "Aggiungi alla schermata Home": Posta si apre a tutto schermo e arrivano le notifiche (da iOS 16.4). La prima volta è Posta stessa a suggerirlo.
+- **Scrivere**: la tastiera non copre più "Invia", anche con l'iPhone di lato.
+- **iPad in verticale**: elenco e messaggio affiancati.
+- **Salvare gli allegati** dalla schermata Home: il foglio di iOS chiede dove salvarli o a quale app mandarli.
+- Pulsanti e campi più grandi per le dita su ogni schermo a tocco, e niente nascosto dietro la fotocamera.
+- Provato con il motore di Safari e schermi simulati, non ancora su un iPhone o iPad vero: se qualcosa non va, apri una segnalazione.
