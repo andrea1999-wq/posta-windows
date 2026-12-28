@@ -296,7 +296,7 @@ export component MainWindow inherits Window {
                         Rectangle { height: 2px; clip: true; background: C.border; if reading: Rectangle { width: 30%; x: (parent.width + self.width) * mod(animation-tick() / 1.1s, 1) - self.width; background: C.accent; } }
                         if reading-error != "": VerticalLayout { padding: 40px; spacing: 12px; Text { text: reading-error; color: C.text2; font-size: 14.5px; horizontal-alignment: center; wrap: word-wrap; } HorizontalLayout { alignment: center; Button { caption: T.t("Riprova"); primary: false; run => { show(which); } } } } }
                     IconButton { x: 14px; y: 14px; glyph: "i_back"; hint: T.t("Chiudi il messaggio"); run => { command("chiudi", 0, 0); } }
-                    if can-hide: IconButton { x: parent.width - 98px; y: 14px; glyph: root.list-hidden ? "i_columns3" : "i_columns2"; hint: root.list-hidden ? T.t("Mostra l'elenco accanto al messaggio") : T.t("Nascondi l'elenco accanto al messaggio"); run => { columns(); } }
+                    if can-hide && list-hidden: IconButton { x: parent.width - 98px; y: 14px; glyph: root.list-hidden ? "i_columns3" : "i_columns2"; hint: root.list-hidden ? T.t("Mostra l'elenco accanto al messaggio") : T.t("Nascondi l'elenco accanto al messaggio"); run => { columns(); } }
                     IconButton { x: parent.width - 54px; y: 14px; glyph: "i_dots"; hint: T.t("Altro"); run => { command("altro", self.absolute-position.x - 220px, self.absolute-position.y + 40px); } } }
                 spot := Rectangle { }
             }

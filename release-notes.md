@@ -1,4 +1,5 @@
 **1.21.1** / Linux: con due dita sul touchpad si ingrandisce solo la mail; prima si ingrandivano anche la testata e i tasti. / Linux: two fingers on the touchpad enlarge only the message; before, its header and buttons grew too.
+Il tasto che nasconde l'elenco sta solo sopra l'elenco; nella mail compare quando l'elenco è nascosto, per riportarlo. / The button that hides the list is only above the list; in the message it appears when the list is hidden, to bring it back.
 
 **1.21.0** / Con tre colonne, un tasto accanto al titolo dell'elenco e uno in alto nella mail nascondono l'elenco, e lo riportano: la mail prende tutto lo spazio, come sul sito. Vale finché non chiudi Posta; con due colonne o in una finestra stretta il tasto non serve e non c'è. / With three columns, a button next to the title of the list and one at the top of the message hide the list, and bring it back: the message takes all the room, as on the site. It lasts until you close Posta; with two columns or in a narrow window the button isn't needed and isn't there.
 
