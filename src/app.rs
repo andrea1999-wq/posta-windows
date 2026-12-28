@@ -573,6 +573,8 @@ impl App {
     }
     pub fn open_row(self: &Rc<Self>, r: Row, mark: bool) {
         if r.lead.draft { return crate::composer::draft(self, &r.lead.mail_ref) }
+        // The same one again, already there or on its way: drawing it all again would only make it flicker. After an error it's asked again.
+        if self.opened.borrow().as_ref().is_some_and(|o| same_open(o, &r)) && self.f.get_reading_error().is_empty() && (self.read.borrow().is_some() || self.f.get_reading()) { return }
         let n = r.thread.iter().position(|m| !m.seen).unwrap_or(r.thread.len() - 1);
         self.f.set_subject_line(if r.lead.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { caption(&r.lead.subject) });
         self.f.set_opened(true);
@@ -1090,6 +1092,8 @@ impl App {
     pub fn still(&self) -> bool { !self.busy() && crate::popups::quiet_now() }
     pub fn round(self: &Rc<Self>) { self.follow_scale(); let f = &self.f; let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible(), file::outside_page); crate::composer::follow(self); crate::popups::follow(self) }
 }
+/// The conversation open is still the one clicked: same lead and same messages.
+fn same_open(open: &Row, clicked: &Row) -> bool { open.lead.mail_ref == clicked.lead.mail_ref && open.thread.iter().map(|m| &m.mail_ref).eq(clicked.thread.iter().map(|m| &m.mail_ref)) }
 pub fn scale_window(w: &slint::Window, k: f32) {
     use slint::platform::WindowEvent;
     if (w.scale_factor() - k).abs() < 0.001 { return }
@@ -1138,6 +1142,15 @@ fn blocked(check: Option<&Value>, labels: &[String]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_same_one_isnt_opened_again() {
+        let m = |uid| crate::conversations::Message { mail_ref: MailRef { uid, ..Default::default() }, ..Default::default() };
+        let one = Row::alone(m(1));
+        assert!(same_open(&one, &Row::alone(m(1))) && !same_open(&one, &Row::alone(m(2))));
+        // A reply arrived in the meantime: it's opened again, with the new one.
+        let mut two = Row::alone(m(1)); two.thread.push(m(3));
+        assert!(!same_open(&one, &two));
+    }
     #[test]
     fn attachments_with_a_virus() {
         let l = ["a.pdf".to_string(), "b.doc".to_string()];
