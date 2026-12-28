@@ -1,5 +1,9 @@
 **1.20.0** / In Impostazioni la sezione Accessi ora si chiama Accessi e aggiornamenti: versione, "Cerca aggiornamenti" e "Da dove si aggiorna" stanno lì, e la vedono tutti. Google e Microsoft restano solo per chi gestisce il server. / In Settings the Sign-in section is now Sign-in and updates: version, "Check for updates" and where updates come from are there, for everybody. Google and Microsoft are still only for whoever runs the server.
-Le pagine delle impostazioni più corte della finestra partono dalla cima: prima la testa restava tagliata, e Assistenti quasi spariva. / Settings pages shorter than the window start from the top: before, their head was cut off and Assistants almost disappeared.
+
+**1.19.2** / L'AppImage si apre di nuovo sui sistemi più recenti, come Arch, dove si chiudeva subito. / The AppImage opens again on newer systems, such as Arch, where it quit at once.
+Nelle impostazioni le pagine più corte della finestra, come Aspetto e Notifiche, non sono più tagliate in alto. / In the settings, pages shorter than the window, such as Appearance and Notifications, are no longer cut at the top.
+
+**1.19.1** / Linux: aprendo una mail Posta non si chiude più da sola nelle sessioni Wayland con `GTK_IM_MODULE=wayland`. / Linux: opening a message no longer makes Posta quit in Wayland sessions with `GTK_IM_MODULE=wayland`.
 
 **1.19.0** / Nuova sezione Utenti nelle impostazioni, per chi gestisce il server: chi c'è e quanto usa, con le barre che cambiano colore quando si avvicina al limite, inviti con un collegamento da mandare, gestori, cessione del server, limiti per ognuno, nuovo accesso a chi ha perso la password. Serve il server 1.20. / New Users section in the settings, for whoever manages the server: who is there and how much they use, with bars that change colour near the limit, invitations with a link to send, managers, handing over the server, limits for each person, new access for whoever lost their password. It needs server 1.20.
 In Sicurezza l'attività recente dice anche inviti, ruoli e limiti cambiati. / In Security the recent activity also tells invitations, roles and changed limits.

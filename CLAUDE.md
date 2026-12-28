@@ -39,7 +39,7 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 - Dati in `it.posta.pc` (`POSTA_PC_DATI` per provarne un'altra). Si scrive in locale solo cifrato.
 
 - Impostazioni in sezioni (`sections.rs`), con nomi, ordine e colori identici a sito e Android, più "Questo computer": si cambiano nelle tre repo insieme. Una scelta nuova va nella sezione che dice dove se ne vede l'effetto. "Accessi e aggiornamenti" la vedono tutti (dalla 1.20.0): versione e aggiornamenti in cima, Google e Microsoft solo per chi gestisce (`sections::shown`). Il menu sta accanto alla pagina, o sopra se è stretta; `sheet::slide` tiene la pagina lasciata finché scorre via.
-- Uno `ScrollView` con dentro un nostro componente (non un layout diretto) vuole `content-height` scritto a mano, altrimenti non scorre: era successo alle pagine delle impostazioni nella 1.17.0. Il passo `scorri` delle fotografie ferma la build se la pagina resta in cima.
+- Uno `ScrollView` con dentro un nostro componente (non un layout diretto) vuole `content-height` scritto a mano, altrimenti non scorre: era successo alle pagine delle impostazioni nella 1.17.0. Vuole anche `x: 0; y: 0`, altrimenti una pagina più corta della finestra viene centrata e perde la cima (fino alla 1.19.1). Il passo `scorri` delle fotografie ferma la build se la pagina resta in cima, il passo `altro` se non comincia dall'alto.
 - Icona accanto all'orologio (`tray.rs`, `Tray` in `mail.slint`): menu col tasto destro, con "Disabilita notifiche" (spunta = spente, richiesta dall'utente). Le spunte sono legate con `<=>`: con `:` al primo clic Slint scioglie il legame e non seguono più le impostazioni.
 
 ## Notifiche a schermo (dalla 1.18.0)

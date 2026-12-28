@@ -26,3 +26,10 @@ pgrep -x PostaPC; pkill -x PostaPC
 /usr/lib/posta-pc/install "$k" "$PWD/$f" "$(sha256sum "$f" | cut -d' ' -f1)"
 away; [ ! -e /usr/bin/PostaPC ] && [ ! -e /usr/lib/posta-pc/install ]
 echo "installed, opened, updated and removed"
+# The AppImage too, where the libraries of the system are much newer than those inside it.
+if [ "$k" = arch ]; then
+  cp uscita/*.AppImage /tmp/posta.AppImage; chmod +x /tmp/posta.AppImage; POSTA_PC_DATI=$(mktemp -d)
+  GTK_IM_MODULE=wayland APPIMAGE_EXTRACT_AND_RUN=1 dbus-run-session /tmp/posta.AppImage & sleep 20
+  import -window root foto-pacchetti/appimage-arch.png
+  pgrep -x PostaPC; pkill -x PostaPC
+fi

@@ -50,3 +50,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: foto-appimage, path: foto-appimage }
+      # To take the same tour by hand on another system.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: appimage-prova, path: "uscita/*.AppImage" }

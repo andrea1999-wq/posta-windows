@@ -213,6 +213,7 @@ export component Sheet inherits Rectangle {
                 s := ScrollView { x: moving ? way * (1 - k) * parent.width : 0px; y: 0; width: parent.width; height: parent.height; horizontal-scrollbar-policy: always-off;
                     // Said by hand: with a component inside, the page would believe it's as tall as the window and wouldn't scroll. And at the top: without `y` a page shorter than the window is put in the middle of its own height, that is cut above.
                     content-height: page.preferred-height;
+                    // The place too: without it a page shorter than the window is put in the middle of it, and its top goes out of sight.
                     page := Column { x: 0; y: 0; width: s.visible-width; height: max(self.preferred-height, s.visible-height); cards: root.cards; wide: root.wide; parted: root.parted; head: root.sections[root.section]; run(a, b, x, y) => { root.run(a, b, x, y); } written(a, b) => { root.written(a, b); } } }
                 if moving: Rectangle { x: -way * k * parent.width; width: parent.width; height: parent.height; clip: true;
                     Column { x: 0; y: old-y; width: s.visible-width; height: self.preferred-height; cards: root.leaving; wide: root.wide; parted: root.parted; head: root.sections[root.left]; }
