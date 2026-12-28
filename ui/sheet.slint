@@ -118,7 +118,7 @@ component SectionButton inherits Rectangle {
     accessible-role: tab; accessible-label: item.caption; accessible-item-selected: lit; accessible-action-default => { run(); }
     t := TouchArea { mouse-cursor: pointer; clicked => { run(); } }
     HorizontalLayout { padding-left: 7px; padding-right: short ? 7px : 14px; spacing: 11px;
-        VerticalLayout { alignment: center; SectionIcon { item: item; big: 30px; } }
+        VerticalLayout { alignment: center; SectionIcon { item: root.item; big: 30px; } }
         if !short: Text { text: item.caption; font-size: 14.5px; font-weight: 600; color: lit ? C.caption : C.text2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } }
 }
 /** The cards of a page one below the other, in the middle; in the settings, first which section this is. */
@@ -157,11 +157,11 @@ export component Sheet inherits Rectangle {
         Rectangle { height: 2px; clip: true; if waiting: Rectangle { width: 30%; x: (parent.width + self.width) * mod(animation-tick() / 1.1s, 1) - self.width; background: C.accent; } }
         if parted && narrow: Flickable { height: 54px; content-width: max(self.width, strip.preferred-width); content-height: 54px;
             strip := HorizontalLayout { padding-left: 16px; padding-right: 16px; padding-bottom: 10px; spacing: 6px; alignment: start;
-                for x[i] in sections: SectionButton { item: x; lit: i == section; short: i != section; run => { root.run("sezione", i, 0, 0); } } } }
+                for q[i] in sections: SectionButton { item: q; lit: i == section; short: i != section; run => { root.run("sezione", i, 0, 0); } } } }
         HorizontalLayout { vertical-stretch: 1;
             if parted && !narrow: menu := ScrollView { width: 226px; horizontal-stretch: 0; horizontal-scrollbar-policy: always-off;
                 VerticalLayout { width: menu.visible-width; alignment: start; padding-left: 14px; padding-right: 4px; padding-top: 4px; padding-bottom: 16px; spacing: 3px;
-                    for x[i] in sections: VerticalLayout { padding-top: x.gap ? 13px : 0px; SectionButton { item: x; lit: i == section; run => { root.run("sezione", i, 0, 0); } } } } }
+                    for q[i] in sections: VerticalLayout { padding-top: q.gap ? 13px : 0px; SectionButton { item: q; lit: i == section; run => { root.run("sezione", i, 0, 0); } } } } }
             Rectangle { clip: true; horizontal-stretch: 1;
                 s := ScrollView { x: moving ? way * (1 - k) * parent.width : 0px; y: 0; width: parent.width; height: parent.height; horizontal-scrollbar-policy: always-off;
                     Column { width: s.visible-width; cards: root.cards; wide: root.wide; parted: root.parted; head: root.sections[root.section]; run(a, b, x, y) => { root.run(a, b, x, y); } written(a, b) => { root.written(a, b); } } }
