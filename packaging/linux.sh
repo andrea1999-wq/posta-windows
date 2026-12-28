@@ -17,6 +17,8 @@ Icon=posta-pc
 Categories=Network;Email;
 X
 convert icons/icon.png -resize 256x256 uscita/posta-pc.png
+# appimagetool looks for it under the name of the .desktop file, and checks it with appstreamcli.
+mkdir -p "$D/usr/share/metainfo"; cp packaging/linux/posta-pc.metainfo.xml "$D/usr/share/metainfo/posta-pc.appdata.xml"
 # The processes WebKit starts by itself, which nobody would find by looking at what the program is linked to.
 w=/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1; mkdir -p "$D$w"; cp "$w"/WebKit*Process "$D$w/"; cp -r "$w/injected-bundle" "$D$w/"
 # The program opens libxkbcommon-x11 by itself, so nobody would find it: taken from a newer system, next to our libxkbcommon, it stops the program at once.

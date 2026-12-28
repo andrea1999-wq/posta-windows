@@ -16,6 +16,7 @@ contents:
   - { src: "uscita/kind-${KIND}", dst: /usr/lib/posta-pc/kind, expand: true, file_info: { mode: 0644 } }
   - { src: packaging/linux/it.posta.pc.policy, dst: /usr/share/polkit-1/actions/it.posta.pc.policy, file_info: { mode: 0644 } }
   - { src: packaging/linux/posta-pc.desktop, dst: /usr/share/applications/posta-pc.desktop, file_info: { mode: 0644 } }
+  - { src: packaging/linux/posta-pc.metainfo.xml, dst: /usr/share/metainfo/it.posta.pc.metainfo.xml, file_info: { mode: 0644 } }
   - { src: uscita/posta-pc-256.png, dst: /usr/share/icons/hicolor/256x256/apps/posta-pc.png, file_info: { mode: 0644 } }
   - { src: LICENSE, dst: /usr/share/licenses/posta-pc/LICENSE, file_info: { mode: 0644 } }
 overrides:
