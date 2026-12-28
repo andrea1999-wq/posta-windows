@@ -1,4 +1,4 @@
-//! The connected mailboxes: adding, changing and removing them. The same steps as web/src/components/AccountsDialog.tsx.
+//! The connected mailboxes: adding, changing and removing them. The same steps as web/src/mailboxes/components/AccountsDialog.tsx.
 use crate::{app::App, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, s, write_down, remove, v}, providers::{self, Provider}, themes};
 use serde_json::{Value, json};
 use slint::Color;

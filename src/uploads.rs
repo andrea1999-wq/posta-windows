@@ -1,4 +1,4 @@
-//! Files that don't fit in a message go to the user's own Google Drive or OneDrive, a piece at a time, as web/src/bigFiles.ts.
+//! Files that don't fit in a message go to the user's own Google Drive or OneDrive, a piece at a time, as web/src/writing/bigFiles.ts.
 use crate::{api::{Api, Body, Error, Outcome, q}, sheet::{n, s}};
 use serde_json::{Value, json};
 use std::{future::Future, path::PathBuf, sync::{Arc, atomic::{AtomicBool, Ordering}}, time::Duration};

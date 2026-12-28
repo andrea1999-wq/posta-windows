@@ -1,4 +1,4 @@
-//! The inbox divided into People, Notifications and Newsletters, with what was already read below: as webui/web/src/smart.ts.
+//! The inbox divided into People, Notifications and Newsletters, with what was already read below: as webui/web/src/list/smart.ts.
 use crate::conversations::{MailRef, Row};
 use std::collections::HashSet;
 

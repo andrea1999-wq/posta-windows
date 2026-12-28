@@ -163,7 +163,7 @@ pub fn asked_for(r: &MailRef) -> String { format!("accountId={}&folder={}&uid={}
 /// Opened once it can come from the disk, unless it holds something that changes by itself.
 pub fn keepable(m: &Message) -> bool { m.snoozed_until.is_none() && !m.draft && m.spam.as_ref().is_none_or(|s| s.is_empty()) }
 
-/// Where a notification leads: the addresses are those of the site ("web/src/routing.ts").
+/// Where a notification leads: the addresses are those of the site ("web/src/core/routing.ts").
 #[derive(Debug, PartialEq, Default)]
 pub struct Meta { pub settings: bool, /** A folder of one mailbox, not of all of them. */ pub choice: bool, pub mail_folder: String, /** Mailbox, validity, number. */ pub which: Option<(String, String, i64)> }
 pub fn from_notification(u: &str) -> Option<Meta> {
@@ -191,7 +191,7 @@ pub fn from_read(r: &MailRef, v: &Value) -> Message {
     Message { mail_ref: r.clone(), ..serde_json::from_value(v).unwrap_or_default() }
 }
 
-/// As `ICONE` in webui/web/src/components/Topics.tsx.
+/// As `ICONE` in webui/web/src/sorting/components/Topics.tsx.
 pub fn topic_icon(id: &str) -> &'static str {
     match id {
         "work" => "i_work", "orders" => "i_parcel", "market" => "i_shop", "bank" => "i_bank", "bills" => "i_receipt", "payslip" => "i_euro", "security" => "i_shield",

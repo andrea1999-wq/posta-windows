@@ -1,4 +1,4 @@
-//! Writing a message: new, a reply, forwarded, or a draft taken up again. The same steps as web/src/components/Composer.tsx.
+//! Writing a message: new, a reply, forwarded, or a draft taken up again. The same steps as web/src/writing/components/Composer.tsx.
 //! The fields are in the window (ui/compose.slint); the text is in a web view of its own, with `editor.js` as its only script.
 use crate::{MainWindow, Chip, Ready, panel::{Panel, Field, choice}, Suggestion, api::{Error, Outcome, q}, app::{App, Run, with, model, then, entry}, uploads::{self, Link}, conversations::{Person, MailRef, Row}, recipients as dest, document::{self, Way}, events, file, sheet::{self, Card, list, s}, state, themes, dates};
 use regex::Regex;

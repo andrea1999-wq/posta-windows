@@ -1,5 +1,5 @@
 //! The filters typed in the search ("da:anna@example.com oggetto:ciao"), in the three languages together: as
-//! webui/web/src/filters.ts. The server reads them; here they only become buttons.
+//! webui/web/src/list/filters.ts. The server reads them; here they only become buttons.
 use regex::Regex;
 use std::sync::LazyLock;
 

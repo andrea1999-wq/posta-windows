@@ -1,4 +1,4 @@
-//! Mail services with their servers ready: the same as FORNITORI in web/src/accountForm.ts.
+//! Mail services with their servers ready: the same as FORNITORI in web/src/mailboxes/accountForm.ts.
 use serde_json::{Value, json};
 
 pub type Server = (&'static str, u16, &'static str);

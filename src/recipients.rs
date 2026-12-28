@@ -1,4 +1,4 @@
-//! Addresses in a recipients field, as web/src/recipients.ts.
+//! Addresses in a recipients field, as web/src/writing/recipients.ts.
 use crate::conversations::Person;
 
 /// Pieces between commas and semicolons, but not inside "quotes" or <angle brackets>.

@@ -14,14 +14,14 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 
 | Qui | Copia da |
 |---|---|
-| `sections.rs` | `SEZIONI` in `webui/web/src/components/SettingsDialog.tsx` |
-| `themes.rs` | `webui/web/src/themes.ts` |
-| `providers.rs`, `mailboxes.rs` | `webui/web/src/accountForm.ts`, `AccountsDialog.tsx` |
-| `filters.rs` | `server/src/query.rs`, `webui/web/src/filters.ts`: si cambiano insieme, nelle tre lingue |
+| `sections.rs` | `SEZIONI` in `webui/web/src/settings/components/SettingsDialog.tsx` |
+| `themes.rs` | `webui/web/src/appearance/themes.ts` |
+| `providers.rs`, `mailboxes.rs` | `webui/web/src/mailboxes/accountForm.ts`, `AccountsDialog.tsx` |
+| `filters.rs` | `server/src/mail/query.rs`, `webui/web/src/list/filters.ts`: si cambiano insieme, nelle tre lingue |
 | `document.rs`, `dark.rs` | `webui/shared/srcdoc.ts` e i colori scuri |
 | `composer.rs`, `recipients.rs` | `Composer.tsx`, `replies.ts`, `recipients.ts` |
 | `uploads.rs` | `bigFiles.ts` |
-| `texts/en.json`, `texts/de.json` | `webui/web/src/i18n/`; i testi solo nostri in `texts/pc.json` |
+| `texts/en.json`, `texts/de.json` | `webui/web/src/core/i18n/`; i testi solo nostri in `texts/pc.json` |
 
 ## Com'è fatto
 

@@ -20,7 +20,7 @@ component Row inherits Rectangle {
     }
     Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; }
 }
-/** Addresses: each one, once written, is a box with its own ×. As web/src/components/Recipients.tsx. */
+/** Addresses: each one, once written, is a box with its own ×. As web/src/writing/components/Recipients.tsx. */
 component People inherits Rectangle {
     in property <string> label; in property <string> name; in-out property <string> caption <=> i.text; in property <[Chip]> chips; in property <bool> still; in property <bool> proposing;
     // Who gets the keyboard: `turn` changes every time it's asked.

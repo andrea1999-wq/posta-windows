@@ -1,4 +1,4 @@
-//! The sums of the calendar, the same as web/src/calendario.ts: days, overlaps, and the form of an event. No windows here.
+//! The sums of the calendar, the same as web/src/calendar/calendar.ts: days, overlaps, and the form of an event. No windows here.
 use crate::{sheet::s, dates};
 use chrono::{DateTime, Datelike, Days, Duration, Local, Months, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike};
 use serde_json::{Value, json};
