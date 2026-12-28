@@ -12,7 +12,7 @@ fn main() {
     // Icon and name of the program, as Windows shows them.
     #[cfg(windows)]
     { let mut r = winresource::WindowsResource::new(); r.set_icon("icons/icon.ico").set("ProductName", "Posta PC").set("FileDescription", "Posta").set("LegalCopyright", "AGPL-3.0"); r.compile().expect("risorse"); println!("cargo:rerun-if-changed=icons/icon.ico"); }
-    // Without these the program doesn't look for updates (`src/update.rs`).
+    // Without these the program doesn't look for updates (`src/updates/update.rs`).
     for v in ["POSTA_AGG_REPO", "POSTA_AGG_FIRMA"] { println!("cargo:rerun-if-env-changed={v}") }
     slint_build::compile("ui/mail.slint").expect("interfaccia");
 }

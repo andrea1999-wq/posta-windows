@@ -1,46 +1,87 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #[macro_use]
+#[path = "core/language.rs"]
 mod language;
+#[path = "reading/header.rs"]
 mod header;
+#[path = "appearance/motion.rs"]
 mod motion;
+#[path = "list/smart.rs"]
 mod smart;
+#[path = "updates/update.rs"]
 mod update;
+#[path = "list/more.rs"]
 mod more;
+#[path = "core/api.rs"]
 mod api;
+#[path = "window/app/mod.rs"]
 mod app;
+#[path = "window/startup.rs"]
 mod startup;
+#[path = "notices/notices.rs"]
 mod notices;
+#[path = "window/lock.rs"]
 mod lock;
+#[path = "reading/dark.rs"]
 mod dark;
+#[path = "calendar/calendar.rs"]
 mod calendar;
+#[path = "writing/uploads.rs"]
 mod uploads;
+#[path = "mailboxes/mailboxes.rs"]
 mod mailboxes;
+#[path = "list/conversations.rs"]
 mod conversations;
+#[path = "mailboxes/site_sign_in.rs"]
 mod site_sign_in;
+#[path = "core/store.rs"]
 mod store;
+#[path = "writing/recipients.rs"]
 mod recipients;
+#[path = "reading/document.rs"]
 mod document;
+#[path = "calendar/events.rs"]
 mod events;
+#[path = "reading/file.rs"]
 mod file;
+#[path = "list/filters.rs"]
 mod filters;
+#[path = "appearance/sheet.rs"]
 mod sheet;
+#[path = "mailboxes/providers.rs"]
 mod providers;
+#[path = "settings/sections.rs"]
 mod sections;
+#[path = "settings/settings.rs"]
 mod settings;
+#[path = "notices/notifications.rs"]
 mod notifications;
+#[path = "reading/page.rs"]
 mod page;
+#[path = "notices/popups.rs"]
 mod popups;
 #[cfg(debug_assertions)]
+#[path = "window/walkthrough.rs"]
 mod walkthrough;
+#[path = "core/net.rs"]
 mod net;
+#[path = "core/stash.rs"]
 mod stash;
+#[path = "writing/composer/mod.rs"]
 mod composer;
+#[path = "writing/panel.rs"]
 mod panel;
+#[path = "settings/security.rs"]
 mod security;
+#[path = "list/state.rs"]
 mod state;
+#[path = "appearance/themes.rs"]
 mod themes;
+#[path = "core/dates.rs"]
 mod dates;
+#[path = "window/tray.rs"]
 mod tray;
+#[path = "settings/users.rs"]
 mod users;
 use slint::{CloseRequestResponse, Timer, TimerMode};
 use std::{rc::Rc, sync::Arc, time::Duration};

@@ -1,0 +1,54 @@
+use super::*;
+fn d() -> Value {
+    json!({"accountId": "1", "folder": "INBOX", "uid": 7, "uidValidity": "9", "subject": "Città", "date": "2026-12-20T10:00:00Z", "messageId": "<x@y>", "references": ["<w@y>"],
+        "from": [{"name": "Rossi, Ida", "address": "ida@example.com"}], "to": [{"name": "", "address": "Io@example.com"}, {"name": "", "address": "ugo@example.com"}], "cc": [{"name": "", "address": "ida@example.com"}, {"name": "", "address": "eva@example.com"}],
+        "html": "<p>ciao</p><p class=\"posta-avviso\" style=\"x\">pixel</p>", "attachments": [{"index": 0, "filename": "a.pdf", "size": 5}, {"index": 1, "inline": true}, {"index": 2, "part": "1.2", "filename": "b"}]})
+}
+#[test]
+fn answers_list() {
+    let r = answer("rispondi", &d(), "io@example.com", "Ada <3");
+    assert_eq!((r.a.as_str(), r.cc.as_str(), r.subject_line.as_str()), ("\"Rossi, Ida\" <ida@example.com>, ", "", "Re: Città"));
+    assert_eq!((r.answers.as_deref(), r.chain.len(), r.reply_to_of.as_ref().unwrap()["uid"].as_i64()), (Some("<x@y>"), 2, Some(7)));
+    assert!(r.html.contains("<div data-firma=\"\">-- <br>Ada &lt;3</div>") && r.html.contains("<blockquote type=\"cite\"><p>ciao</p></blockquote>") && !r.html.contains("posta-avviso") && r.old.is_empty());
+    let t = answer("tutti", &d(), "io@example.com", "");
+    assert_eq!((t.a.as_str(), t.cc.as_str()), ("\"Rossi, Ida\" <ida@example.com>, ugo@example.com, ", "eva@example.com, "));
+    // One's own message: to those it was for.
+    assert_eq!(answer("rispondi", &d(), "IDA@example.com", "").a, "Io@example.com, ugo@example.com, ");
+}
+#[test]
+fn forwards() {
+    let i = answer("inoltra", &d(), "io@example.com", "");
+    assert_eq!((i.a.as_str(), i.subject_line.as_str(), i.old.len(), i.reply_to_of.is_none()), ("", "Fwd: Città", 2, true));
+    assert!(i.html.contains("&quot;Rossi, Ida&quot; &lt;ida@example.com&gt;"));
+    let f = forward_it(&i.forwarded, &i.old);
+    assert_eq!((&f["indices"], &f["parts"], f["uid"].as_i64()), (&json!([0]), &json!(["1.2"]), Some(7)));
+    assert!(forward_it(&i.forwarded, &[]).is_null() && forward_it(&None, &i.old).is_null());
+    assert_eq!((with_prefix("Re", "RE: x"), with_prefix("Re", "Rif : x"), with_prefix("Re", "Fwd: x"), with_prefix("Fwd", "I: x")), ("RE: x".into(), "Rif : x".into(), "Re: Fwd: x".into(), "I: x".into()));
+}
+#[test]
+fn drafts_and_autosaves() {
+    let b = from_draft(&d()); assert_eq!((b.draft == b.forwarded, b.old.len(), b.html.as_str()), (true, 2, "<p>ciao</p>"));
+    let s = from_autosave(&json!({"accountId": "1", "to": "a@b.c", "html": "<p>x</p>", "forwardFrom": null, "replaceDraft": {"uid": 3}, "files": ["foto.png"]}));
+    assert_eq!((s.a.as_str(), s.forwarded.is_none(), s.draft.is_some(), s.lacking), ("a@b.c", true, true, vec!["foto.png".to_string()]));
+}
+#[test]
+fn mailto_addresses() {
+    let m = from_mailto("MAILTO:a@b.c,d%40e.f?subject=Citt%C3%A0+x%0D%0ABcc:%20z@z&body=uno%0Adue%3Cb%3E&cc=g@h.i&attach=/etc/passwd", "");
+    assert_eq!((m.a.as_str(), m.cc.as_str(), m.html.as_str()), ("a@b.c, d@e.f, ", "g@h.i", "<p>uno<br>due&lt;b&gt;</p>"));
+    assert!(m.subject_line.starts_with("Città+x") && !m.subject_line.contains(['\r', '\n']) && m.ccn.is_empty());
+    assert_eq!(from_mailto("100%", "").a, "100%, ");
+}
+#[test]
+fn a_chosen_moment() {
+    let t = instant_of("2027-03-05", "09:30").unwrap();
+    assert_eq!(chrono::DateTime::from_timestamp_millis(t).unwrap().with_timezone(&chrono::Local).format("%d/%m/%Y %H:%M").to_string(), "05/03/2027 09:30");
+    assert_eq!(instant_of("5/3/2027", "9.30"), Some(t));
+    assert!(instant_of("", "09:30").is_none() && instant_of("2027-03-05", "").is_none());
+}
+#[test]
+fn signatures() {
+    let p = json!({"signature": "tutte", "signatures": {"2": "sua", "3": ""}});
+    assert_eq!((signature_of(&p, "1"), signature_of(&p, "2"), signature_of(&p, "3")), ("tutte".into(), "sua".into(), String::new()));
+    assert_eq!(signature_html(" \n"), "");
+    let (x, y) = (at_random(), at_random()); assert!(x != y && x.len() == 36 && x.as_bytes()[14] == b'4');
+}

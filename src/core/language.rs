@@ -6,9 +6,9 @@ pub const LANGUAGES: [&str; 3] = ["it", "en", "de"];
 static RIGHT_NOW: AtomicUsize = AtomicUsize::new(0);
 static TEXTS: LazyLock<HashMap<String, [String; 2]>> = LazyLock::new(|| {
     let load = |s: &str| serde_json::from_str::<HashMap<String, String>>(s).expect("testi del sito");
-    let (en, mut de) = (load(include_str!("../texts/en.json")), load(include_str!("../texts/de.json")));
+    let (en, mut de) = (load(include_str!("../../texts/en.json")), load(include_str!("../../texts/de.json")));
     let mut o: HashMap<String, [String; 2]> = en.into_iter().filter_map(|(k, e)| { let d = de.remove(&k)?; Some((k, [e, d])) }).collect();
-    o.extend(serde_json::from_str::<HashMap<String, [String; 2]>>(include_str!("../texts/pc.json")).expect("texts/pc.json"));
+    o.extend(serde_json::from_str::<HashMap<String, [String; 2]>>(include_str!("../../texts/pc.json")).expect("texts/pc.json"));
     o
 });
 
@@ -67,15 +67,20 @@ mod tests {
         RIGHT_NOW.store(0, Ordering::Relaxed);
         assert_eq!(compose("Annulla§disfa", &[]), "Annulla");
     }
+    /// The files of a folder, and of those inside it.
+    fn files(d: &std::path::Path) -> Vec<std::path::PathBuf> {
+        std::fs::read_dir(d).unwrap().map(|f| f.unwrap().path()).flat_map(|p| if p.is_dir() { files(&p) } else { vec![p] }).collect()
+    }
     /// Every text of the code and of the windows is translated.
     #[test]
     fn completi() {
         let root_of = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut lacking = BTreeSet::new(); let mut how_many = 0;
         for (d, e, before) in [("src", "rs", "tr!(\""), ("ui", "slint", "T.t(\"")] {
-            for f in std::fs::read_dir(root_of.join(d)).unwrap().map(|f| f.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == e)) {
-                let s = std::fs::read_to_string(&f).unwrap();
-                for x in s.split("#[cfg(test)]").next().unwrap().split(before).skip(1) {
+            for f in files(&root_of.join(d)).into_iter().filter(|p| p.extension().is_some_and(|x| x == e) && !p.ends_with("tests.rs")) {
+                // Windows can write the ends of the lines its own way.
+                let s = std::fs::read_to_string(&f).unwrap().replace("\r\n", "\n");
+                for x in s.split("#[cfg(test)]\nmod tests {").next().unwrap().split(before).skip(1) {
                     // "include_str!" ends the same way.
                     if x.starts_with("../") || x.starts_with("editor") || x.starts_with("pinch.js") { continue }
                     let Some(end) = x.char_indices().find(|(i, c)| *c == '"' && !x[..*i].ends_with('\\')) else { continue };
@@ -85,7 +90,7 @@ mod tests {
             }
         }
         assert!(lacking.is_empty(), "da tradurre: {lacking:#?}");
-        assert!(how_many > 20);
+        assert!(how_many > 500, "{how_many}");
         let spots = |s: &str| (0..9).filter(|n| s.contains(&format!("{{{n}}}"))).collect::<Vec<_>>();
         for (k, t) in TEXTS.iter() { for t in t { assert!(!t.trim().is_empty() && spots(t) == spots(k), "{k} -> {t}") } }
     }

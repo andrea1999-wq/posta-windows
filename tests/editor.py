@@ -1,9 +1,9 @@
-"""Tries src/editor.js in a real browser: python with Playwright, from the root of the repo."""
+"""Tries src/writing/editor.js in a real browser: python with Playwright, from the root of the repo."""
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-JS = Path("src/editor.js").read_text()
+JS = Path("src/writing/editor.js").read_text()
 PAGINA = """<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'none'"></head><body>
 <p><br></p><div data-firma="">-- <br>Ada</div><p>Il 3, Ida ha scritto:</p><blockquote type="cite"><p>ciao <a href="https://example.com/">qui</a></p><script>window.rotto=1</script></blockquote></body></html>"""
 

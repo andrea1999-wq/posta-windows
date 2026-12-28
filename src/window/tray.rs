@@ -4,7 +4,7 @@ use slint::Image;
 use std::{cell::RefCell, rc::Rc};
 
 thread_local!(static V: RefCell<Option<Tray>> = Default::default());
-fn glyph(new: bool) -> Image { Image::load_from_data(if new { include_bytes!("../icons/tray-new.png") } else { include_bytes!("../icons/tray.png") }, None).unwrap_or_default() }
+fn glyph(new: bool) -> Image { Image::load_from_data(if new { include_bytes!("../../icons/tray-new.png") } else { include_bytes!("../../icons/tray.png") }, None).unwrap_or_default() }
 
 pub fn prepare(a: &Rc<App>) {
     let v = match Tray::new() { Ok(v) => v, Err(e) => return eprintln!("icona vicino all'orologio: {e}") };
