@@ -15,7 +15,7 @@ sh packaging/linux/install.sh "$k" "$f" "$(sha256sum "$f" | cut -d' ' -f1)"
 [ "$(cat /usr/lib/posta-pc/kind)" = "$k" ] && [ -x /usr/lib/posta-pc/install ] && [ -s /usr/share/polkit-1/actions/it.posta.pc.policy ]
 if ldd /usr/bin/PostaPC | grep "not found"; then exit 1; fi
 tools > /dev/null
-desktop-file-validate /usr/share/applications/posta-pc.desktop
+desktop-file-validate /usr/share/applications/it.posta.pc.desktop && [ -s /usr/share/metainfo/it.posta.pc.metainfo.xml ]
 export DISPLAY=:9 HOME=/root; Xvfb :9 -screen 0 1200x800x24 & sleep 2
 openbox & sleep 1
 export POSTA_PC_DATI; POSTA_PC_DATI=$(mktemp -d)

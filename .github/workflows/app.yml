@@ -7,9 +7,9 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with: { path: "~/.cargo/registry\ntarget", key: "win-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}", restore-keys: "win-" }
       - run: cargo test --no-fail-fast
       - run: cargo build
@@ -18,27 +18,27 @@ jobs:
         if: always()
         shell: pwsh
         run: tests/screenshots.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: foto-windows, path: foto }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: lock, path: Cargo.lock }
   linux:
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with: { path: "~/.cargo/registry\ntarget", key: "lin-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}", restore-keys: "lin-" }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev librsvg2-dev file patchelf desktop-file-utils libxkbcommon-x11-0 xvfb openbox imagemagick xdotool dbus dbus-x11 fonts-dejavu > /dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev librsvg2-dev file patchelf desktop-file-utils appstream libxkbcommon-x11-0 xvfb openbox imagemagick xdotool dbus dbus-x11 fonts-dejavu > /dev/null
       - run: rustup update stable && cargo test --no-fail-fast
       - run: cargo build
         if: always()
       - name: Fotografie
         if: always()
         run: xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session bash tests/screenshots.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: foto-linux, path: foto }
       # The same tour with the AppImage, on a system left without WebKit: the page's own processes must be inside.
@@ -47,10 +47,10 @@ jobs:
           packaging/linux.sh target/debug/PostaPC
           sudo apt-get remove -y -qq 'libwebkit2gtk-4.1*' 'libjavascriptcoregtk-4.1*' > /dev/null
           APPIMAGE_EXTRACT_AND_RUN=1 PROGRAMMA=$(ls $PWD/uscita/*.AppImage) FOTO=foto-appimage xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session bash tests/screenshots.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: foto-appimage, path: foto-appimage }
       # To take the same tour by hand on another system.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: appimage-prova, path: "uscita/*.AppImage" }
