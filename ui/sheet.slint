@@ -1,12 +1,14 @@
 // A page over the mail made of cards, described from Rust (src/sheet.rs): settings, mailboxes, calendar and the rest.
 import { C, T, I } from "theme.slint";
-import { Glyph, IconButton, Button, Field, Dots } from "parts.slint";
+import { Glyph, IconButton, Button, Field, Dots, Avatar } from "parts.slint";
 import { NoticeCard, NoticeBox, NoticePlace } from "popup.slint";
 import { ScrollView } from "std-widgets.slint";
 
 export struct Action { id: string, glyph: string, hint: string }
-/** `tipo`: titolo, testo, errore, campo, segreto, area, si, scelta, riga, tasto, tasto2, rosso, schede, tinte, avvisi, posto, mese, settimana. */
-export struct Piece { variant: string, id: string, glyph: string, caption: string, hint: string, value: string, tick: bool, disabled: bool, tint: color, chosen-one: int, entries: [string], tints: [color], actions: [Action], picture: image, notices: [NoticeCard] }
+/** How much of something is used: `part` from 0 to 1; `bare`: only the number, without a bar. */
+export struct Meter { glyph: string, label: string, value: string, limit: string, part: float, tint: color, bare: bool }
+/** `tipo`: titolo, testo, errore, campo, segreto, area, si, scelta, riga, tasto, tasto2, rosso, schede, tinte, avvisi, posto, persona, misure, mese, settimana. */
+export struct Piece { variant: string, id: string, glyph: string, caption: string, hint: string, value: string, tick: bool, disabled: bool, tint: color, chosen-one: int, entries: [string], tints: [color], actions: [Action], picture: image, notices: [NoticeCard], meters: [Meter], fresh: bool }
 export struct TabCard { pieces: [Piece] }
 /** A section of the settings (src/sections.rs), with its own colour. */
 export struct SectionTab { id: string, glyph: string, caption: string, hint: string, tint: color, gap: bool }
@@ -64,6 +66,43 @@ component Week inherits Rectangle {
     if G.today >= 0: Rectangle { x: sx + wide * G.today; y: up + now * G.right-now / 60; width: wide; height: 2px; background: C.danger; }
 }
 
+component MeterBar inherits VerticalLayout {
+    in property <Meter> m; in property <bool> fresh; property <float> shown;
+    animate shown { duration: fresh ? 700ms : 1ms; easing: ease-out; }
+    init => { shown = m.part; }
+    spacing: 6px; horizontal-stretch: 1; accessible-role: text; accessible-label: m.label + ": " + m.value + (m.limit == "" ? "" : " / " + m.limit);
+    HorizontalLayout { alignment: start; spacing: 6px;
+        VerticalLayout { alignment: center; Glyph { label: m.glyph; measure: 15px; tint: m.tint; } }
+        Text { text: m.value; font-size: 13.5px; font-weight: 700; color: C.caption; }
+        if m.limit != "": Text { text: "/ " + m.limit; font-size: 13.5px; color: C.muted; } }
+    if !m.bare: Rectangle { height: 5px; border-radius: 2.5px; background: C.veil;
+        if m.part > 0: Rectangle { x: 0; width: max(5px, parent.width * shown); height: 5px; border-radius: 2.5px; background: m.tint; } }
+}
+component Pill inherits Rectangle {
+    in property <string> caption; in property <color> tint; height: 20px; border-radius: 10px; background: tint.with-alpha(C.dark ? 0.32 : 0.14);
+    HorizontalLayout { padding-left: 8px; padding-right: 8px; Text { text: caption; font-size: 11.5px; font-weight: 600; color: tint.mix(C.caption, 0.62); vertical-alignment: center; } }
+}
+/** Somebody on the server: who they are, their role, and how much they use. */
+component PersonPiece inherits Rectangle {
+    in property <Piece> p; callback run();
+    border-radius: 16px; background: p.tick && t.has-hover ? C.above : transparent; animate background { duration: 120ms; }
+    accessible-role: button; accessible-enabled: p.tick; accessible-label: p.caption + ", " + p.entries[1] + ", " + p.hint; accessible-action-default => { run(); }
+    t := TouchArea { enabled: p.tick; mouse-cursor: p.tick ? pointer : default; clicked => { run(); } }
+    VerticalLayout { padding: 8px; spacing: 13px;
+        HorizontalLayout { spacing: 13px;
+            VerticalLayout { alignment: center; Rectangle { width: 49px; height: 49px;
+                Avatar { x: 0; y: 0; measure: 46px; initials: p.value; tint: p.tint; }
+                if p.glyph != "": badge := Rectangle { property <float> grown: p.fresh ? 0 : 1; animate grown { duration: 380ms; easing: ease-out-back; } init => { grown = 1; }
+                    width: 23px * grown; height: self.width; x: 37.5px - self.width / 2; y: 37.5px - self.height / 2; border-radius: self.width / 2; background: p.tints[0]; border-width: 2px; border-color: C.surface;
+                    Glyph { label: p.glyph; measure: 12px * badge.grown; tint: white; } } } }
+            VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 3px;
+                HorizontalLayout { alignment: start; spacing: 7px; Text { text: p.caption; font-size: 15.5px; font-weight: 600; color: C.caption; overflow: elide; }
+                    if p.entries[0] != "": Pill { caption: p.entries[0]; tint: C.text2; } if p.entries[1] != "": Pill { caption: p.entries[1]; tint: p.tints[0]; } }
+                Text { text: p.hint; font-size: 12.5px; color: C.muted; wrap: word-wrap; min-width: 80px; } }
+            if p.tick: VerticalLayout { alignment: center; Glyph { label: p.chosen-one == 1 ? "i_down" : "i_right"; measure: 17px; tint: C.muted; } } }
+        HorizontalLayout { spacing: 20px; for m in p.meters: MeterBar { m: m; fresh: p.fresh; } } }
+}
+
 component OnePiece inherits VerticalLayout {
     in property <Piece> p; /** Of the headings. */ in property <color> tint: C.caption;
     callback run(string, string, length, length); callback written(string, string);
@@ -98,6 +137,8 @@ component OnePiece inherits VerticalLayout {
             for z in p.actions: VerticalLayout { alignment: center;
                 if z.glyph == "": Button { caption: z.hint; primary: false; tall: 34px; disabled: p.disabled; run => { root.run(p.id, z.id, self.absolute-position.x, self.absolute-position.y + 38px); } }
                 if z.glyph != "": IconButton { glyph: z.glyph; hint: z.hint; inner: 17px; disabled: p.disabled; run => { root.run(p.id, z.id, self.absolute-position.x, self.absolute-position.y + 38px); } } } } } }
+    if p.variant == "persona": PersonPiece { p: p; run => { root.run(p.id, "", 0, 0); } }
+    if p.variant == "misure": HorizontalLayout { spacing: 20px; for m in p.meters: MeterBar { m: m; } }
     if p.variant == "tasto" || p.variant == "tasto2" || p.variant == "rosso": HorizontalLayout { alignment: start; Button { caption: p.caption; glyph: p.glyph; primary: p.variant == "tasto"; red: p.variant == "rosso"; disabled: p.disabled; tall: 40px; run => { root.run(p.id, "", self.absolute-position.x, self.absolute-position.y + 44px); } } }
     if p.variant == "schede": Rectangle { height: 40px; border-radius: 20px; background: C.veil;
         HorizontalLayout { padding: 3px; for v[i] in p.entries: Rectangle { border-radius: 17px; horizontal-stretch: 1; background: i == p.chosen-one ? C.surface : lt.has-hover ? C.above : transparent; accessible-role: tab; accessible-label: v;

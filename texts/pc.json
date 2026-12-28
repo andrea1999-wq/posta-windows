@@ -1002,5 +1002,9 @@
   "La versione {0} è pronta. Per installarla il sistema chiede la password, poi Posta si chiude e si riapre.": [
     "Version {0} is ready. To install it the system asks for the password, then Posta closes and opens again.",
     "Version {0} ist bereit. Zum Installieren fragt das System nach dem Passwort, dann schließt und öffnet sich Posta."
+  ],
+  "{0}: scrivi un numero da 1 a {1}.": [
+    "{0}: write a number from 1 to {1}.",
+    "{0}: Gib eine Zahl von 1 bis {1} ein."
   ]
 }

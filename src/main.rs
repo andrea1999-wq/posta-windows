@@ -41,6 +41,7 @@ mod state;
 mod themes;
 mod dates;
 mod tray;
+mod users;
 use slint::{CloseRequestResponse, Timer, TimerMode};
 use std::{rc::Rc, sync::Arc, time::Duration};
 slint::include_modules!();

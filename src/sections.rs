@@ -5,16 +5,16 @@ use slint::Color;
 
 pub struct Section { pub id: &'static str, pub glyph: &'static str, pub hue: u32, /** A gap in the menu before it. */ pub gap: bool }
 const fn one(id: &'static str, glyph: &'static str, hue: u32, gap: bool) -> Section { Section { id, glyph, hue, gap } }
-pub const ALL: [Section; 10] = [
+pub const ALL: [Section; 11] = [
     one("aspetto", "i_palette", 0x8b5cf6, false), one("elenco", "i_list", 0x2563eb, false),
     one("lettura", "i_read", 0x0e7f9c, true), one("scrittura", "i_write", 0xc2570c, false), one("filtri", "i_filter", 0x15803d, false),
     one("avvisi", "i_bell", 0xdc2626, true), one("computer", "i_computer", 0x475569, false), one("sicurezza", "i_shield", 0x4f46e5, false),
-    one("assistenti", "i_assistant", 0xbe185d, true), one("accessi", "i_key", 0xa16207, false),
+    one("assistenti", "i_assistant", 0xbe185d, true), one("utenti", "i_people", 0xa21caf, false), one("accessi", "i_key", 0xa16207, false),
 ];
 pub fn label(k: &str) -> String {
     match k {
         "aspetto" => tr!("Aspetto"), "elenco" => tr!("Elenco"), "lettura" => tr!("Lettura"), "scrittura" => tr!("Scrittura"), "filtri" => tr!("Filtri"),
-        "avvisi" => tr!("Notifiche"), "computer" => tr!("Questo computer"), "sicurezza" => tr!("Sicurezza"), "assistenti" => tr!("Assistenti"), _ => tr!("Accessi"),
+        "avvisi" => tr!("Notifiche"), "computer" => tr!("Questo computer"), "sicurezza" => tr!("Sicurezza"), "assistenti" => tr!("Assistenti"), "utenti" => tr!("Utenti"), _ => tr!("Accessi"),
     }
 }
 pub fn about(k: &str) -> String {
@@ -22,6 +22,7 @@ pub fn about(k: &str) -> String {
         "aspetto" => tr!("Tema, colore, dimensioni e lingua"), "elenco" => tr!("Come si vedono i messaggi e il menu"), "lettura" => tr!("Immagini, pixel e allegati di ciò che ricevi"),
         "scrittura" => tr!("Firma, invio e file grandi"), "filtri" => tr!("Gruppi, categorie, contrassegni e spam"), "avvisi" => tr!("Quando avvisarti e che cosa mostrare"),
         "computer" => tr!("Avvio, aggiornamenti e uscita"), "sicurezza" => tr!("Password, verifica in due passaggi e passkey"), "assistenti" => tr!("Chi può usare la tua posta al posto tuo"),
+        "utenti" => tr!("Chi usa questo server, chi lo gestisce e quanto può usare"),
         _ => tr!("Google e Microsoft, per tutto il server"),
     }
 }

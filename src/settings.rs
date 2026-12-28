@@ -1,5 +1,5 @@
 //! The settings. Those of Posta live on the server and apply everywhere; those under "Questo computer" stay here.
-use crate::{update, popups, app::App, sections, startup, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, themes, tray};
+use crate::{update, popups, app::App, sections, startup, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, themes, tray, users as people};
 use serde_json::{Value, json};
 use slint::Color;
 use std::rc::Rc;
@@ -16,13 +16,15 @@ pub fn open(a: &Rc<App>, which: &str) {
         "filtri" => { filters(a); ask(&[("api/spam", "spam"), ("api/topics", "argomenti"), ("api/star-rules", "regole")], filters) }
         "sicurezza" => { security(a); sic::ask(a) }
         "assistenti" => { assistants(a); sic::ask_assistants(a) }
+        "utenti" => { users(a); people::ask(a) }
         _ => { sign_ins(a); sic::ask_sign_ins(a) }
     }
 }
 fn pref(a: &App, k: &str) -> Value { a.p.borrow().preference(k).clone() }
 fn card(a: &App, k: &'static str) -> Card {
-    let manager = a.p.borrow().io["manager"] == true;
-    let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| x.id != "accessi" || manager).collect();
+    // An older server doesn't say the role, and has no users to manage.
+    let (manager, with_users) = { let p = a.p.borrow(); (p.io["manager"] == true, p.io["role"].is_string()) };
+    let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| match x.id { "accessi" => manager, "utenti" => manager && with_users, _ => true }).collect();
     let mut c = Card::new(tr!("Impostazioni"));
     let ids: Vec<&'static str> = l.iter().map(|x| x.id).collect();
     c.sections(l.iter().map(|x| sections::tab(x)).collect(), ids.iter().position(|x| *x == k).unwrap_or(0), move |a, i| if let Some(q) = ids.get(i) && *q != k { open(a, q) });
@@ -306,6 +308,7 @@ fn computer(a: &Rc<App>) {
 }
 pub fn security(a: &Rc<App>) { let mut c = card(a, "sicurezza"); sic::cards(a, &mut c); show(c, a, "sicurezza") }
 pub fn assistants(a: &Rc<App>) { let mut c = card(a, "assistenti"); sic::assistant_cards(a, &mut c); show(c, a, "assistenti") }
+pub fn users(a: &Rc<App>) { let mut c = card(a, "utenti"); people::cards(a, &mut c); show(c, a, "utenti") }
 pub fn sign_ins(a: &Rc<App>) { let mut c = card(a, "accessi"); sic::sign_in_cards(a, &mut c); show(c, a, "accessi") }
 
 #[cfg(test)]

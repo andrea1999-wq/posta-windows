@@ -1,12 +1,12 @@
 //! A page of cards over the mail: settings, mailboxes, calendar and the rest are described here piece by piece and drawn by
 //! `ui/foglio.slint`. What is typed stays here by name, so a page can be drawn again without losing it.
-use crate::{Action, NoticeCard, Piece, SectionTab, TabCard, PopupEntry, api::Outcome, app::{App, entry}};
+use crate::{Action, Meter, NoticeCard, Piece, SectionTab, TabCard, PopupEntry, api::Outcome, app::{App, entry}};
 use serde_json::Value;
 use slint::{Color, ModelRc, VecModel};
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 pub type Point = (f32, f32);
-type Doing = Rc<dyn Fn(&Rc<App>, &str, Point)>;
+pub type Doing = Rc<dyn Fn(&Rc<App>, &str, Point)>;
 #[derive(Default)]
 struct State { label: String, run: HashMap<String, Doing>, close: Option<Rc<dyn Fn(&Rc<App>)>>, written: HashMap<String, String>, store: HashMap<String, Value>, round: i32 }
 thread_local!(static S: RefCell<State> = RefCell::default());
@@ -61,6 +61,9 @@ impl Entry {
     pub fn with_menu(mut self, glyph: &'static str, hint: impl Into<String>, f: impl Fn(&Rc<App>, Point) + 'static) -> Self { self.actions.push((glyph, hint.into(), Rc::new(move |a, _, p| f(a, p)))); self }
 }
 
+/// `badge`: the icon of the role, "" for none. `fresh`: the first time it's seen, the bars fill.
+pub struct Face { pub name: String, pub you: String, pub role: String, pub badge: &'static str, pub role_tint: Color, pub hint: String, pub meters: Vec<Meter>, pub open: bool, pub fresh: bool }
+
 fn model<T: Clone + 'static>(l: Vec<T>) -> ModelRc<T> { ModelRc::new(VecModel::from(l)) }
 #[derive(Default)]
 pub struct Card { heading: String, wide: bool, waiting: bool, back: Option<Rc<dyn Fn(&Rc<App>)>>, cards: Vec<Vec<Piece>>, above: Vec<Piece>, footer: Vec<Piece>, sections: Vec<SectionTab>, section: usize, run: HashMap<String, Doing>, fields: Vec<(String, String)>, how_many: usize }
@@ -102,6 +105,17 @@ impl Card {
         let id = self.id(Rc::new(move |a, _, (x, y)| { let f = f.clone(); a.open_menu(x, y, entries.iter().map(|(k, n)| PopupEntry { tick: *k == now, ..entry(k, "", n.clone()) }).collect(), move |a, k| f(a, k)) }));
         self.put(Piece { variant: "scelta".into(), id: id.into(), caption: t.into().into(), value: value.into(), ..Default::default() })
     }
+    /// Somebody who uses the server; touched, `tap`.
+    pub fn person(&mut self, f: Face, tap: Option<Doing>) -> &mut Self {
+        let touch = tap.is_some();
+        let id = self.id(tap.unwrap_or_else(|| Rc::new(|_, _, _| {})));
+        self.put(Piece {
+            variant: "persona".into(), id: id.into(), value: crate::themes::initials(&f.name).into(), tint: crate::themes::tint_of(&f.name), caption: f.name.into(), hint: f.hint.into(), glyph: f.badge.into(),
+            entries: model(vec![f.you.into(), f.role.into()]), tints: model(vec![f.role_tint]), meters: model(f.meters), tick: touch, chosen_one: f.open as i32, fresh: f.fresh, ..Default::default()
+        })
+    }
+    /// The measures alone, with nobody using them.
+    pub fn meters(&mut self, l: Vec<Meter>) -> &mut Self { self.put(Piece { variant: "misure".into(), meters: model(l), ..Default::default() }) }
     pub fn entry(&mut self, r: Entry) -> &mut Self {
         let touch = r.tap.is_some();
         let id = self.id(r.tap.unwrap_or_else(|| Rc::new(|_, _, _| {})));

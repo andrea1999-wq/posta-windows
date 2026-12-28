@@ -1,10 +1,10 @@
 import { C, T, I } from "theme.slint";
 import { Glyph, IconButton, Button, Field, Avatar, MenuEntry, Splitter, Dots } from "parts.slint";
 import { ListView, ScrollView, Palette } from "std-widgets.slint";
-import { Sheet, Action, Piece, TabCard, SectionTab, CalendarItem, Day, Lock, G } from "sheet.slint";
+import { Sheet, Action, Piece, Meter, TabCard, SectionTab, CalendarItem, Day, Lock, G } from "sheet.slint";
 import { Notices, NoticeCard, NoticeLine } from "popup.slint";
 import { Write, Ready, Suggestion, Chip } from "compose.slint";
-export { Suggestion, Action, Piece, TabCard, CalendarItem, Day, Lock, G, Ready, Chip, Notices, NoticeCard, NoticeLine }
+export { Suggestion, Action, Piece, Meter, TabCard, CalendarItem, Day, Lock, G, Ready, Chip, Notices, NoticeCard, NoticeLine }
 export { C, T, I }
 
 export struct FolderEntry { variant: string, id: string, mail-folder: string, glyph: string, label: string, number: int, chosen: bool, red: bool, indent: int, tint: color, opened: bool,

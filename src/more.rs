@@ -250,6 +250,7 @@ fn outbox(a: &Rc<App>) {
 /// For the pictures taken by the pipeline.
 #[cfg(debug_assertions)]
 pub fn try_out(a: &Rc<App>, command: &str, arg: &str) { match command {
+    "utenti" => crate::users::try_out(a, arg),
     // The row of the list of tracked messages, counted from the top.
     "pixel-apri" => if let Some(m) = sheet::datum("tutte").and_then(|d| list(&d["messages"]).into_iter().nth(arg.parse().unwrap_or(0))) { see_sent(a, &m) }, "tocca" => sheet::tap(a, arg.split(' ').next().unwrap_or(""), arg.split(' ').nth(1).unwrap_or(""), (300.0, 200.0)), x => eprintln!("passo sconosciuto: {x}") } }
 
