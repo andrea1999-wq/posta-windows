@@ -1,4 +1,5 @@
 **1.19.2** / L'AppImage si apre di nuovo sui sistemi più recenti, come Arch, dove si chiudeva subito. / The AppImage opens again on newer systems, such as Arch, where it quit at once.
+Nelle impostazioni le pagine più corte della finestra, come Aspetto e Notifiche, non sono più tagliate in alto. / In the settings, pages shorter than the window, such as Appearance and Notifications, are no longer cut at the top.
 
 **1.19.1** / Linux: aprendo una mail Posta non si chiude più da sola nelle sessioni Wayland con `GTK_IM_MODULE=wayland`. / Linux: opening a message no longer makes Posta quit in Wayland sessions with `GTK_IM_MODULE=wayland`.
 

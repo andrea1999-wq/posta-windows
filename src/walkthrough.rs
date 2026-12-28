@@ -88,7 +88,8 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
             Timer::single_shot(Duration::from_millis(400), || crate::app::with(|a| { println!("prima ingrandita: {}", a.f.window().is_maximized()); a.hide(); a.front() }));
             Timer::single_shot(Duration::from_millis(1600), || crate::app::with(|a| { println!("ora ingrandita: {}", a.f.window().is_maximized()); if !a.f.window().is_maximized() { eprintln!("la finestra non si è ingrandita"); std::process::exit(1) } })) }
         "editore" => println!("editore: {} lettere", crate::composer::try_out()),
-        "altro" => crate::more::open(a, arg),
+        // Pages shorter than the window once began above it, without their heading.
+        "altro" => { crate::more::open(a, arg); let f = slint::ComponentHandle::as_weak(f); let arg = arg.to_string(); slint::Timer::single_shot(Duration::from_millis(1200), move || if let Some(f) = f.upgrade() { println!("{arg}: comincia a {}", f.get_sheet_down()); if f.get_sheet_open() && f.get_sheet_down().abs() > 0.5 { eprintln!("la pagina {arg} non comincia dall'alto"); std::process::exit(1) } }) }
         x => crate::more::try_out(a, x, arg),
     }
 }
