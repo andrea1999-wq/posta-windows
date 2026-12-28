@@ -70,8 +70,8 @@ fn list_look(a: &Rc<App>) {
     yes(a, &mut c, tr!("Foto dei mittenti"), tr!("Il server le cerca su Gravatar, Libravatar, DuckDuckGo o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali."), "contactPhotos", list_look);
     between(a, &mut c, tr!("Messaggi per pagina"), "pageSize", [25, 50, 100].iter().map(|n| ((*n).into(), n.to_string())).collect(), list_look);
     c.tab(); c.heading(tr!("Disposizione"));
-    c.chosen(tr!("Colonne"), vec![("3".into(), tr!("Tre colonne")), ("2".into(), tr!("Due colonne"))], if i.two_columns { "2" } else { "3" }, |a, k| arrange(a, |i| i.two_columns = k == "2"));
-    c.caption(tr!("Con due colonne la mail aperta prende il posto dell'elenco: chiudendola torni lì. In una finestra stretta succede da sé."));
+    c.chosen(tr!("Colonne"), vec![("3".into(), tr!("Tre colonne")), ("2".into(), tr!("Due colonne"))], if i.two_columns { "2" } else { "3" }, |a, k| { a.hide_list(false); arrange(a, |i| i.two_columns = k == "2") });
+    c.caption(tr!("Con due colonne la mail aperta prende il posto dell'elenco: chiudendola torni lì. Con tre, un tasto accanto al titolo nasconde l'elenco per il momento. In una finestra stretta succede da sé."));
     c.chosen(tr!("Voci comuni del menu"), vec![("0".into(), tr!("Sopra le caselle")), ("1".into(), tr!("Sotto le caselle"))], if i.menu_below { "1" } else { "0" }, |a, k| arrange(a, |i| i.menu_below = k == "1"));
     c.caption(tr!("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo."));
     c.icon_button("tasto2", "", tr!("Rimetti le larghezze di serie"), |a| arrange(a, |i| { i.menu_width = 240.0; i.list_width = 400.0 }));

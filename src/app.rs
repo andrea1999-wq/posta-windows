@@ -464,6 +464,7 @@ impl App {
             }
             ("note", _) => self.hint(which, how == "1"),
             ("pixel", _) => self.pixel(which),
+            ("colonne", _) => self.hide_list(!self.f.get_list_hidden()),
             ("back", _) => self.open_command("chiudi", 0.0, 0.0),
             _ => {
                 self.open_command(what_is, self.f.get_mail_x() + self.f.get_mail_w() - 276.0, self.f.get_mail_y() + 58.0);
@@ -614,7 +615,7 @@ impl App {
         rest.sort(); rest.dedup();
         let with_photo = p.preference("contactPhotos") != false;
         header::Header {
-            word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
+            columns: self.f.get_can_hide().then(|| self.f.get_list_hidden()), word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
             backdrop: d["html"].is_string().then(|| if self.theme().dark == self.other_way.get() { ("i_moon", tr!("Messaggio su sfondo scuro")) } else { ("i_sun", tr!("Messaggio su sfondo bianco")) }),
             shield: Some(self.shield(self.current().and_then(|m| self.checker.borrow().get(&m).cloned()).as_ref())), addresses: addresses(d), when: d["date"].as_str().and_then(dates::instant).map(dates::whole_one).unwrap_or_default(),
             people: r.thread.iter().zip(self.f.get_thread().iter()).map(|(m, x)| { let f = m.from.first().cloned().unwrap_or_default();
@@ -624,6 +625,8 @@ impl App {
             tints: self.tints(), zoom: self.scale.get(),
         }
     }
+    /// The list next to the message, away or back: until Posta closes, or until the columns are chosen in the settings.
+    pub fn hide_list(&self, yes: bool) { if self.f.get_list_hidden() != yes { self.f.set_list_hidden(yes); self.renew_header(true) } }
     fn renew_header(&self, or_all: bool) { self.renew_open(or_all, false) }
     fn renew_open(&self, or_all: bool, keep: bool) {
         let h = match self.read.borrow().as_ref() { Some(d) => self.header(d).inner(), None => return };
@@ -885,6 +888,8 @@ impl App {
         f.on_change_server(|| with(|a| { a.certificate.borrow_mut().take(); a.f.set_fingerprint("".into()); a.f.set_error("".into()); a.f.set_addr("".into()); a.f.set_screen("collega".into()) }));
         f.on_enter(|u, p, k| with(|a| a.enter(&u, &p, &k)));
         f.on_unlock(|| with(|a| crate::lock::unlock(a)));
+        f.on_columns(|| with(|a| a.hide_list(!a.f.get_list_hidden())));
+        f.on_room_changed(|| with(|a| a.renew_header(true)));
         f.on_widths(|| with(|a| { let (m, e) = (a.f.get_menu_width(), a.f.get_list_width()); a.store.change(|i| { i.menu_width = m; i.list_width = e }) }));
         f.on_go(|v| with(|a| { if crate::composer::is_open() { crate::composer::close(a) } a.entry_menu(v) }));
         f.on_folder_context(|v, x, y| with(|a| a.folder_menu(v, x, y)));

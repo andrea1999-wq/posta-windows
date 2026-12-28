@@ -25,6 +25,8 @@ pub struct Header {
     pub backdrop: Option<(&'static str, String)>,
     /// Everybody behind the names, row by row (From, To, Cc, Bcc): name and address. And when, in full.
     pub addresses: Vec<(String, Vec<(String, String)>)>, pub when: String,
+    /// The button that hides the list next to the message, or brings it back: none where there is no list to hide. Whether it is hidden.
+    pub columns: Option<bool>,
     /// The invoice open over the message, as the server divided it.
     pub invoice: Option<(usize, serde_json::Value)>,
     /// bottom, caption, muted, border, accent, full, danger, veil.
@@ -112,7 +114,8 @@ h1{{font-size:21px;line-height:1.3;font-weight:700;margin:0 0 12px;overflow-wrap
 .v{{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:24px}}.v>a{{position:absolute;inset:0;background:rgba(10,12,20,.42)}}.x{{position:relative;width:min(640px,100%);max-height:100%;overflow:auto;border-radius:22px;padding:20px 22px;background:{bottom};border:1px solid {border};box-shadow:0 16px 48px rgba(0,0,0,.34);animation:in .15s}}\
 .x header{{display:flex;align-items:flex-start;gap:12px}}.x header>div{{flex:1;min-width:0}}.x h2{{font-size:19px;line-height:1.3;margin:0;overflow-wrap:anywhere}}.x h3{{font-size:13px;margin:16px 0 6px;color:{muted}}}.x .tot{{font-size:19px;color:{accent};white-space:nowrap}}.x dl{{margin:0;border-radius:14px;background:{veil};padding:5px 14px}}.x dl>div{{display:flex;gap:14px;justify-content:space-between;padding:5px 0}}.x dt{{overflow-wrap:anywhere}}.x dt small{{display:block}}.x dd{{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}}.x .note{{margin:14px 0 0}}</style><div class=\"w\">", self.zoom);
         let _ = write!(o, "<div class=\"f\" style=\"left:12px;top:12px\">{}</div>", self.link("i", "back", &tr!("Chiudi il messaggio"), &glyph("i_back")));
-        let _ = write!(o, "<div class=\"f\" style=\"right:16px;top:12px\">{}</div>", popup("i", "m", &tr!("Altro"), "i_dots", &self.entries(&self.menu)));
+        let columns = self.columns.map(|hidden| self.link("i", "colonne", &if hidden { tr!("Mostra l'elenco accanto al messaggio") } else { tr!("Nascondi l'elenco accanto al messaggio") }, &glyph(if hidden { "i_columns3" } else { "i_columns2" }))).unwrap_or_default();
+        let _ = write!(o, "<div class=\"f\" style=\"right:16px;top:12px\">{columns}{}</div>", popup("i", "m", &tr!("Altro"), "i_dots", &self.entries(&self.menu)));
         let answer = |class: &str, id: &str, i: &str, t: String| self.link(class, id, &t, &format!("{}<span>{}</span>", glyph(i), esc(&t)));
         let _ = write!(o, "<div class=\"f\" style=\"right:16px;bottom:16px\">{}{}{}</div>", answer("a", "inoltra", "i_forward", tr!("Inoltra")), if self.to_all { answer("a", "tutti", "i_reply_all", tr!("Rispondi a tutti")) } else { String::new() }, answer("a first", "rispondi", "i_reply", tr!("Rispondi")));
         let _ = write!(o, "<h1>{}</h1>", esc(&self.subject));
@@ -214,6 +217,15 @@ mod tests {
         let t = h.html();
         assert_eq!(t.matches("<details class=\"z\">").count(), 1, "only for the open message");
         assert!(t.contains("<b>Ida &lt;i&gt;</b> <span>ida@example.org</span>") && t.contains("(nascosti)") && t.contains("w0/indirizzo/0") && t.contains("w0/indirizzo/1") && !t.contains("indirizzo/2"));
+    }
+    #[test]
+    fn the_list_can_be_hidden() {
+        assert!(!sample().inner().contains("/colonne\""), "no button where there is no list beside");
+        for (hidden, says) in [(false, "Nascondi l"), (true, "Mostra l")] {
+            let h = Header { columns: Some(hidden), ..sample() }.inner();
+            assert!(h.contains("posta:w0/colonne\"") && h.contains(says), "{hidden}");
+        }
+        assert!(glyph("i_columns2").contains("<svg") && glyph("i_columns3").contains("<svg"));
     }
     #[test]
     fn menus_open_without_scripts() {

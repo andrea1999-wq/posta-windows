@@ -101,7 +101,10 @@ export component MainWindow inherits Window {
     // What was chosen, as long as the message keeps enough room.
     out property <length> menu-w: min(menu-width, max(190px, root.width * 0.24)); out property <length> list-w: two ? (opened ? 0px : root.width - menu-w - 7px) : max(240px, min(list-width, root.width - menu-w - 464px));
     // The open message in place of the list: chosen, or because there is no room for both.
-    in property <bool> two-chosen; out property <bool> two: two-chosen || root.width < 900px;
+    in property <bool> two-chosen; out property <bool> two: two-chosen || list-hidden || root.width < 900px;
+    // The list hidden for the moment, by a button that is there only when there would be room for both: as in the site's columns.ts.
+    in-out property <bool> list-hidden; callback columns(); callback room-changed();
+    out property <bool> can-hide: !two-chosen && root.width >= 900px; changed can-hide => { room-changed(); }
     in property <int> preview-lines: 1; out property <length> row-tall: 66px + preview-lines * 16px;
     in property <[FolderEntry]> folders; in property <string> user-name; callback go(FolderEntry); callback folder-context(FolderEntry, length, length); callback footer(string);
     in property <[color]> tints; in property <[string]> tint-names; in property <int> tint: -1; in-out property <bool> tints-open; callback tint-chosen(int);
@@ -246,7 +249,8 @@ export component MainWindow inherits Window {
                         Text { text: heading; font-size: 18px; font-weight: 700; color: C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         IconButton { glyph: "i_unread"; hint: T.t("Solo da leggere"); lit: unread-only; run => { only-unread(); } }
                         IconButton { glyph: "i_all_read"; hint: T.t("Segna tutto come letto"); run => { mark-all-read(); } }
-                        IconButton { glyph: "i_refresh"; hint: T.t("Aggiorna"); disabled: upload; run => { reload(); } } }
+                        IconButton { glyph: "i_refresh"; hint: T.t("Aggiorna"); disabled: upload; run => { reload(); } }
+                        if can-hide: IconButton { glyph: root.list-hidden ? "i_columns3" : "i_columns2"; hint: root.list-hidden ? T.t("Mostra l'elenco accanto al messaggio") : T.t("Nascondi l'elenco accanto al messaggio"); run => { columns(); } } }
                     if !search-open && marked > 0: HorizontalLayout { height: 44px; padding-left: 10px; padding-right: 10px;
                         IconButton { glyph: "i_close"; hint: T.t("Annulla"); run => { group("niente"); } }
                         Text { text: marked; font-size: 16px; font-weight: 700; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; }
@@ -292,6 +296,7 @@ export component MainWindow inherits Window {
                         Rectangle { height: 2px; clip: true; background: C.border; if reading: Rectangle { width: 30%; x: (parent.width + self.width) * mod(animation-tick() / 1.1s, 1) - self.width; background: C.accent; } }
                         if reading-error != "": VerticalLayout { padding: 40px; spacing: 12px; Text { text: reading-error; color: C.text2; font-size: 14.5px; horizontal-alignment: center; wrap: word-wrap; } HorizontalLayout { alignment: center; Button { caption: T.t("Riprova"); primary: false; run => { show(which); } } } } }
                     IconButton { x: 14px; y: 14px; glyph: "i_back"; hint: T.t("Chiudi il messaggio"); run => { command("chiudi", 0, 0); } }
+                    if can-hide: IconButton { x: parent.width - 98px; y: 14px; glyph: root.list-hidden ? "i_columns3" : "i_columns2"; hint: root.list-hidden ? T.t("Mostra l'elenco accanto al messaggio") : T.t("Nascondi l'elenco accanto al messaggio"); run => { columns(); } }
                     IconButton { x: parent.width - 54px; y: 14px; glyph: "i_dots"; hint: T.t("Altro"); run => { command("altro", self.absolute-position.x - 220px, self.absolute-position.y + 40px); } } }
                 spot := Rectangle { }
             }

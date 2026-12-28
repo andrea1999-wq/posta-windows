@@ -675,9 +675,9 @@
     "I can’t find updates here: check the name of the repository.",
     "Hier finde ich keine Updates: Prüfe den Namen des Repositorys."
   ],
-  "Con due colonne la mail aperta prende il posto dell'elenco: chiudendola torni lì. In una finestra stretta succede da sé.": [
-    "With two columns the open message takes the place of the list: close it to go back there. In a narrow window this happens by itself.",
-    "Mit zwei Spalten nimmt die geöffnete Mail den Platz der Liste ein: Schließt du sie, bist du wieder dort. In einem schmalen Fenster passiert das von selbst."
+  "Con due colonne la mail aperta prende il posto dell'elenco: chiudendola torni lì. Con tre, un tasto accanto al titolo nasconde l'elenco per il momento. In una finestra stretta succede da sé.": [
+    "With two columns the open message takes the place of the list: close it to go back there. With three, a button next to the title hides the list for the moment. In a narrow window this happens by itself.",
+    "Mit zwei Spalten nimmt die geöffnete Mail den Platz der Liste ein: Schließt du sie, bist du wieder dort. Bei drei blendet eine Schaltfläche neben dem Titel die Liste vorübergehend aus. In einem schmalen Fenster passiert das von selbst."
   ],
   "Colonne": [
     "Columns",
