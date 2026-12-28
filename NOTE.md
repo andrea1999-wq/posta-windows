@@ -9,6 +9,8 @@ A native app for Windows and Linux, a much better calendar, large files as links
 - **Settings** in coloured sections, the same everywhere.
 - **Also**: the people index is now encrypted; search with `mailbox:`; notifications reach the phone even with Posta open on the PC; the server says clearly when its database comes from a newer version.
 
+Version 0.38.0 came out only for the server and the interface: this one is for everybody.
+
 After this update the server can't go back to 0.37 with the same data: make a backup first. To send large files, whoever runs the server turns on the Google Drive API ([how](https://github.com/andrea1999-wq/posta-api#google-and-microsoft-sign-in-optional)).
 
 ---
@@ -23,5 +25,7 @@ Un'app nativa per Windows e Linux, un calendario molto migliore, i file grandi c
 - **Le risposte** mantengono le immagini del messaggio a cui si risponde.
 - **Impostazioni** in sezioni colorate, uguali ovunque.
 - **Inoltre**: l'indice delle persone ora è cifrato; si cerca con `casella:`; gli avvisi arrivano al telefono anche con Posta aperta sul PC; il server dice chiaramente quando il suo database viene da una versione più nuova.
+
+La 0.38.0 è uscita solo per il server e l'interfaccia: questa è per tutti.
 
 Dopo questo aggiornamento il server non può tornare alla 0.37 con gli stessi dati: prima si fa una copia. Per mandare i file grandi, chi gestisce il server accende la Google Drive API ([come](https://github.com/andrea1999-wq/posta-api#accesso-con-google-e-microsoft-facoltativo)).

@@ -6,6 +6,8 @@ function Firmato($f) { $s = Get-AuthenticodeSignature $f; if ($s.SignerCertifica
 Firmato $File
 $d = "$env:LOCALAPPDATA\Programs\Posta"; $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Posta'; $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $desktop = "$([Environment]::GetFolderPath('Desktop'))\Posta.lnk"
+# A new Windows doesn't have the key yet.
+function Avvio { if (Test-Path $run) { (Get-ItemProperty $run).Posta } }
 # Not -Wait: it would wait for Posta too, which the setup opens.
 function Installa($cosa) { $p = Start-Process $File '/S' -PassThru; $null = $p.Handle; if (!$p.WaitForExit(180000)) { throw "${cosa}: non finisce" }; if ($p.ExitCode) { throw "${cosa}: codice $($p.ExitCode)" } }
 Installa 'installazione'
@@ -14,13 +16,14 @@ Firmato "$d\Posta.exe"; Firmato "$d\Uninstall.exe"
 Start-Sleep 12
 $q = Get-Process Posta -ErrorAction SilentlyContinue; if (!$q) { throw 'Posta non è rimasta accesa' }
 "accesa, $([int](($q | Measure-Object WorkingSet64 -Sum).Sum / 1MB)) MB"
-if ((Test-Path $desktop) -or (Get-ItemProperty $run).Posta) { throw 'senza domande non deve scegliere da sé icona e avvio' }
+if ((Test-Path $desktop) -or (Avvio)) { throw 'senza domande non deve scegliere da sé icona e avvio' }
 # The choice made in the settings has to survive an update.
+if (!(Test-Path $run)) { $null = New-Item $run }
 Set-ItemProperty $run Posta "`"$d\Posta.exe`" --maximized"
 Installa 'reinstallazione'
-if ((Get-ItemProperty $run).Posta -notmatch '--maximized$') { throw "avvio col PC cambiato dall'aggiornamento: $((Get-ItemProperty $run).Posta)" }
+if ((Avvio) -notmatch '--maximized$') { throw "avvio col PC cambiato dall'aggiornamento: $((Avvio))" }
 Start-Sleep 5; if (!(Get-Process Posta -ErrorAction SilentlyContinue)) { throw 'Posta non si è riaperta' }
-function Via { Start-Process "$d\Uninstall.exe" '/S' -Wait; for ($i = 0; $i -lt 30 -and (Test-Path "$d\Posta.exe"); $i++) { Start-Sleep 1 }; if ((Test-Path "$d\Posta.exe") -or (Test-Path $k) -or (Test-Path $desktop) -or (Get-ItemProperty $run).Posta) { throw 'disinstallazione incompleta' } }
+function Via { Start-Process "$d\Uninstall.exe" '/S' -Wait; for ($i = 0; $i -lt 30 -and (Test-Path "$d\Posta.exe"); $i++) { Start-Sleep 1 }; if ((Test-Path "$d\Posta.exe") -or (Test-Path $k) -or (Test-Path $desktop) -or (Avvio)) { throw 'disinstallazione incompleta' } }
 Via
 # As a person would: "Installa", "Fine".
 New-Item -ItemType Directory -Force ../uscita/foto | Out-Null
@@ -42,7 +45,7 @@ public static class Caselle {
 $p.Refresh(); $n = [Caselle]::Viste($p.MainWindowHandle); if ($n -ne 2) { throw "caselle visibili: $n invece di 2" }
 $w.SendKeys('{ENTER}'); Start-Sleep 1; Foto '2-install'
 for ($i = 0; $i -lt 60 -and !(Test-Path $k); $i++) { Start-Sleep 1 }; Start-Sleep 3; Foto '3-pronta'
-if (!(Test-Path $desktop) -or (Get-ItemProperty $run).Posta -notmatch '--hidden') { throw 'icona o avvio col PC mancanti' }
+if (!(Test-Path $desktop) -or (Avvio) -notmatch '--hidden') { throw 'icona o avvio col PC mancanti' }
 $null = $w.AppActivate($p.Id); $w.SendKeys('{ENTER}'); Start-Sleep 6; Foto '4-aperta'
 Via
 'installata, aggiornata e disinstallata'
