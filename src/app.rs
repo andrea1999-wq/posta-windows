@@ -464,6 +464,7 @@ impl App {
         }
     }
     /// As if one had clicked it: for the walk through the screens.
+    #[cfg(debug_assertions)]
     pub fn try_header(self: &Rc<Self>, c: &str) { self.header_command(&format!("posta:{}/{c}", self.word)) }
     /// A link of the header, see `header.rs`.
     pub fn header_command(self: &Rc<Self>, u: &str) {
@@ -625,7 +626,7 @@ impl App {
         notes
     }
     fn header(&self, d: &Value) -> header::Header {
-        let (p, c, now) = (self.p.borrow(), self.f.global::<C>(), chrono::Local::now());
+        let (p, now) = (self.p.borrow(), chrono::Local::now());
         let opened = self.opened.borrow();
         let Some(r) = opened.as_ref() else { return Default::default() };
         let people = |k: &str| serde_json::from_value::<Vec<Person>>(d[k].clone()).unwrap_or_default();
@@ -956,7 +957,8 @@ impl App {
             q => crate::more::open(self, q),
         }
     }
-    /// The server wants them all together, and gives them back as they are now.
+    /// The server wants them all together, and gives them back as they are now. Only the walk through the screens sets one without waiting.
+    #[cfg(debug_assertions)]
     pub fn preference(self: &Rc<Self>, k: &str, v: Value) { self.set_preference(k, v, |_| {}) }
     pub fn set_preference(self: &Rc<Self>, k: &str, v: Value, then: impl FnOnce(&Rc<App>) + Send + 'static) {
         let mut all_ones = self.p.borrow().io["preferences"].clone();

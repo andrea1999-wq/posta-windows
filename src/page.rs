@@ -139,7 +139,7 @@ impl Page {
         if let Some(v) = v.as_ref() { let _ = v.evaluate_script(&format!("dispatchEvent(new WheelEvent('wheel',{{ctrlKey:true,cancelable:true,deltaY:{by},clientX:{x},clientY:{y}}}))")); }
     }
     /// For the tests: a pinch as the touchpad sends it, then whether only the message grew.
-    #[cfg(target_os = "linux")]
+    #[cfg(all(target_os = "linux", debug_assertions))]
     pub fn try_pinch(&self) {
         use {gtk::{gdk::{self, ffi}, glib::translate::{ToGlibPtr, from_glib_full}, prelude::*}, wry::WebViewExtUnix};
         let v = self.view.borrow();
@@ -165,7 +165,7 @@ impl Page {
             });
         }));
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(all(not(target_os = "linux"), debug_assertions))]
     pub fn try_pinch(&self) {}
     pub fn pressed(&self) { if let Some(v) = self.view.borrow().as_ref() { let _ = v.focus_parent(); } }
     pub fn print_out(&self) { if let Some(v) = self.view.borrow().as_ref() { let _ = v.print(); } }

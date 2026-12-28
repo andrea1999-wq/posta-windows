@@ -12,7 +12,8 @@ static TEXTS: LazyLock<HashMap<String, [String; 2]>> = LazyLock::new(|| {
     o
 });
 
-pub fn hint(l: &str) -> bool { LANGUAGES.contains(&l) }
+#[cfg(test)]
+fn hint(l: &str) -> bool { LANGUAGES.contains(&l) }
 pub fn right_now() -> &'static str { LANGUAGES[RIGHT_NOW.load(Ordering::Relaxed)] }
 /// The first of the preferred languages the program knows, otherwise English.
 fn decide(favourites: &[String]) -> usize { favourites.iter().filter_map(|p| p.get(..2)).find_map(|p| LANGUAGES.iter().position(|l| p.eq_ignore_ascii_case(l))).unwrap_or(1) }
