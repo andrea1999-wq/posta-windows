@@ -148,6 +148,8 @@ export component Sheet inherits Rectangle {
     property <float> done: moving ? min(1, (animation-tick() - since) / 280ms) : 1;
     property <float> k: 1 - (1 - done) * (1 - done) * (1 - done);
     Timer { interval: 330ms; running: moving; triggered => { moving = false; } }
+    /** How far down the page is: 0, or less. */
+    out property <length> down: s.content-y;
     // Another page: from the top.
     in property <int> round; changed round => { old-y = s.content-y; s.content-y = 0; moving = way != 0; since = animation-tick(); }
     background: C.bottom; clip: true;
@@ -168,7 +170,9 @@ export component Sheet inherits Rectangle {
                     for q[i] in sections: VerticalLayout { padding-top: q.gap ? 13px : 0px; SectionButton { item: q; lit: i == section; run => { root.run("sezione", i, 0, 0); } } } } }
             Rectangle { clip: true; horizontal-stretch: 1;
                 s := ScrollView { x: moving ? way * (1 - k) * parent.width : 0px; y: 0; width: parent.width; height: parent.height; horizontal-scrollbar-policy: always-off;
-                    Column { width: s.visible-width; cards: root.cards; wide: root.wide; parted: root.parted; head: root.sections[root.section]; run(a, b, x, y) => { root.run(a, b, x, y); } written(a, b) => { root.written(a, b); } } }
+                    // Said by hand: with a component inside, the page would believe it's as tall as the window and wouldn't scroll.
+                    content-height: page.preferred-height;
+                    page := Column { width: s.visible-width; height: max(self.preferred-height, s.visible-height); cards: root.cards; wide: root.wide; parted: root.parted; head: root.sections[root.section]; run(a, b, x, y) => { root.run(a, b, x, y); } written(a, b) => { root.written(a, b); } } }
                 if moving: Rectangle { x: -way * k * parent.width; width: parent.width; height: parent.height; clip: true;
                     Column { y: old-y; width: s.visible-width; height: self.preferred-height; cards: root.leaving; wide: root.wide; parted: root.parted; head: root.sections[root.left]; }
                     TouchArea { } } } }
