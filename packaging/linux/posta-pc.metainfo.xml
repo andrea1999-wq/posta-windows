@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- What software centres and appimagetool read about Posta PC: in the AppImage and in the packages. -->
+<!-- What software centres and appimagetool read about Posta PC: in the AppImage and in the packages. The id is the name of the
+     .desktop file: appimagetool looks for posta-pc.appdata.xml, and appstreamcli wants the file named after the id. -->
 <component type="desktop-application">
-  <id>it.posta.pc</id>
+  <id>posta-pc</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-only</project_license>
   <name>Posta PC</name>
