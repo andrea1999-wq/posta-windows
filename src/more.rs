@@ -179,12 +179,26 @@ fn pixel(a: &Rc<App>) {
         if opened || r["auto"] == true { hint += "\n"; hint += &openings(r, to_whom.len() > 1) }
         let heading = match m["subject"].as_str() { Some(t) if t.trim().is_empty() => tr!("(senza oggetto)"), Some(t) => t.into(), None => tr!("(non è più negli inviati)") };
         let mut x = Entry::of(heading).hint(hint).value(outcome).glyph(if opened { "i_eye" } else { "i_eye_off" }).tint(if opened { green } else { muted });
-        if let Some(o) = m["subject"].as_str() { let (o, k) = (o.to_string(), s(&m, "accountId").to_string()); x = x.tap(move |a| { let f = a.p.borrow().mailboxes.iter().find(|c| c.id == k).and_then(|c| c.for_usage("sent")).map(|f| f.path.clone()); if let Some(f) = f { search(a, &k, &o, &f) } }) }
+        if m["subject"].is_string() { let m = m.clone(); x = x.tap(move |a| see_sent(a, &m)) }
         let body = json!({"accountId": m["accountId"], "messageId": m["messageId"]});
         x = x.with("i_delete", tr!("Togli dalla lista"), move |a| { let body = body.clone(); a.ask(&tr!("Non seguire più questa mail?"), &tr!("Non saprai più se viene aperta. La mail resta negli inviati."), &tr!("Togli dalla lista"), true, move |a| sheet::submit(a, "POST", "api/tracked/forget".into(), body, pixel, |a, _| sheet::ask(a, "api/tracked", "tutte", pixel))) });
         c.entry(x);
     }
     c.show(a, "pixel");
+}
+
+/// That very message in Sent. Its subject is only searched for with an older server, or when the mailbox doesn't find it.
+fn see_sent(a: &Rc<App>, m: &Value) {
+    let (k, o) = (s(m, "accountId").to_string(), s(m, "subject").to_string());
+    let (api, via) = (a.api.clone(), where_sent(&k, s(m, "messageId")));
+    a.run(async move { api.load(&via).await }, move |a, r| match r.ok().and_then(|v| v["url"].as_str().map(String::from)) {
+        Some(u) => a.open_notice(&u),
+        None => { let f = a.p.borrow().mailboxes.iter().find(|c| c.id == k).and_then(|c| c.for_usage("sent")).map(|f| f.path.clone()); if let Some(f) = f { search(a, &k, &o, &f) } }
+    });
+}
+fn where_sent(mailbox: &str, id: &str) -> String {
+    let q = reqwest::Url::parse_with_params("https://x", [("accountId", mailbox), ("messageId", id)]).ok().and_then(|u| u.query().map(String::from));
+    format!("api/tracked/open?{}", q.unwrap_or_default())
 }
 
 // ---- outgoing mail ----
@@ -235,13 +249,17 @@ fn outbox(a: &Rc<App>) {
 
 /// For the pictures taken by the pipeline.
 #[cfg(debug_assertions)]
-pub fn try_out(a: &Rc<App>, command: &str, arg: &str) { match command { "tocca" => sheet::tap(a, arg.split(' ').next().unwrap_or(""), arg.split(' ').nth(1).unwrap_or(""), (300.0, 200.0)), x => eprintln!("passo sconosciuto: {x}") } }
+pub fn try_out(a: &Rc<App>, command: &str, arg: &str) { match command {
+    // The row of the list of tracked messages, counted from the top.
+    "pixel-apri" => if let Some(m) = sheet::datum("tutte").and_then(|d| list(&d["messages"]).into_iter().nth(arg.parse().unwrap_or(0))) { see_sent(a, &m) }, "tocca" => sheet::tap(a, arg.split(' ').next().unwrap_or(""), arg.split(' ').nth(1).unwrap_or(""), (300.0, 200.0)), x => eprintln!("passo sconosciuto: {x}") } }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
     fn numbers() { assert_eq!((number(7).as_str(), number(1234).as_str(), number(1234567).as_str()), ("7", "1.234", "1.234.567")) }
+    #[test]
+    fn the_very_message() { assert_eq!(where_sent("c1", "<a+b&c@x>"), "api/tracked/open?accountId=c1&messageId=%3Ca%2Bb%26c%40x%3E") }
     #[test]
     fn who_writes() {
         let v = json!({"senders": [{"address": "a@example.com", "name": "Ada", "last": "2026-03-01T00:00:00Z"}, {"address": "b@example.org", "name": "Bottega", "last": "2026-03-05T00:00:00Z", "unsubscribedAt": "2026-03-01T00:00:00Z"}, {"address": "c@example.org", "name": "", "last": "2026-03-02T00:00:00Z", "unsubscribedAt": "2026-03-01T00:00:00Z"}]});
