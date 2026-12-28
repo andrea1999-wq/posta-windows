@@ -50,7 +50,7 @@ component Month inherits Rectangle {
         accessible-role: button; accessible-label: g.label;
         t := TouchArea { clicked => { run("giorno", g.id, 0, 0); } double-clicked => { run("nuovo", g.id, 0, 0); } }
         VerticalLayout { padding: 4px; spacing: 2px; alignment: start;
-            HorizontalLayout { height: 22px; alignment: start; Rectangle { width: 22px; border-radius: 11px; background: g.today ? C.full : transparent; Text { text: g.number; font-size: 12.5px; font-weight: g.today || g.chosen-one ? 700 : 400; color: g.today ? white : g.outside ? C.muted.with-alpha(60%) : C.caption; } } }
+            HorizontalLayout { height: 22px; alignment: start; Rectangle { width: 22px; border-radius: 11px; background: g.today ? C.full : transparent; Text { text: g.number; font-size: 13px; font-weight: g.today || g.chosen-one ? 700 : 400; color: g.today ? white : g.outside ? C.muted.with-alpha(60%) : C.caption; } } }
             for e in g.engagements: Rectangle { height: 17px; border-radius: 5px; background: e.tint.with-alpha(22%); clip: true;
                 opacity: over >= 0 && held.id == e.id ? 0.4 : 1;
                 Grip { can: e.movable; mouse-cursor: over >= 0 ? grabbing : pointer; tapped => { run("evento", e.id, 0, 0); } left => { over = -1; }
@@ -58,7 +58,7 @@ component Month inherits Rectangle {
                         over = min(G.days.length - 1, max(0, floor(max(0px, at-y - 30px) / 98px) * 7 + min(6, max(0, floor(at-x / (root.width / 7)))))); }
                     dropped => { run("sposta", held.id + " " + (over - from) + " 0", 0, 0); over = -1; } }
                 Text { x: 5px; width: parent.width - 8px; text: e.heading; font-size: 11px; font-weight: 500; color: C.caption; overflow: elide; vertical-alignment: center; } }
-            if g.rest > 0: Text { text: "+" + g.rest; font-size: 10.5px; color: C.muted; }
+            if g.rest > 0: Text { text: "+" + g.rest; font-size: 11px; color: C.muted; }
         }
     }
     if over >= 0: Rectangle { x: min(root.width - self.width, max(0px, at-x - 20px)); y: at-y - 9px; width: root.width / 7 - 8px; height: 19px; border-radius: 6px; background: C.surface; drop-shadow-blur: 8px; drop-shadow-color: #0004;
@@ -78,7 +78,7 @@ component Week inherits Rectangle {
             for e in g.engagements: Rectangle { height: 17px; border-radius: 5px; background: e.tint.with-alpha(26%); clip: true; TouchArea { mouse-cursor: pointer; clicked => { run("evento", e.id, 0, 0); } } Text { x: 4px; width: parent.width - 6px; text: e.heading; font-size: 11px; color: C.caption; overflow: elide; } } } }
     for h in 24: Rectangle { x: 0; y: up + now * h; width: root.width; height: now;
         Rectangle { x: sx; y: 0; width: parent.width - sx; height: 1px; background: C.border; }
-        Text { x: 0; y: -8px; width: sx - 8px; visible: h > 0; text: h + ":00"; font-size: 10.5px; color: C.muted; horizontal-alignment: right; }
+        Text { x: 0; y: -8px; width: sx - 8px; visible: h > 0; text: h + ":00"; font-size: 11px; color: C.muted; horizontal-alignment: right; }
         for d in 7: TouchArea { x: sx + wide * d; width: wide; height: now; double-clicked => { run("ora", d + " " + h, 0, 0); } } }
     for d in 7: Rectangle { x: sx + wide * d; y: up; width: 1px; height: 24 * now; background: C.border; }
     for b in G.blocks: Rectangle {
@@ -91,7 +91,7 @@ component Week inherits Rectangle {
         Grip { can: b.movable; mouse-cursor: mine ? grabbing : pointer; tapped => { run("evento", b.id, 0, 0); } left => { doing = 0; }
             pulled(dx, dy) => { held = b.id; doing = 1; days = max(-b.day, min(6 - b.day, round(dx / wide))); minutes = max(-b.origin, min(1425 - b.origin, quarter(dy))); }
             dropped => { run("sposta", b.id + " " + days + " " + minutes, 0, 0); doing = 0; } }
-        VerticalLayout { padding-left: 7px; padding-top: 2px; padding-right: 2px; alignment: start; Text { text: b.heading; font-size: 11.5px; font-weight: 600; color: C.caption; overflow: elide; } Text { text: b.now; font-size: 10.5px; color: C.text2; overflow: elide; } }
+        VerticalLayout { padding-left: 7px; padding-top: 2px; padding-right: 2px; alignment: start; Text { text: b.heading; font-size: 12px; font-weight: 600; color: C.caption; overflow: elide; } Text { text: b.now; font-size: 11px; color: C.text2; overflow: elide; } }
         if b.movable: Grip { can: true; y: parent.height - 7px; height: 7px; mouse-cursor: ns-resize; tapped => { run("evento", b.id, 0, 0); } left => { doing = 0; }
             pulled(dx, dy) => { held = b.id; doing = 2; minutes = max(b.origin - b.a + 15, min(1440 - b.a, quarter(dy))); }
             dropped => { run("allunga", b.id + " " + minutes, 0, 0); doing = 0; } } }
@@ -105,14 +105,14 @@ component MeterBar inherits VerticalLayout {
     spacing: 6px; horizontal-stretch: 1; preferred-width: 90px; min-width: 90px; accessible-role: text; accessible-label: m.label + ": " + m.value + (m.limit == "" ? "" : " / " + m.limit);
     HorizontalLayout { alignment: start; spacing: 6px;
         VerticalLayout { alignment: center; Glyph { label: m.glyph; measure: 15px; tint: m.tint; } }
-        Text { text: m.value; font-size: 13.5px; font-weight: 700; color: C.caption; }
-        if m.limit != "": Text { text: "/ " + m.limit; font-size: 13.5px; color: C.muted; } }
+        Text { text: m.value; font-size: 14px; font-weight: 700; color: C.caption; }
+        if m.limit != "": Text { text: "/ " + m.limit; font-size: 14px; color: C.muted; } }
     if !m.bare: Rectangle { height: 5px; border-radius: 2.5px; background: C.veil;
         if m.part > 0: Rectangle { x: 0; width: max(5px, parent.width * shown); height: 5px; border-radius: 2.5px; background: m.tint; } }
 }
 component Pill inherits Rectangle {
     in property <string> caption; in property <color> tint; height: 20px; border-radius: 10px; background: tint.with-alpha(C.dark ? 0.32 : 0.14);
-    HorizontalLayout { padding-left: 8px; padding-right: 8px; Text { text: caption; font-size: 11.5px; font-weight: 600; color: tint.mix(C.caption, 0.62); vertical-alignment: center; } }
+    HorizontalLayout { padding-left: 8px; padding-right: 8px; Text { text: caption; font-size: 12px; font-weight: 600; color: tint.mix(C.caption, 0.62); vertical-alignment: center; } }
 }
 /** Somebody on the server: who they are, their role, and how much they use. */
 component PersonPiece inherits Rectangle {
@@ -128,19 +128,22 @@ component PersonPiece inherits Rectangle {
                     width: 23px * grown; height: self.width; x: 37.5px - self.width / 2; y: 37.5px - self.height / 2; border-radius: self.width / 2; background: p.tints[0]; border-width: 2px; border-color: C.surface;
                     Glyph { label: p.glyph; measure: 12px * badge.grown; tint: white; } } } }
             VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 3px;
-                HorizontalLayout { alignment: start; spacing: 7px; Text { text: p.caption; font-size: 15.5px; font-weight: 600; color: C.caption; overflow: elide; }
+                HorizontalLayout { alignment: start; spacing: 7px; Text { text: p.caption; font-size: 16px; font-weight: 600; color: C.caption; overflow: elide; }
                     if p.entries[0] != "": Pill { caption: p.entries[0]; tint: C.text2; } if p.entries[1] != "": Pill { caption: p.entries[1]; tint: p.tints[0]; } }
-                Text { text: p.hint; font-size: 12.5px; color: C.muted; wrap: word-wrap; min-width: 80px; } }
+                Text { text: p.hint; font-size: 13px; color: C.muted; wrap: word-wrap; min-width: 80px; } }
             if p.tick: VerticalLayout { alignment: center; Glyph { label: p.chosen-one == 1 ? "i_down" : "i_right"; measure: 17px; tint: C.muted; } } }
         HorizontalLayout { spacing: 20px; for m in p.meters: MeterBar { m: m; fresh: p.fresh; } } }
 }
+
+// An explanation: one size everywhere, whole pixels (halves come out blurred), and light enough to be read on black.
+component Hint inherits Text { font-size: 13px; color: C.muted.mix(C.text2, 0.45); wrap: word-wrap; min-width: 80px; }
 
 component OnePiece inherits VerticalLayout {
     in property <Piece> p; /** Of the headings. */ in property <color> tint: C.caption;
     callback run(string, string, length, length); callback written(string, string);
     if p.variant == "titolo": Text { text: p.caption; font-size: 15px; font-weight: 700; color: tint; wrap: word-wrap; }
-    if p.variant == "testo": Text { text: p.caption; font-size: 13.5px; color: C.muted; wrap: word-wrap; }
-    if p.variant == "errore": Text { text: p.caption; font-size: 13.5px; color: C.danger; wrap: word-wrap; }
+    if p.variant == "testo": Hint { text: p.caption; }
+    if p.variant == "errore": Text { text: p.caption; font-size: 13px; color: C.danger; wrap: word-wrap; }
     if p.variant == "campo" || p.variant == "segreto": VerticalLayout { spacing: 6px;
         if p.caption != "": Text { text: p.caption; font-size: 13px; font-weight: 600; color: C.text2; }
         c := Field { init => { self.caption = p.value; if (p.id == "cerca" && p.value == "") { self.take-focus(); } } placeholder: p.hint; secret: p.variant == "segreto"; glyph: p.glyph; written => { root.written(p.id, self.caption); } send-action => { run(p.id, "invio", 0, 0); } } }
@@ -151,20 +154,20 @@ component OnePiece inherits VerticalLayout {
     // The least height is inside: written on the outside it would win over a text of more lines.
     if p.variant == "si": Rectangle { accessible-role: switch; accessible-label: p.caption; accessible-checked: p.tick; accessible-action-default => { run(p.id, "", 0, 0); }
         TouchArea { mouse-cursor: pointer; clicked => { run(p.id, "", 0, 0); } }
-        HorizontalLayout { spacing: 14px; padding-top: 6px; padding-bottom: 6px;
-            VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; Text { text: p.caption; font-size: 14.5px; color: C.caption; wrap: word-wrap; } if p.hint != "": Text { text: p.hint; font-size: 12.5px; color: C.muted; wrap: word-wrap; } }
+        HorizontalLayout { spacing: 18px; padding-top: 6px; padding-bottom: 6px;
+            VerticalLayout { alignment: center; spacing: 3px; horizontal-stretch: 1; Text { text: p.caption; font-size: 15px; color: C.caption; wrap: word-wrap; } if p.hint != "": Hint { text: p.hint; } }
             VerticalLayout { alignment: center; min-height: 28px; TakeOff { yes: p.tick; } } } }
-    if p.variant == "scelta": HorizontalLayout { spacing: 14px; height: 42px;
-        Text { text: p.caption; font-size: 14.5px; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-        s := Rectangle { border-radius: 14px; background: st.has-hover ? C.active : C.veil; max-width: 380px; accessible-role: combobox; accessible-label: p.caption; accessible-value: p.value;
+    if p.variant == "scelta": HorizontalLayout { spacing: 18px; padding-top: p.hint != "" ? 4px : 0; padding-bottom: self.padding-top;
+        VerticalLayout { alignment: center; spacing: 3px; horizontal-stretch: 1; Text { text: p.caption; font-size: 15px; color: C.caption; wrap: word-wrap; min-width: 80px; } if p.hint != "": Hint { text: p.hint; } }
+        VerticalLayout { alignment: center; s := Rectangle { height: 42px; border-radius: 14px; background: st.has-hover ? C.active : C.veil; max-width: 380px; accessible-role: combobox; accessible-label: p.caption; accessible-value: p.value;
             st := TouchArea { mouse-cursor: pointer; clicked => { run(p.id, "", s.absolute-position.x, s.absolute-position.y + s.height + 4px); } }
-            HorizontalLayout { padding-left: 14px; padding-right: 10px; spacing: 8px; Text { text: p.value; font-size: 14px; color: C.caption; vertical-alignment: center; overflow: elide; } VerticalLayout { alignment: center; Glyph { label: "i_down"; measure: 15px; } } } } }
+            HorizontalLayout { padding-left: 14px; padding-right: 10px; spacing: 8px; Text { text: p.value; font-size: 14px; color: C.caption; vertical-alignment: center; overflow: elide; } VerticalLayout { alignment: center; Glyph { label: "i_down"; measure: 15px; } } } } } }
     if p.variant == "riga": Rectangle { border-radius: 12px; background: p.tick && rt.has-hover ? C.above : transparent;
         rt := TouchArea { enabled: p.tick; mouse-cursor: p.tick ? pointer : default; clicked => { run(p.id, "", 0, 0); } }
         HorizontalLayout { Rectangle { width: 0px; min-height: 48px; } HorizontalLayout { horizontal-stretch: 1; spacing: 13px; padding-left: 4px; padding-top: 5px; padding-bottom: 5px;
             if p.glyph != "": VerticalLayout { alignment: center; Glyph { label: p.glyph; tint: p.tint.alpha > 0 ? p.tint : C.text2; } }
             if p.glyph == "" && p.tint.alpha > 0: VerticalLayout { alignment: center; Rectangle { width: 13px; height: 13px; border-radius: 6.5px; background: p.tint; } }
-            VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 1px; Text { text: p.caption; font-size: 14.5px; font-weight: p.hint != "" ? 600 : 400; color: C.caption; wrap: word-wrap; min-width: 80px; } if p.hint != "": Text { text: p.hint; font-size: 12.5px; color: C.muted; wrap: word-wrap; min-width: 80px; } }
+            VerticalLayout { alignment: center; horizontal-stretch: 1; spacing: 1px; Text { text: p.caption; font-size: 15px; font-weight: p.hint != "" ? 600 : 400; color: C.caption; wrap: word-wrap; min-width: 80px; } if p.hint != "": Hint { text: p.hint; } }
             if p.value != "": Text { text: p.value; font-size: 13px; color: C.muted; vertical-alignment: center; }
             for z in p.actions: VerticalLayout { alignment: center;
                 if z.glyph == "": Button { caption: z.hint; primary: false; tall: 34px; disabled: p.disabled; run => { root.run(p.id, z.id, self.absolute-position.x, self.absolute-position.y + 38px); } }
@@ -174,10 +177,10 @@ component OnePiece inherits VerticalLayout {
     if p.variant == "tasto" || p.variant == "tasto2" || p.variant == "rosso": HorizontalLayout { alignment: start; Button { caption: p.caption; glyph: p.glyph; primary: p.variant == "tasto"; red: p.variant == "rosso"; disabled: p.disabled; tall: 40px; run => { root.run(p.id, "", self.absolute-position.x, self.absolute-position.y + 44px); } } }
     if p.variant == "schede": Rectangle { height: 40px; border-radius: 20px; background: C.veil;
         HorizontalLayout { padding: 3px; for v[i] in p.entries: Rectangle { border-radius: 17px; horizontal-stretch: 1; background: i == p.chosen-one ? C.surface : lt.has-hover ? C.above : transparent; accessible-role: tab; accessible-label: v;
-            lt := TouchArea { mouse-cursor: pointer; clicked => { run(p.id, i, 0, 0); } } Text { text: v; font-size: 13.5px; font-weight: i == p.chosen-one ? 600 : 400; color: i == p.chosen-one ? C.caption : C.text2; overflow: elide; } } } }
+            lt := TouchArea { mouse-cursor: pointer; clicked => { run(p.id, i, 0, 0); } } Text { text: v; font-size: 14px; font-weight: i == p.chosen-one ? 600 : 400; color: i == p.chosen-one ? C.caption : C.text2; overflow: elide; } } } }
     if p.variant == "tinte": Dots { alignment: start; spacing: 6px; tints: p.tints; names: p.entries; now: p.chosen-one; chosen(i) => { root.run(p.id, i, 0, 0); } }
     if p.variant == "immagine": HorizontalLayout { alignment: start; Rectangle { width: 212px; height: 212px; border-radius: 16px; background: white; Image { x: 16px; y: 16px; width: 180px; height: 180px; source: p.picture; image-rendering: pixelated; } } }
-    if p.variant == "copia": Rectangle { border-radius: 14px; background: C.veil; HorizontalLayout { padding: 12px; spacing: 10px; Text { text: p.caption; font-family: "monospace"; font-size: 13.5px; color: C.caption; wrap: char-wrap; vertical-alignment: center; horizontal-stretch: 1; min-width: 80px; } VerticalLayout { alignment: center; IconButton { glyph: "i_copy"; hint: T.t("Copia"); inner: 17px; run => { root.run(p.id, "", 0, 0); } } } } }
+    if p.variant == "copia": Rectangle { border-radius: 14px; background: C.veil; HorizontalLayout { padding: 12px; spacing: 10px; Text { text: p.caption; font-family: "monospace"; font-size: 14px; color: C.caption; wrap: char-wrap; vertical-alignment: center; horizontal-stretch: 1; min-width: 80px; } VerticalLayout { alignment: center; IconButton { glyph: "i_copy"; hint: T.t("Copia"); inner: 17px; run => { root.run(p.id, "", 0, 0); } } } } }
     // Only to look at: a touch does nothing.
     if p.variant == "avvisi": HorizontalLayout { alignment: start; VerticalLayout { width: 404px; spacing: 8px; for n in p.notices: NoticeBox { c: n; } } }
     if p.variant == "posto": HorizontalLayout { alignment: start; NoticePlace { now: p.chosen-one; tint: p.tint; names: p.entries; chosen(i) => { root.run(p.id, i, 0, 0); } } }
@@ -196,7 +199,7 @@ component SectionButton inherits Rectangle {
     t := TouchArea { mouse-cursor: pointer; clicked => { run(); } }
     HorizontalLayout { padding-left: 7px; padding-right: short ? 7px : 14px; spacing: 11px;
         VerticalLayout { alignment: center; SectionIcon { item: root.item; big: 30px; } }
-        if !short: Text { text: item.caption; font-size: 14.5px; font-weight: 600; color: lit ? C.caption : C.text2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } }
+        if !short: Text { text: item.caption; font-size: 15px; font-weight: 600; color: lit ? C.caption : C.text2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } }
 }
 /** The cards of a page one below the other, in the middle; in the settings, first which section this is. */
 component Column inherits VerticalLayout {
@@ -207,7 +210,7 @@ component Column inherits VerticalLayout {
     if parted: Rectangle { border-radius: 22px; background: head.tint.mix(C.surface, C.dark ? 0.3 : 0.15);
         HorizontalLayout { padding: 14px; padding-left: 18px; spacing: 14px;
             VerticalLayout { alignment: center; SectionIcon { item: head; big: 42px; } }
-            VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; Text { text: head.caption; font-size: 18px; font-weight: 700; color: C.caption; } Text { text: head.hint; font-size: 13.5px; color: C.text2; wrap: word-wrap; min-width: 80px; } } } }
+            VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; Text { text: head.caption; font-size: 18px; font-weight: 700; color: C.caption; } Text { text: head.hint; font-size: 14px; color: C.text2; wrap: word-wrap; min-width: 80px; } } } }
     for c in cards: Rectangle { border-radius: 22px; background: C.surface; VerticalLayout { padding: 18px; spacing: 10px; for p in c.pieces: OnePiece { p: p; tint: parted ? head.tint.mix(C.caption, 0.62) : C.caption; run(a, b, x, y) => { root.run(a, b, x, y); } written(a, b) => { root.written(a, b); } } } }
 }
 

@@ -79,7 +79,12 @@ impl Card {
     pub fn tab(&mut self) -> &mut Self { if self.cards.last().is_none_or(|s| !s.is_empty()) { self.cards.push(vec![]) } self }
     fn written_one(&mut self, variant: &str, t: impl Into<String>) -> &mut Self { let t: String = t.into(); if t.is_empty() { return self } self.put(Piece { variant: variant.into(), caption: t.into(), ..Default::default() }) }
     pub fn heading(&mut self, t: impl Into<String>) -> &mut Self { self.written_one("titolo", t) }
-    pub fn caption(&mut self, t: impl Into<String>) -> &mut Self { self.written_one("testo", t) }
+    /// Right after a choice it explains that one, and stays under its name.
+    pub fn caption(&mut self, t: impl Into<String>) -> &mut Self {
+        let t: String = t.into();
+        if let Some(p) = self.cards.last_mut().and_then(|s| s.last_mut()).filter(|p| p.variant == "scelta" && !p.caption.is_empty() && p.hint.is_empty()) { p.hint = t.into(); return self }
+        self.written_one("testo", t)
+    }
     pub fn error(&mut self, t: impl Into<String>) -> &mut Self { self.written_one("errore", t) }
     /// Whatever the server refused last on this page.
     pub fn mistakes(&mut self) -> &mut Self { let t = v("errore"); self.error(t) }

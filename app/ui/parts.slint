@@ -81,7 +81,7 @@ export component MenuEntry inherits Rectangle {
         padding-left: 12px + indent; padding-right: 14px; spacing: 12px;
         VerticalLayout { alignment: center; Glyph { label: glyph; measure: 18px; tint: chosen ? lit : red ? C.danger : root.tint; } }
         Text { text: label; font-size: 14px; font-weight: chosen || number > 0 ? 600 : 400; color: chosen ? lit : red ? C.danger : C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-        if number > 0: Text { text: number; font-size: 12.5px; font-weight: 600; color: chosen ? lit : C.text2; vertical-alignment: center; }
+        if number > 0: Text { text: number; font-size: 13px; font-weight: 600; color: chosen ? lit : C.text2; vertical-alignment: center; }
     }
 }
 /** Between two columns: dragged, it changes their width. */
