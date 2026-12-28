@@ -78,7 +78,8 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "avvisi" => { let mut w = arg.split(' ').map(String::from); a.store.change(|i| { i.notice_style = w.next().unwrap_or_default(); if let Some(g) = w.next() { i.notice_groups = g } if let Some(n) = w.next().and_then(|n| n.parse().ok()) { i.notice_place = n } i.notice_waits = false; i.notice_seconds = 60 }); crate::popups::changed(a); crate::more::open(a, "impostazioni avvisi") }
         "avviso" => match arg { "prova" => crate::popups::try_out(a), "fuoco" => { use slint::{ComponentHandle, winit_030::WinitWindowAccessor}; println!("fuoco dopo: {:?}, avviso {:?}", f.window().with_winit_window(|w| w.has_focus()), crate::popups::where_is()) } w => match crate::popups::first() { Some(t) => crate::popups::tap(a, &t, w), None => println!("nessun avviso") } },
         "posta-nuova" => a.submit("POST", "api/prova-avviso".into(), serde_json::json!({"how": arg}), |_, _| {}),
-        "scorri" => f.set_sheet_scroll(arg.parse().unwrap_or(0)),
+        // The wheel, over the page of the settings.
+        "scorri" => { use slint::{ComponentHandle, LogicalPosition, platform::WindowEvent}; let w = f.window(); let s = w.size().to_logical(w.scale_factor()); w.dispatch_event(WindowEvent::PointerScrolled { position: LogicalPosition::new(s.width * 0.7, s.height * 0.5), delta_x: 0.0, delta_y: -arg.parse().unwrap_or(0.0) }) }
         "editore" => println!("editore: {} lettere", crate::composer::try_out()),
         "altro" => crate::more::open(a, arg),
         x => crate::more::try_out(a, x, arg),

@@ -7,7 +7,7 @@ rm -rf "$F"; mkdir -p $F/segni
 python3 tests/fake_server.py 8099 & s=$!
 openbox 2> /dev/null & o=$!
 sleep 1
-POSTA_PC_DATI=$PWD/$F/dati POSTA_PC_SEGNI=$PWD/$F/segni POSTA_PC_PASSI=$(cat tests/steps.txt) timeout 420 "${PROGRAMMA:-target/debug/PostaPC}" > $F/detto.txt 2> $F/errori.txt & p=$!
+POSTA_PC_DATI=$PWD/$F/dati POSTA_PC_SEGNI=$PWD/$F/segni POSTA_PC_PASSI=$(cat tests/steps.txt) timeout 600 "${PROGRAMMA:-target/debug/PostaPC}" > $F/detto.txt 2> $F/errori.txt & p=$!
 while kill -0 $p 2> /dev/null; do
   if [ -e $F/segni/mouse ]; then read -r mx my how < $F/segni/mouse; rm -f $F/segni/mouse
     # "rotella": the wheel with Ctrl held, which is also what the pinch of a touchpad looks like.

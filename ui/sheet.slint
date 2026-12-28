@@ -150,7 +150,6 @@ export component Sheet inherits Rectangle {
     Timer { interval: 330ms; running: moving; triggered => { moving = false; } }
     // Another page: from the top.
     in property <int> round; changed round => { old-y = s.content-y; s.content-y = 0; moving = way != 0; since = animation-tick(); }
-    in property <int> scroll; changed scroll => { s.content-y = -scroll * 1px; }
     background: C.bottom; clip: true;
     TouchArea { }
     VerticalLayout {

@@ -1019,6 +1019,8 @@ impl App {
         let Some(x) = state::from_notification(u) else { return };
         if x.settings { return crate::more::open(self, "impostazioni") }
         let Some((mailbox, validity, uid)) = x.which else { return };
+        // A page left open would stay above the message.
+        crate::more::close(self);
         self.go(Where::of(x.choice.then_some(mailbox.as_str()), &x.mail_folder));
         let mail_ref = MailRef { account_id: mailbox, folder: x.mail_folder, uid, uid_validity: validity };
         let api = self.api.clone();

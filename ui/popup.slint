@@ -89,7 +89,7 @@ export component Notices inherits Window {
     out property <length> tall: col.preferred-height;
     title: "Posta"; icon: @image-url("../icons/icon.png"); no-frame: true; always-on-top: true; background: C.bottom; default-font-size: 14px;
     s := ScrollView { x: 0; y: 0; width: parent.width; height: parent.height; horizontal-scrollbar-policy: always-off; vertical-scrollbar-policy: col.preferred-height > root.height + 2px ? always-on : always-off;
-        viewport-width: 420px; viewport-height: col.preferred-height;
+        content-width: 420px; content-height: col.preferred-height;
         col := VerticalLayout { width: 420px; height: self.preferred-height; padding: 8px; spacing: 8px; alignment: start;
             for c in cards: NoticeBox { c: c; tap(a, b) => { root.tap(a, b); } } } }
 }

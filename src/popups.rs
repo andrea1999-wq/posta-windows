@@ -278,6 +278,8 @@ pub fn tap(a: &Rc<App>, id: &str, what: &str) {
         ("rispondi", Some(Item { mail: Some(m), .. })) => {
             S.with_borrow_mut(|s| s.q.remove(id));
             a.front();
+            // A page left open would stay above what one writes.
+            if a.f.get_screen() == "posta" { crate::more::close(a) }
             crate::composer::reply(a, "rispondi", &Row::alone(Message { mail_ref: m, ..Default::default() }))
         }
         ("apri", Some(i)) => { S.with_borrow_mut(|s| s.q.remove(id)); a.open_notice(&i.url) }

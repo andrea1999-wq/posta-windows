@@ -58,6 +58,7 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 - La finestra **non deve mai prendere la tastiera**: nasce con attributi suoi (`popups::prepare`, solo mentre `OPENING` è acceso) e si ricrea ogni volta, perché da nascosta a visibile Windows la attiverebbe. Su Windows `never_in_front` rimette `WS_EX_NOACTIVATE`, che la libreria ogni tanto toglie; su Linux è fuori dal gestore delle finestre.
 - Niente trasparenza: senza scheda grafica o compositore verrebbe nera. Ogni finestra Slint ha i suoi colori globali: si danno con `App::dress`.
 - Il tempo si ferma col mouse sopra o durante un'azione. "Aspetta a schermo intero" c'è solo su Windows (`SHQueryUserNotificationState`), che non dice nulla di Non disturbare.
+- Rispondi e Vai alla mail chiudono prima la pagina aperta (`more::close`), che altrimenti resterebbe sopra.
 - Con Windows Hello e Posta bloccata i tasti aprono la finestra, che chiede lo sblocco.
 
 ## Compilare e provare
