@@ -120,7 +120,7 @@ export component MainWindow inherits Window {
     in property <Notice> notice; in-out property <bool> notice-open; callback notice-tap();
     // Whether the computer itself is in the dark.
     out property <bool> pc-dark: Palette.color-scheme == ColorScheme.dark; callback pc-changed(); changed pc-dark => { pc-changed(); }
-    callback icon-button(string, bool, bool) -> bool;
+    callback icon-button(string, bool) -> bool;
     public function continue-search() { search-open = true; c.to-end(); }
     public function focus-search() { search-open = true; c.take-focus(); }
     public function focus-list() { buttons.focus(); }
@@ -186,7 +186,7 @@ export component MainWindow inherits Window {
     // ---- the mail ----
     buttons := FocusScope {
         visible: screen == "posta";
-        key-pressed(e) => { return icon-button(e.text, e.modifiers.control, e.modifiers.shift) ? accept : reject; }
+        key-pressed(e) => { return icon-button(e.text, e.modifiers.control) ? accept : reject; }
         HorizontalLayout { x: 0; y: 0; width: root.width; height: root.height;
             // folders
             Rectangle { width: menu-w; background: C.bottom;

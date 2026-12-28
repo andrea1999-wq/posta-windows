@@ -76,6 +76,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(windows)]
     unsafe { std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", dir.join("pagine")) }
     let store = Arc::new(store::Store::open(dir.clone()));
+    // Before any window: who draws it, as chosen in "Questo computer". SLINT_BACKEND, if given, wins, to try the other one.
+    if std::env::var_os("SLINT_BACKEND").is_none() { unsafe { std::env::set_var("SLINT_BACKEND", store.load().backend()) } }
     if startup::already_open(&dir) { return Ok(()) }
     file::discard_old();
     let ico = dir.join("posta.png");

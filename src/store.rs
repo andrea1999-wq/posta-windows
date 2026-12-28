@@ -47,6 +47,8 @@ pub struct Settings {
     #[serde(rename = "apri_grande")] pub open_large: bool,
     /// Where attachments are saved; None: Download.
     #[serde(rename = "cartella")] pub folder: Option<PathBuf>,
+    /// Who draws the window: "software", the processor (the start), or "scheda", the graphics card. From the next start.
+    #[serde(rename = "disegno")] pub renderer: String,
     /// What opens by itself once downloaded.
     #[serde(rename = "apri_pdf")] pub open_pdf: bool,
     #[serde(rename = "apri_documenti")] pub open_office: bool,
@@ -62,10 +64,14 @@ pub struct Settings {
 }
 impl Default for Settings {
     fn default() -> Self {
-        Settings { folder: None, open_pdf: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), open_large: false, repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
+        Settings { renderer: SOFTWARE.into(), folder: None, open_pdf: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), open_large: false, repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
     }
 }
+pub const SOFTWARE: &str = "software";
+pub const CARD: &str = "scheda";
 impl Settings {
+    /// For Slint: some 130 MB less with the processor, and as fast for a window that mostly stands still. Anything unknown: the processor.
+    pub fn backend(&self) -> &'static str { if self.renderer == CARD { "winit-femtovg" } else { "winit-software" } }
     pub fn text_zoom(&self) -> f32 { (self.zoom * self.interface) as f32 / 10000.0 }
     pub fn url(&self) -> Option<reqwest::Url> { net::addr(&self.addr).ok() }
 }
@@ -163,6 +169,7 @@ mod tests {
         let d = Store::open(dir.clone());
         assert_eq!((d.load().zoom, d.load().url().unwrap().as_str().to_string()), (130, "https://posta.example.com/".into()));
         assert!(d.load().open_large && !Settings::default().open_large);
+        assert_eq!((Settings::default().backend(), Settings { renderer: CARD.into(), ..Default::default() }.backend(), Settings { renderer: "altro".into(), ..Default::default() }.backend()), ("winit-software", "winit-femtovg", "winit-software"));
         assert_eq!((d.load().interface, d.load().preview_lines, d.load().text_zoom(), d.load().pc_tint), (80, 5, 1.04, false));
         assert_eq!((d.load().notice_seconds, d.load().notice_place, d.load().notice_style.as_str()), (2, 5, "sistema"));
         assert_eq!((d.sign_in().as_deref(), d.stash_key()), (Some("__Host-posta=segreto"), k));

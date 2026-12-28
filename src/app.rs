@@ -864,7 +864,7 @@ impl App {
     fn put_lookups(&self, v: &Value) { if let Ok(l) = serde_json::from_value(v.clone()) { self.p.borrow_mut().lookups = l } }
 
     // ---- wiring ----
-    fn icon_button(self: &Rc<Self>, t: &str, ctrl: bool, shift_key: bool) -> bool {
+    fn icon_button(self: &Rc<Self>, t: &str, ctrl: bool) -> bool {
         use slint::platform::Key;
         let e = |k: Key| t == SharedString::from(k).as_str();
         if self.f.get_sheet_open() { if e(Key::Escape) { crate::sheet::back(self); return true } return false }
@@ -874,18 +874,16 @@ impl App {
         let move_it = |d: i32| if rows > 0 { let n = here.map_or(0, |q| (q + d).clamp(0, rows - 1)); if Some(n) != here && let Some(r) = self.row_at(n) { self.open_row(r, true); self.bring(n) } };
         let opened = self.opened.borrow().clone();
         let up = |id: &str| if let Some(r) = opened.clone() { self.command(id, vec![r], self.f.get_mail_x() + 180.0, 60.0) };
-        if e(Key::DownArrow) || t == "j" { move_it(1) } else if e(Key::UpArrow) || t == "k" { move_it(-1) }
+        // No keys of one letter (j, k, r, e, #, /…): the user never asked for them, and they act without meaning to.
+        if e(Key::DownArrow) { move_it(1) } else if e(Key::UpArrow) { move_it(-1) }
         else if e(Key::Escape) { if self.f.get_menu_is_open() { self.f.set_menu_is_open(false) } else if !self.marked.borrow().is_empty() { self.marked.borrow_mut().clear(); self.draw() } else if !self.f.get_search().is_empty() { self.close_search() } else { self.close_reading(); self.draw() } }
-        else if e(Key::Delete) || t == "#" { if self.marked.borrow().is_empty() { up("elimina") } else { self.delete(self.choices()) } }
+        else if e(Key::Delete) { if self.marked.borrow().is_empty() { up("elimina") } else { self.delete(self.choices()) } }
         else if e(Key::F5) || ctrl && t == "r" { self.load(false, true); self.folders() }
-        else if ctrl && (t == "f" || t == "k") || t == "/" { self.f.invoke_focus_search(); self.searching(&self.f.get_search()) }
-        else if ctrl && t == "n" || t == "c" && !ctrl { crate::composer::newer(self) }
+        else if ctrl && (t == "f" || t == "k") { self.f.invoke_focus_search(); self.searching(&self.f.get_search()) }
+        else if ctrl && t == "n" { crate::composer::newer(self) }
         else if ctrl && t == "p" { self.page.print_out() }
         else if ctrl && t == "a" { let l = self.rows.borrow().iter().map(|r| r.lead.mail_ref.clone()).collect(); *self.marked.borrow_mut() = l; self.draw() }
-        else if ctrl { return false }
-        else if t == "r" { up("rispondi") } else if t == "a" || shift_key && t == "R" { up("tutti") } else if t == "f" { up("inoltra") }
-        else if t == "e" { up("archivia") } else if t == "u" { up("nonletto") } else if t == "s" { if let Some(r) = &opened { self.command(if r.star() { "nostella" } else { "stella" }, vec![r.clone()], 0.0, 0.0) } }
-        else if t == "x" { if let Some(r) = here.and_then(|n| self.row_at(n)) { self.mark(r) } } else { return false }
+        else { return false }
         true
     }
     fn mark(self: &Rc<Self>, r: Row) { { let mut s = self.marked.borrow_mut(); if !s.remove(&r.lead.mail_ref) { s.insert(r.lead.mail_ref); } } self.draw() }
@@ -941,7 +939,7 @@ impl App {
         f.on_s_typed(|q, t| with(|a| crate::composer::written(a, &q, &t)));
         f.on_s_contact(|t| with(|a| crate::composer::contact(a, &t)));
         f.on_s_remove(|n| with(|a| crate::composer::remove(a, n as usize)));
-        f.on_icon_button(|t, c, m| { let mut r = false; with(|a| r = a.icon_button(&t, c, m)); r });
+        f.on_icon_button(|t, c| { let mut r = false; with(|a| r = a.icon_button(&t, c)); r });
     }
     fn entry_menu(self: &Rc<Self>, v: FolderEntry) {
         match v.variant.as_str() {
