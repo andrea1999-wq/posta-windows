@@ -60,6 +60,8 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "orologio" => crate::tray::run(a, arg),
         // The mouse, really: on what the page draws, with `xdotool` in `screenshots.sh`.
         "clicca" => click(a, arg),
+        // Two fingers on the touchpad, which xdotool cannot do.
+        "pizzico" => a.page.try_pinch(),
         "testata" => { a.try_header(arg);
             // Hidden, the list must leave all its room to the message; back, take it again.
             if arg == "colonne" { use slint::ComponentHandle; let f = f.as_weak(); slint::Timer::single_shot(Duration::from_millis(600), move || if let Some(f) = f.upgrade() {

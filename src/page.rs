@@ -20,6 +20,34 @@ pub fn move_to(v: &WebView, p: Spot) {
     let _ = v.set_bounds(spot(p));
 }
 
+/// One movement of a pinch, as the wheel `pinch.js` listens to: how much to turn it and the scale reached with that, since a single
+/// turn is never more than 25. `scale` counts from when the fingers came down.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn turned(reached: f64, scale: f64) -> (f64, f64) {
+    if !scale.is_finite() || scale <= 0.0 { return (0.0, reached) }
+    let by = (-100.0 * (scale / reached).ln()).clamp(-25.0, 25.0);
+    (by, reached * (-by / 100.0).exp())
+}
+/// WebKit would enlarge everything it shows, our header and buttons too: the touchpad's pinch is taken before it sees it, and given to `pinch.js`.
+#[cfg(target_os = "linux")]
+fn take_pinches(v: &WebView) {
+    use {gtk::{gdk, glib::Propagation, prelude::*}, wry::WebViewExtUnix};
+    let reached = Cell::new(1.0);
+    v.webview().connect_event(move |_, e| {
+        let Some(e) = e.downcast_ref::<gdk::EventTouchpadPinch>() else { return Propagation::Proceed };
+        match e.as_ref().phase as i32 {
+            gdk::ffi::GDK_TOUCHPAD_GESTURE_PHASE_BEGIN => reached.set(1.0),
+            gdk::ffi::GDK_TOUCHPAD_GESTURE_PHASE_UPDATE => {
+                let (by, now) = turned(reached.get(), e.scale()); reached.set(now);
+                let (x, y) = e.position();
+                if by != 0.0 { crate::app::with(|a| a.page.enlarge(by, x, y)) }
+            }
+            _ => {}
+        }
+        Propagation::Stop
+    });
+}
+
 /// On an attachment the right button offers where to put it, in place of the page's own menu.
 #[cfg(windows)]
 fn right_click(v: &WebView) -> windows::core::Result<()> {
@@ -80,6 +108,8 @@ impl Page {
             match done_one { Ok(x) => {
                 #[cfg(windows)]
                 if let Err(e) = right_click(&x) { eprintln!("tasto destro: {e}") }
+                #[cfg(target_os = "linux")]
+                take_pinches(&x);
                 *v = Some(x); self.place.set(place); self.yes.set(true); self.hits.set(HITS) } Err(e) => eprintln!("pagina: {e}") }
             return;
         }
@@ -97,6 +127,40 @@ impl Page {
         let which = if keep { "details" } else { ".z" };
         v.evaluate_script(&format!("(()=>{{const r=document.querySelector('posta-header')?.shadowRoot;if(!r)return;const l=()=>[...r.querySelectorAll('{which}')],o=l().map(d=>d.open);r.innerHTML={};l().forEach((d,n)=>{{d.open=!!o[n]}})}})()", serde_json::Value::from(header))).is_ok()
     }
+    #[cfg(target_os = "linux")]
+    fn enlarge(&self, by: f64, x: f64, y: f64) {
+        let Ok(v) = self.view.try_borrow() else { return };
+        if let Some(v) = v.as_ref() { let _ = v.evaluate_script(&format!("dispatchEvent(new WheelEvent('wheel',{{ctrlKey:true,cancelable:true,deltaY:{by},clientX:{x},clientY:{y}}}))")); }
+    }
+    /// For the tests: a pinch as the touchpad sends it, then whether only the message grew.
+    #[cfg(target_os = "linux")]
+    pub fn try_pinch(&self) {
+        use {gtk::{gdk::{self, ffi}, glib::translate::{ToGlibPtr, from_glib_full}, prelude::*}, wry::WebViewExtUnix};
+        let v = self.view.borrow();
+        let Some(v) = v.as_ref() else { eprintln!("nessuna mail da ingrandire"); std::process::exit(1) };
+        let w = v.webview();
+        let (Some(window), Some(pointer)) = (w.window(), gdk::Display::default().and_then(|d| d.default_seat()).and_then(|s| s.pointer())) else { eprintln!("niente finestra o puntatore"); std::process::exit(1) };
+        for (phase, scale) in [(0, 1.0), (1, 1.1), (1, 1.25), (1, 1.4), (2, 1.4)] {
+            let e: gdk::Event = unsafe {
+                let e = ffi::gdk_event_new(ffi::GDK_TOUCHPAD_PINCH); let p = e as *mut ffi::GdkEventTouchpadPinch;
+                (*p).window = ToGlibPtr::<*mut ffi::GdkWindow>::to_glib_full(&window);
+                (*p).phase = phase; (*p).n_fingers = 2; (*p).x = 200.0; (*p).y = 300.0; (*p).scale = scale;
+                ffi::gdk_event_set_device(e, pointer.to_glib_none().0);
+                from_glib_full(e)
+            };
+            w.event(&e);
+        }
+        let ask = "(()=>{const h=document.querySelector('posta-header'),m=h.nextElementSibling.firstElementChild;return [visualViewport.scale,Number(m.style.zoom||1)/(Number(m.dataset.zoom)||1)]})()";
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(700), move || crate::app::with(|a| if let Some(v) = a.page.view.borrow().as_ref() {
+            let _ = v.evaluate_script_with_callback(ask, |r| {
+                let l: Vec<f64> = serde_json::from_str(&r).unwrap_or_default();
+                println!("pizzico: finestra {:?}, mail {:?}", l.first(), l.get(1));
+                if l.len() != 2 || (l[0] - 1.0).abs() > 0.01 || l[1] < 1.3 { eprintln!("il pizzico non ingrandisce solo la mail: {r}"); std::process::exit(1) }
+            });
+        }));
+    }
+    #[cfg(not(target_os = "linux"))]
+    pub fn try_pinch(&self) {}
     pub fn pressed(&self) { if let Some(v) = self.view.borrow().as_ref() { let _ = v.focus_parent(); } }
     pub fn print_out(&self) { if let Some(v) = self.view.borrow().as_ref() { let _ = v.print(); } }
 }
@@ -104,6 +168,15 @@ impl Page {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_pinch_turns_the_wheel() {
+        assert_eq!(turned(1.0, 1.0).0, 0.0);
+        let (by, now) = turned(1.0, 1.1); assert!(by < 0.0 && (now - 1.1).abs() < 1e-9, "apart: larger");
+        assert!(turned(1.0, 0.9).0 > 0.0, "together: smaller");
+        // A quick one is more than a turn: what is left goes with the next.
+        let (by, now) = turned(1.0, 2.0); assert!(by == -25.0 && now < 2.0 && turned(now, 2.0).0 < 0.0);
+        for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] { assert_eq!(turned(1.2, bad), (0.0, 1.2)) }
+    }
     #[test]
     fn the_right_button_knows_attachments() {
         assert_eq!(attachment_link("posta:w/file/3/apri").as_deref(), Some("posta:w/file/3/"));

@@ -1,6 +1,6 @@
 # Posta per PC (repo pubblica dal 27/12/2026)
 
-Programma nativo in Rust con Slint per il server Posta, su Windows e Linux. Solo il testo delle mail sta in una WebView: quella che legge ha solo `src/pinch.js`, con lo zoom di WebView2 acceso (`with_hotkeys_zoom(true)`: spento, butta via il pinch del touchpad prima che la pagina lo veda) (due dita o Ctrl e rotella ingrandiscono la mail, non la testata né la finestra) e la regola `script-src 'none'` vieta ogni script della mail: **non toglierla mai**; quella che scrive ha solo `src/editor.js`.
+Programma nativo in Rust con Slint per il server Posta, su Windows e Linux. Solo il testo delle mail sta in una WebView: quella che legge ha solo `src/pinch.js`, con lo zoom di WebView2 acceso (`with_hotkeys_zoom(true)`: spento, butta via il pinch del touchpad prima che la pagina lo veda) (due dita o Ctrl e rotella ingrandiscono la mail, non la testata né la finestra; su Linux il gesto del touchpad lo prenderebbe WebKit per tutta la pagina, quindi `take_pinches` in `page.rs` lo ferma e lo passa a `pinch.js`, e il passo `pizzico` delle fotografie lo controlla) e la regola `script-src 'none'` vieta ogni script della mail: **non toglierla mai**; quella che scrive ha solo `src/editor.js`.
 
 ## Le repo
 
