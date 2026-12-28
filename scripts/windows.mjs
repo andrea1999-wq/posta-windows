@@ -6,13 +6,13 @@ import { randomBytes } from 'node:crypto'
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { canale, STRUMENTI, versione as leggi } from './canale.mjs'
+import { anonimi, canale, STRUMENTI, versione as leggi } from './canale.mjs'
 const A = resolve(import.meta.dirname, '../app'), U = resolve(A, '../uscita'), F = join(A, 'firma'), T = 'x86_64-pc-windows-gnullvm'
 const JSIGN = process.env.POSTA_JSIGN ?? join(STRUMENTI, 'jsign.jar'), JDK = process.env.POSTA_JDK ?? join(STRUMENTI, 'android/jdk')
 const run = (c, a, o = {}) => execFileSync(c, a, { stdio: 'inherit', cwd: A, ...o })
 const versione = leggi(), solo = process.argv[2], C = join(U, 'compilato'), programma = join(C, 'Posta.exe'), loader = join(C, 'WebView2Loader.dll')
 if (solo !== 'impacchetta') {
-run('cargo', ['build', '--release', '--locked', '-j2', '--target', T], { env: { ...process.env, ...canale() } })
+run('cargo', ['build', '--release', '--locked', '-j2', '--target', T], { env: { ...process.env, ...canale(), CARGO_ENCODED_RUSTFLAGS: anonimi() } })
 const reg = join(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), 'registry/src'), wv = readFileSync(join(A, 'Cargo.lock'), 'utf8').match(/name = "webview2-com-sys"\nversion = "([^"]+)"/)[1]
 const dll = readdirSync(reg).map(d => join(reg, d, `webview2-com-sys-${wv}/x64/WebView2Loader.dll`)).find(existsSync)
 if (!dll) throw new Error('Manca WebView2Loader.dll')
@@ -31,7 +31,7 @@ try {
   writeFileSync(firma, `#!/bin/sh\nexec ${q(join(JDK, 'bin/java'))} -jar ${q(JSIGN)} --keystore ${q(ks)} --storetype PKCS12 --storepass ${q('file:' + pw)} --alias posta --alg SHA-256 --name Posta --quiet "$1"\n`, { mode: 0o700 })
   const exe = join(O, 'Posta.exe'), setup = join(U, `Posta-${versione}-installa.exe`)
   copyFileSync(programma, exe); run(firma, [exe])
-  run('makensis', ['-V2', '-WX', `-DVERSIONE=${versione}`, `-DUSCITA=${setup}`, `-DPROGRAMMA=${exe}`, `-DLOADER=${loader}`, `-DFIRMA=${firma}`, 'installer.nsi']); run(firma, [setup])
+  run('makensis', ['-V2', '-WX', `-DVERSION=${versione}`, `-DOUTPUT=${setup}`, `-DPROGRAM=${exe}`, `-DLOADER=${loader}`, `-DSIGN=${firma}`, 'packaging/setup.nsi']); run(firma, [setup])
   console.log(setup)
 } finally { rmSync(O, { recursive: true, force: true }) }
 }

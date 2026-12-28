@@ -1,0 +1,21 @@
+// Colours of the theme (src/themes.rs fills them), texts and icons.
+export global C {
+    in property <color> bottom: #f2f3f7; in property <color> surface: #ffffff; in property <color> surface2: #f4f5f9;
+    in property <color> border: #e7e8ee; in property <color> strong-border: #cfd2dc;
+    in property <color> caption: #10131a; in property <color> text2: #454b59; in property <color> muted: #686d7c;
+    in property <color> accent: #0a64f0; in property <color> full: #0a64f0; in property <color> active: #0a64f01a;
+    in property <color> veil: #74788821; in property <color> above: #181c2d0b;
+    in property <color> danger: #d0232e; in property <color> successo: #15803d; in property <color> star: #e09600; in property <color> notification: #c2570c; in property <color> newsletter: #7c4bd0;
+    // The boxes of the menu.
+    in property <color> box: #ffffff;
+    in property <bool> dark;
+}
+export global T {
+    // Changes with the language: every text is asked for again.
+    in property <int> language;
+    pure callback translate(string, int) -> string;
+    public pure function t(k: string) -> string { return translate(k, language); }
+}
+export global I {
+    pure callback of(string) -> image;
+}

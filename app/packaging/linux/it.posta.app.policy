@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="it.posta.app.install">
+    <description>Install a new version of Posta</description>
+    <description xml:lang="it">Installare una versione nuova di Posta</description>
+    <description xml:lang="de">Eine neue Version von Posta installieren</description>
+    <message>Posta needs the password to install its new version</message>
+    <message xml:lang="it">Posta ha bisogno della password per installare la versione nuova</message>
+    <message xml:lang="de">Posta braucht das Passwort, um die neue Version zu installieren</message>
+    <icon_name>posta-app</icon_name>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/posta-app/install</annotate>
+  </action>
+</policyconfig>

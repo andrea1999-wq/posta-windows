@@ -1,0 +1,112 @@
+// The message being written: the fields here, the text in a web view of its own placed over `testo-…` (src/write_down.rs).
+import { C, T, I } from "theme.slint";
+import { Glyph, IconButton, Button, Avatar } from "parts.slint";
+
+export struct Suggestion { variant: string, caption: string, hint: string, initials: string, tint: color, photo: image }
+export struct Chip { label: string, address: string, wrong: bool }
+export struct Ready { label: string, weight: string, glyph: string }
+
+component Row inherits Rectangle {
+    in property <string> label; in-out property <string> caption <=> i.text; in property <bool> still;
+    out property <bool> here: i.has-focus;
+    callback written(); callback forward();
+    public function take-focus() { i.focus(); i.set-selection-offsets(10000, 10000); }
+    height: 44px;
+    HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
+        Text { text: label; width: 66px; font-size: 13.5px; color: C.muted; vertical-alignment: center; overflow: elide; }
+        Rectangle { horizontal-stretch: 1; clip: true; // Longer than its room, it follows the cursor.
+            i := TextInput { x: 0; width: max(parent.width, self.preferred-width + 3px); height: 100%; cursor-position-changed(p) => { if (p.x + self.x < 0px) { self.x = -p.x; } else if (p.x + self.x > parent.width - 3px) { self.x = parent.width - 3px - p.x; } } enabled: !still; font-size: 14.5px; color: C.caption; vertical-alignment: center; single-line: true; selection-background-color: C.full; selection-foreground-color: white; accessible-label: label; edited => { written(); } accepted => { forward(); } } }
+        @children
+    }
+    Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; }
+}
+/** Addresses: each one, once written, is a box with its own ×. As web/src/components/Recipients.tsx. */
+component People inherits Rectangle {
+    in property <string> label; in property <string> name; in-out property <string> caption <=> i.text; in property <[Chip]> chips; in property <bool> still; in property <bool> proposing;
+    // Who gets the keyboard: `turn` changes every time it's asked.
+    in property <string> want; in property <int> turn;
+    callback written(); callback run(string); callback step(int); callback accept-one();
+    changed turn => { if (want == name) { take-focus(); } }
+    init => { if (want == name) { take-focus(); } }
+    public function take-focus() { i.focus(); i.set-selection-offsets(10000, 10000); }
+    vertical-stretch: 0; min-height: 44px;
+    TouchArea { mouse-cursor: text; clicked => { take-focus(); } }
+    HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
+        VerticalLayout { alignment: start; padding-top: 12px; Text { text: label; width: 66px; height: 20px; font-size: 13.5px; color: C.muted; vertical-alignment: center; overflow: elide; } }
+        FlexboxLayout { horizontal-stretch: 1; padding-top: 8px; padding-bottom: 8px; spacing: 6px;
+            for c[n] in chips: Rectangle { property <bool> opened; property <string> who: c.address; changed who => { opened = false; } width: min(300px, inside.preferred-width); height: 28px; border-radius: 14px; background: c.wrong ? C.danger.with-alpha(16%) : C.veil;
+                accessible-role: button; accessible-label: c.label == c.address ? c.address : c.label + ", " + c.address; accessible-action-default => { root.run("correggi " + name + " " + n); }
+                inside := HorizontalLayout { padding-left: 12px; padding-right: 3px; spacing: 3px;
+                    Rectangle { horizontal-stretch: 1; min-width: 20px; preferred-width: said.preferred-width;
+                        said := Text { width: 100%; height: 100%; text: opened ? c.address : c.label; font-size: 13.5px; color: c.wrong ? C.danger : C.caption; vertical-alignment: center; overflow: elide; }
+                        // Pressed, it shows the address it was hiding; twice, or when there is nothing behind, it goes back to being text to correct.
+                        TouchArea { enabled: !still; mouse-cursor: pointer; clicked => { if (c.label == c.address) { root.run("correggi " + name + " " + n); } else { opened = !opened; } } double-clicked => { opened = false; root.run("correggi " + name + " " + n); } } }
+                    VerticalLayout { alignment: center; IconButton { width: 22px; height: 22px; glyph: "i_close"; hint: T.t("Togli"); inner: 12px; disabled: still; run => { root.run("togli " + name + " " + n); } } } } }
+            // As wide as what is written: an address being corrected takes a line of its own, and past that it follows the cursor.
+            Rectangle { horizontal-stretch: 1; min-width: max(150px, min(root.width - 200px, i.preferred-width + 8px)); preferred-width: self.min-width; height: 28px; clip: true;
+                i := TextInput { x: 0; width: max(parent.width, self.preferred-width + 3px); height: 100%; cursor-position-changed(p) => { if (p.x + self.x < 0px) { self.x = -p.x; } else if (p.x + self.x > parent.width - 3px) { self.x = parent.width - 3px - p.x; } } enabled: !still; font-size: 14.5px; color: C.caption; vertical-alignment: center; single-line: true; selection-background-color: C.full; selection-foreground-color: white; accessible-label: label;
+                    edited => { written(); } accepted => { accept-one(); }
+                    changed has-focus => { if (!self.has-focus) { root.run("finito " + name); } }
+                    key-pressed(e) => {
+                        if (e.text == Key.Backspace && self.text == "" && chips.length > 0) { root.run("indietro " + name); return accept; }
+                        if (proposing && e.text == Key.DownArrow) { root.step(1); return accept; }
+                        if (proposing && e.text == Key.UpArrow) { root.step(-1); return accept; }
+                        if (proposing && e.text == Key.Tab) { accept-one(); return accept; }
+                        return reject; } } } }
+        @children
+    }
+    Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; }
+}
+export component Write inherits Rectangle {
+    in-out property <string> a; in-out property <string> cc; in-out property <string> ccn; in property <[Chip]> a-chips; in property <[Chip]> cc-chips; in property <[Chip]> ccn-chips; in-out property <string> subject-line <=> ro.caption; in-out property <bool> rest; in property <string> origin; in property <string> heading; in property <string> status; in property <string> weight; in property <bool> too-heavy; in property <int> pixel; in property <bool> eye; in property <bool> still; in property <[Suggestion]> suggestions; in property <[Ready]> attachments;
+    callback run(string, length, length); callback written(string, string); callback contact(string); callback remove(int);
+    out property <length> text-x: spot.absolute-position.x; out property <length> text-y: spot.absolute-position.y; out property <length> text-w: spot.width; out property <length> text-h: spot.height;
+    property <string> want; property <int> turn; property <int> pick;
+    public function take-focus(q: string) { if (q == "oggetto") { want = ""; ro.take-focus(); } else { want = q; turn += 1; } }
+    function choose(step: int) { pick = max(0, min(suggestions.length - 1, pick + step)); }
+    function go-on(k: string) { if (suggestions.length > 0 && pick < suggestions.length) { contact(suggestions[pick].hint != "" ? suggestions[pick].hint : suggestions[pick].caption); } else { root.run("avanti " + k, 0, 0); } }
+    background: C.surface; clip: true;
+    TouchArea { }
+    VerticalLayout {
+        HorizontalLayout { height: 56px; padding-left: 22px; padding-right: 12px; spacing: 6px;
+            Text { text: heading; font-size: 19px; font-weight: 700; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Text { text: status; font-size: 13px; color: C.muted; vertical-alignment: center; }
+            VerticalLayout { alignment: center; IconButton { glyph: "i_drafts"; hint: T.t("Salva bozza"); disabled: still; run => { root.run("bozza", 0, 0); } } }
+            VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Chiudi"); run => { root.run("chiudi", 0, 0); } } } }
+        Rectangle { height: 44px;
+            HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
+                Text { text: T.t("Da"); width: 66px; font-size: 13.5px; color: C.muted; vertical-alignment: center; }
+                d := Rectangle { horizontal-stretch: 1; dt := TouchArea { mouse-cursor: pointer; clicked => { root.run("da", d.absolute-position.x, d.absolute-position.y + 40px); } }
+                    HorizontalLayout { alignment: start; spacing: 7px; Text { text: origin; font-size: 14.5px; color: C.caption; vertical-alignment: center; overflow: elide; } VerticalLayout { alignment: center; Glyph { label: "i_down"; measure: 14px; } } } } }
+            Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; } }
+        People { name: "a"; label: T.t("A"); still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: a-chips; caption <=> a; written => { root.pick = 0; root.written("a", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("a"); }
+            if !rest: VerticalLayout { alignment: start; padding-top: 8px; Rectangle { height: 28px; border-radius: 14px; background: ct.has-hover ? C.veil : transparent; accessible-role: button; accessible-label: T.t("Cc/Ccn"); accessible-action-default => { rest = true; root.take-focus("cc"); }
+                HorizontalLayout { padding-left: 10px; padding-right: 10px; Text { text: T.t("Cc/Ccn"); font-size: 13.5px; font-weight: 600; color: C.accent; vertical-alignment: center; } }
+                ct := TouchArea { mouse-cursor: pointer; clicked => { rest = true; root.take-focus("cc"); } } } } }
+        if rest: People { name: "cc"; label: "Cc"; still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: cc-chips; caption <=> cc; written => { root.pick = 0; root.written("cc", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("cc"); } }
+        if rest: People { name: "ccn"; label: T.t("Ccn"); still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: ccn-chips; caption <=> ccn; written => { root.pick = 0; root.written("ccn", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("ccn"); } }
+        // They push the rest down instead of covering it: the text is in a window of its own, always on top.
+        for s[i] in suggestions: Rectangle { height: 42px; background: t.has-hover || i == root.pick ? C.above : transparent;
+            t := TouchArea { mouse-cursor: pointer; clicked => { contact(s.hint != "" ? s.hint : s.caption); } }
+            HorizontalLayout { padding-left: 98px; padding-right: 14px; spacing: 11px;
+                VerticalLayout { alignment: center; Avatar { measure: 28px; initials: s.initials; tint: s.tint; photo: s.photo; } }
+                Text { text: s.caption; font-size: 14px; color: C.caption; vertical-alignment: center; overflow: elide; }
+                Text { text: s.hint; font-size: 12.5px; color: C.muted; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } }
+        ro := Row { label: T.t("Oggetto"); still: still; written => { root.written("oggetto", self.caption); } forward => { root.run("testo", 0, 0); } }
+        HorizontalLayout { height: 42px; padding-left: 16px; padding-right: 14px; spacing: 1px; alignment: start;
+            for z in [{ i: "i_bold", n: T.t("Grassetto"), f: "bold" }, { i: "i_italic", n: T.t("Corsivo"), f: "italic" }, { i: "i_underline", n: T.t("Sottolineato"), f: "underline" }, { i: "i_strike", n: T.t("Barrato"), f: "strikeThrough" }, { i: "i_dots", n: T.t("Elenco puntato"), f: "insertUnorderedList" }, { i: "i_numbers", n: T.t("Elenco numerato"), f: "insertOrderedList" }, { i: "i_quote", n: T.t("Citazione"), f: "cita" }, { i: "i_link", n: T.t("Collegamento"), f: "link" }, { i: "i_clean", n: T.t("Togli la formattazione"), f: "removeFormat" }]: VerticalLayout { alignment: center; IconButton { glyph: z.i; hint: z.n; inner: 17px; disabled: still; run => { root.run("stile " + z.f, self.absolute-position.x, self.absolute-position.y + 40px); } } } }
+        // Above the text: the menus of the buttons below open right over them.
+        if attachments.length > 0: Rectangle { height: 48px; Flickable { content-width: to.preferred-width; to := HorizontalLayout { padding-left: 22px; padding-right: 22px; padding-top: 8px; spacing: 8px; alignment: start;
+            for x[i] in attachments: Rectangle { border-radius: 14px; background: C.veil; HorizontalLayout { padding-left: 12px; padding-right: 3px; spacing: 8px;
+                VerticalLayout { alignment: center; Glyph { label: x.glyph; measure: 16px; } } Text { text: x.label; font-size: 13px; color: C.caption; vertical-alignment: center; max-width: 240px; overflow: elide; } Text { text: x.weight; font-size: 12px; color: C.muted; vertical-alignment: center; }
+                VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Togli"); inner: 14px; disabled: still; run => { remove(i); } } } } } } } }
+        spot := Rectangle { vertical-stretch: 1; min-height: 90px; background: C.surface; }
+        HorizontalLayout { height: 64px; padding-left: 22px; padding-right: 14px; spacing: 8px;
+            VerticalLayout { alignment: center; Button { caption: T.t("Invia"); glyph: "i_send"; disabled: still; run => { root.run("invia", 0, 0); } } }
+            VerticalLayout { alignment: center; IconButton { glyph: "i_clock"; hint: T.t("Invia più tardi"); disabled: still; run => { root.run("tardi", self.absolute-position.x, 0); } } }
+            VerticalLayout { alignment: center; IconButton { glyph: "i_attachment"; hint: T.t("Allega file"); disabled: still; run => { root.run("allega", 0, 0); } } }
+            if eye: VerticalLayout { alignment: center; IconButton { glyph: pixel == 0 ? "i_eye_off" : "i_eye"; hint: T.t("Pixel di lettura"); lit: pixel > 0; disabled: still; run => { root.run("pixel", self.absolute-position.x, 0); } } }
+            Text { text: weight; font-size: 12.5px; color: too-heavy ? C.danger : C.muted; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            VerticalLayout { alignment: center; IconButton { glyph: "i_delete"; hint: T.t("Butta via"); run => { root.run("butta", 0, 0); } } } }
+    }
+}

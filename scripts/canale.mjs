@@ -3,10 +3,13 @@
 // Senza, le app si compilano lo stesso ma non cercano aggiornamenti.
 import { createPublicKey } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 const R = resolve(import.meta.dirname, '..')
 /** Compilatori e strumenti stanno accanto al repo, mai dentro. */
 export const STRUMENTI = process.env.POSTA_STRUMENTI ?? resolve(R, '../posta-strumenti')
+/** Nel file pubblicato non devono restare i percorsi di chi compila. */
+export const anonimi = () => [[process.env.CARGO_HOME ?? join(homedir(), '.cargo'), '/cargo'], [R, '/posta'], [homedir(), '/casa']].map(([a, b]) => `--remap-path-prefix=${a}=${b}`).join('\x1f')
 /** La stessa per server, interfaccia e app. */
 export const versione = () => JSON.parse(readFileSync(join(R, 'package.json'), 'utf8')).version
 export function canale() {
@@ -15,5 +18,5 @@ export function canale() {
   if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases$/.test(base)) throw new Error('POSTA_AGG_BASE non è un indirizzo di release')
   const spki = createPublicKey({ key: Buffer.from(chiave, 'base64'), format: 'der', type: 'spki' }).export({ type: 'spki', format: 'der' })
   // Il punto della curva da solo (65 byte in fondo) per l'app PC, la chiave intera per Android.
-  return { POSTA_AGG_BASE: base, POSTA_AGG_FIRMA: spki.subarray(-65).toString('base64'), POSTA_AGG_SPKI: spki.toString('base64') }
+  return { POSTA_AGG_BASE: base, POSTA_AGG_REPO: base.slice(19, -9), POSTA_AGG_FIRMA: spki.subarray(-65).toString('base64'), POSTA_AGG_SPKI: spki.toString('base64') }
 }

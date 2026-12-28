@@ -1,0 +1,94 @@
+import { C, T, I } from "theme.slint";
+
+export component Glyph inherits Image {
+    in property <string> label; in property <color> tint: C.text2; in property <length> measure: 19px;
+    source: I.of(label); colorize: tint; width: measure; height: measure; image-fit: contain;
+}
+/** Only an icon; `nota` says its name when the mouse stays on it, and to screen readers. */
+export component IconButton inherits Rectangle {
+    in property <string> glyph; in property <string> hint; in property <color> tint: C.text2; in property <bool> lit; in property <bool> disabled; in property <length> inner: 19px;
+    callback run();
+    width: 36px; height: 36px; border-radius: self.height / 2; opacity: disabled ? 0.4 : 1;
+    background: lit ? C.active : t.has-hover && !disabled ? C.veil : transparent;
+    animate background { duration: 120ms; }
+    accessible-role: button; accessible-label: hint; accessible-action-default => { run(); }
+    t := TouchArea { enabled: !disabled; mouse-cursor: pointer; clicked => { run(); } }
+    f := FocusScope { enabled: !disabled; focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { run(); return accept; } return reject; } }
+    if f.has-focus: Rectangle { border-radius: parent.border-radius; border-width: 2px; border-color: C.accent; }
+    Glyph { label: glyph; tint: lit ? C.accent : root.tint; measure: inner; }
+}
+/** The colours one can choose, the present one inside a ring: as on the site and on the phone. */
+export component Dots inherits HorizontalLayout {
+    in property <[color]> tints; in property <[string]> names; in property <int> now: -1; in property <length> measure: 28px;
+    callback chosen(int);
+    for t[i] in tints: Rectangle { width: measure + 8px; height: measure + 8px; border-radius: self.height / 2; border-width: i == now || k.has-focus ? 2px : 0px; border-color: C.accent;
+        accessible-role: button; accessible-label: names[i]; accessible-action-default => { chosen(i); }
+        Rectangle { width: measure; height: measure; border-radius: self.height / 2; background: t; }
+        TouchArea { mouse-cursor: pointer; clicked => { chosen(i); } }
+        k := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { chosen(i); return accept; } return reject; } } }
+}
+export component Button inherits Rectangle {
+    in property <string> caption; in property <string> glyph; in property <bool> primary: true; in property <bool> red; in property <bool> disabled; in property <length> tall: 42px;
+    callback run();
+    property <color> written: primary ? white : red ? C.danger : C.caption;
+    height: tall; border-radius: tall / 2; min-width: r.preferred-width; opacity: disabled ? 0.5 : 1;
+    background: primary ? (red ? C.danger : C.full) : C.veil;
+    accessible-role: button; accessible-label: caption; accessible-action-default => { run(); }
+    t := TouchArea { enabled: !disabled; mouse-cursor: pointer; clicked => { run(); } }
+    f := FocusScope { enabled: !disabled; focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { run(); return accept; } return reject; } }
+    Rectangle { border-radius: parent.border-radius; background: t.pressed ? #00000026 : t.has-hover ? #00000012 : transparent; border-width: f.has-focus ? 2px : 0; border-color: C.dark ? white : C.caption; }
+    r := HorizontalLayout {
+        padding-left: 18px; padding-right: 18px; spacing: 9px; alignment: center;
+        if glyph != "": VerticalLayout { alignment: center; Glyph { label: glyph; tint: written; measure: 17px; } }
+        Text { text: caption; color: written; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+    }
+}
+export component Field inherits Rectangle {
+    in property <string> placeholder; in property <bool> secret; in-out property <string> caption <=> i.text; in property <string> glyph; in property <length> tall: 44px;
+    callback send-action(); callback written();
+    public function take-focus() { i.focus(); }
+    /** Text written by a button: one goes on from its end. */
+    public function to-end() { i.focus(); i.set-selection-offsets(100000, 100000); }
+    height: tall; border-radius: 14px; background: C.veil; border-width: i.has-focus ? 2px : 0; border-color: C.accent;
+    HorizontalLayout {
+        padding-left: 14px; padding-right: 14px; spacing: 9px;
+        if glyph != "": VerticalLayout { alignment: center; Glyph { label: glyph; measure: 17px; } }
+        Rectangle {
+            clip: true;
+            Text { visible: i.text == "" && i.preedit-text == ""; text: placeholder; color: C.muted; font-size: 14px; vertical-alignment: center; width: 100%; height: 100%; overflow: elide; }
+            i := TextInput { x: 0; width: max(parent.width, self.preferred-width + 3px); height: 100%; cursor-position-changed(p) => { if (p.x + self.x < 0px) { self.x = -p.x; } else if (p.x + self.x > parent.width - 3px) { self.x = parent.width - 3px - p.x; } } font-size: 14px; color: C.caption; vertical-alignment: center; single-line: true; input-type: secret ? password : text; selection-background-color: C.full; selection-foreground-color: white; accessible-label: placeholder; accepted => { send-action(); } edited => { written(); } }
+        }
+    }
+}
+/** The sender: the picture if there is one, otherwise the initials on their colour. */
+export component Avatar inherits Rectangle {
+    in property <string> initials; in property <color> tint; in property <image> photo; in property <length> measure: 40px;
+    width: measure; height: measure; border-radius: measure / 2; background: photo.width > 0 ? white : @linear-gradient(160deg, tint.brighter(28%) 0%, tint 70%); clip: true;
+    if photo.width == 0: Text { text: initials; color: white; font-weight: 600; font-size: measure * 0.36; }
+    if photo.width > 0: Image { source: photo; width: 100%; height: 100%; image-fit: cover; }
+}
+/** An entry of the menu on the left. */
+export component MenuEntry inherits Rectangle {
+    in property <string> glyph; in property <string> label; in property <int> number; in property <bool> chosen; in property <bool> red; in property <length> indent; in property <color> tint: C.text2;
+    property <color> lit: C.accent;
+    callback run(); callback right(length, length);
+    height: 38px; border-radius: 19px; background: chosen ? lit.with-alpha(C.dark ? 26% : 16%) : t.has-hover ? C.above : transparent;
+    animate background { duration: 120ms; }
+    accessible-role: button; accessible-label: number > 0 ? label + ", " + number : label; accessible-action-default => { run(); }
+    t := TouchArea { mouse-cursor: pointer; clicked => { run(); }
+        pointer-event(e) => { if (e.button == PointerEventButton.right && e.kind == PointerEventKind.down) { right(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } } }
+    HorizontalLayout {
+        padding-left: 12px + indent; padding-right: 14px; spacing: 12px;
+        VerticalLayout { alignment: center; Glyph { label: glyph; measure: 18px; tint: chosen ? lit : red ? C.danger : root.tint; } }
+        Text { text: label; font-size: 14px; font-weight: chosen || number > 0 ? 600 : 400; color: chosen ? lit : red ? C.danger : C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        if number > 0: Text { text: number; font-size: 12.5px; font-weight: 600; color: chosen ? lit : C.text2; vertical-alignment: center; }
+    }
+}
+/** Between two columns: dragged, it changes their width. */
+export component Splitter inherits Rectangle {
+    in-out property <length> wide; in property <length> minimum; in property <length> maximum; callback finished();
+    in property <bool> gone;
+    width: gone ? 0 : 7px; visible: !gone;
+    t := TouchArea { mouse-cursor: ew-resize; moved => { wide = max(minimum, min(maximum, wide + self.mouse-x - self.pressed-x)); } pointer-event(e) => { if (e.kind == PointerEventKind.up) { finished(); } } }
+    Rectangle { width: t.has-hover || t.pressed ? 3px : 1px; background: t.has-hover || t.pressed ? C.accent : C.border; }
+}

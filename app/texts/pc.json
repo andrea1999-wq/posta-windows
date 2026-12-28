@@ -1,0 +1,1090 @@
+{
+  "Conferma che sei tu": [
+    "Confirm it’s you",
+    "Bestätige, dass du es bist"
+  ],
+  "Impronta, volto o PIN di Windows.": [
+    "Fingerprint, face or Windows PIN.",
+    "Fingerabdruck, Gesicht oder Windows-PIN."
+  ],
+  "Sblocca": [
+    "Unlock",
+    "Entsperren"
+  ],
+  "Collega il tuo server": [
+    "Connect your server",
+    "Verbinde deinen Server"
+  ],
+  "Indirizzo di Posta": [
+    "Posta address",
+    "Adresse von Posta"
+  ],
+  "È lo stesso indirizzo che apriresti nel browser.": [
+    "It’s the same address you would open in the browser.",
+    "Es ist dieselbe Adresse, die du im Browser öffnen würdest."
+  ],
+  "Riconosci questo server?": [
+    "Do you recognise this server?",
+    "Erkennst du diesen Server?"
+  ],
+  "Il suo certificato è fatto in casa, quindi non lo garantisce nessuno. Confronta l'impronta con quella del server: se è diversa, qualcuno potrebbe essere in mezzo.": [
+    "Its certificate is home-made, so nobody vouches for it. Compare the fingerprint with the server’s: if it’s different, someone could be in the middle.",
+    "Sein Zertifikat ist selbst erstellt, also bürgt niemand dafür. Vergleiche den Fingerabdruck mit dem des Servers: Ist er anders, könnte jemand dazwischen sitzen."
+  ],
+  "Se lo accetti, Posta si collegherà solo a chi ha questo certificato.": [
+    "If you accept it, Posta will only connect to whoever has this certificate.",
+    "Wenn du es akzeptierst, verbindet sich Posta nur mit dem, der dieses Zertifikat hat."
+  ],
+  "Collega": [
+    "Connect",
+    "Verbinden"
+  ],
+  "È il mio server, collega": [
+    "It’s my server, connect",
+    "Das ist mein Server, verbinden"
+  ],
+  "Posta – collega il server": [
+    "Posta – connect the server",
+    "Posta – Server verbinden"
+  ],
+  "Posta: un messaggio da leggere": [
+    "Posta: one unread message",
+    "Posta: eine ungelesene Nachricht"
+  ],
+  "Posta: {0} messaggi da leggere": [
+    "Posta: {0} unread messages",
+    "Posta: {0} ungelesene Nachrichten"
+  ],
+  "Non permesso": [
+    "Not allowed",
+    "Nicht erlaubt"
+  ],
+  "Impronta non valida": [
+    "Invalid fingerprint",
+    "Ungültiger Fingerabdruck"
+  ],
+  "Apri Posta": [
+    "Open Posta",
+    "Posta öffnen"
+  ],
+  "Cambia server…": [
+    "Change server…",
+    "Server ändern…"
+  ],
+  "Cerca aggiornamenti ({0})": [
+    "Check for updates ({0})",
+    "Nach Updates suchen ({0})"
+  ],
+  "Esci": [
+    "Quit",
+    "Beenden"
+  ],
+  "Disabilita notifiche": [
+    "Disable notifications",
+    "Benachrichtigungen deaktivieren"
+  ],
+  "Avvia insieme al PC": [
+    "Start with the PC",
+    "Mit dem PC starten"
+  ],
+  "Chiedi Windows Hello per aprire": [
+    "Ask for Windows Hello to open",
+    "Zum Öffnen Windows Hello verlangen"
+  ],
+  "Nuova posta": [
+    "New mail",
+    "Neue E-Mail"
+  ],
+  "Windows Hello non risponde: {0}": [
+    "Windows Hello isn’t responding: {0}",
+    "Windows Hello antwortet nicht: {0}"
+  ],
+  "Prima imposta Windows Hello: Impostazioni di Windows → Account → Opzioni di accesso.": [
+    "Set up Windows Hello first: Windows Settings → Accounts → Sign-in options.",
+    "Richte zuerst Windows Hello ein: Windows-Einstellungen → Konten → Anmeldeoptionen."
+  ],
+  "Windows Hello è disattivato dai criteri di questo PC. Puoi aprire Posta nel browser.": [
+    "Windows Hello is disabled by this PC’s policies. You can open Posta in the browser.",
+    "Windows Hello ist durch die Richtlinien dieses PCs deaktiviert. Du kannst Posta im Browser öffnen."
+  ],
+  "Qui Windows Hello non è disponibile (succede col desktop remoto). Puoi aprire Posta nel browser.": [
+    "Windows Hello isn’t available here (this happens over remote desktop). You can open Posta in the browser.",
+    "Windows Hello ist hier nicht verfügbar (das passiert bei Remotedesktop). Du kannst Posta im Browser öffnen."
+  ],
+  "Attiva il blocco di Posta": [
+    "Turn on Posta’s lock",
+    "Posta-Sperre einschalten"
+  ],
+  "Conferma che sei tu per aprire Posta": [
+    "Confirm it’s you to open Posta",
+    "Bestätige, dass du es bist, um Posta zu öffnen"
+  ],
+  "Troppi tentativi: riprova fra poco.": [
+    "Too many attempts: try again shortly.",
+    "Zu viele Versuche: Versuch es gleich noch einmal."
+  ],
+  "Il lettore è occupato: riprova.": [
+    "The reader is busy: try again.",
+    "Das Lesegerät ist beschäftigt: Versuch es noch einmal."
+  ],
+  "Non sbloccata.": [
+    "Not unlocked.",
+    "Nicht entsperrt."
+  ],
+  "Disponibile solo su Windows": [
+    "Only available on Windows",
+    "Nur unter Windows verfügbar"
+  ],
+  "Indirizzo non valido": [
+    "Invalid address",
+    "Ungültige Adresse"
+  ],
+  "L'indirizzo deve iniziare con https://: senza cifratura password e posta viaggerebbero in chiaro": [
+    "The address must start with https://: without encryption, password and mail would travel in the clear",
+    "Die Adresse muss mit https:// beginnen: Ohne Verschlüsselung würden Passwort und E-Mails im Klartext übertragen"
+  ],
+  "A questo indirizzo risponde qualcosa che non è Posta": [
+    "Something other than Posta answers at this address",
+    "Unter dieser Adresse antwortet etwas, das nicht Posta ist"
+  ],
+  "Il certificato è cambiato rispetto a quello che hai confermato. Riprova da capo e confronta l'impronta.": [
+    "The certificate is different from the one you confirmed. Start again and compare the fingerprint.",
+    "Das Zertifikat ist nicht mehr das, das du bestätigt hast. Fang noch einmal an und vergleiche den Fingerabdruck."
+  ],
+  "Il certificato del server non è leggibile": [
+    "The server’s certificate can’t be read",
+    "Das Zertifikat des Servers ist nicht lesbar"
+  ],
+  "Il server non risponde. Controlla l'indirizzo e, se serve, che la VPN sia accesa.": [
+    "The server isn’t responding. Check the address and, if you need it, that the VPN is on.",
+    "Der Server antwortet nicht. Prüfe die Adresse und, falls nötig, ob das VPN eingeschaltet ist."
+  ],
+  "Questa versione non si aggiorna da sola": [
+    "This version doesn’t update itself",
+    "Diese Version aktualisiert sich nicht von selbst"
+  ],
+  "Non riesco a cercare aggiornamenti: controlla il collegamento a Internet": [
+    "Can’t check for updates: check your internet connection",
+    "Die Suche nach Updates klappt nicht: Prüfe deine Internetverbindung"
+  ],
+  "Hai già la versione più recente": [
+    "You already have the latest version",
+    "Du hast schon die neueste Version"
+  ],
+  "Non riesco ad avviare l'aggiornamento": [
+    "Can’t start the update",
+    "Das Update lässt sich nicht starten"
+  ],
+  "La versione {0} è pronta: si installa quando chiudi la finestra": [
+    "Version {0} is ready: it installs when you close the window",
+    "Version {0} ist bereit: Sie wird installiert, wenn du das Fenster schließt"
+  ],
+  "Apri": [
+    "Open",
+    "Öffnen"
+  ],
+  "io": [
+    "me",
+    "ich"
+  ],
+  "ieri": [
+    "yesterday",
+    "gestern"
+  ],
+  "Il server non ha confermato l'accesso. Riprova.": [
+    "The server didn’t confirm the sign-in. Try again.",
+    "Der Server hat die Anmeldung nicht bestätigt. Versuche es noch einmal."
+  ],
+  "Il server ci sta mettendo troppo. Riprova.": [
+    "The server is taking too long. Try again.",
+    "Der Server braucht zu lange. Versuche es noch einmal."
+  ],
+  "Il certificato del server non è quello confermato: collegamento bloccato": [
+    "The server’s certificate isn’t the one you confirmed: connection blocked",
+    "Das Zertifikat des Servers ist nicht das bestätigte: Verbindung blockiert"
+  ],
+  "Cambia server": [
+    "Change server",
+    "Server wechseln"
+  ],
+  "Cerca nella posta": [
+    "Search mail",
+    "E-Mails durchsuchen"
+  ],
+  "Chiudi la ricerca": [
+    "Close search",
+    "Suche schließen"
+  ],
+  "Il server usa un certificato fatto in casa. Confronta questa impronta con quella del server: se è diversa, qualcuno si è messo in mezzo.": [
+    "The server uses a self-made certificate. Compare this fingerprint with the server’s: if it’s different, someone is in the middle.",
+    "Der Server verwendet ein selbst erstelltes Zertifikat. Vergleiche diesen Fingerabdruck mit dem des Servers: Ist er anders, hat sich jemand dazwischengeschaltet."
+  ],
+  "Le tue ricerche recenti appariranno qui.": [
+    "Your recent searches will show up here.",
+    "Hier erscheinen deine letzten Suchen."
+  ],
+  "Rispondi": [
+    "Reply",
+    "Antworten"
+  ],
+  "Rispondi a tutti": [
+    "Reply all",
+    "Allen antworten"
+  ],
+  "Solo da leggere": [
+    "Unread only",
+    "Nur ungelesene"
+  ],
+  "È lo stesso: collega": [
+    "It’s the same: connect",
+    "Er ist gleich: verbinden"
+  ],
+  "Aggiornamento di Posta": [
+    "Posta update",
+    "Posta-Update"
+  ],
+  "Archiviato": [
+    "Archived",
+    "Archiviert"
+  ],
+  "Chiedere a {0} di non mandarti più questi messaggi? Chi li manda saprà che li hai aperti. Se è spam, meglio di no.": [
+    "Ask {0} to stop sending you these messages? The sender will know you opened them. If it’s spam, better not.",
+    "{0} bitten, dir diese Nachrichten nicht mehr zu schicken? Der Absender erfährt, dass du sie geöffnet hast. Bei Spam lieber nicht."
+  ],
+  "Eliminato": [
+    "Deleted",
+    "Gelöscht"
+  ],
+  "Fatto: ne terrò conto.": [
+    "Done: I’ll take it into account.",
+    "Erledigt: Ich merke es mir."
+  ],
+  "Funziona: l'ultima versione è la {0}.": [
+    "It works: the latest version is {0}.",
+    "Es klappt: Die neueste Version ist {0}."
+  ],
+  "Gli aggiornamenti di questa repo non sono firmati con la chiave di questa app.": [
+    "This repo’s updates aren’t signed with this app’s key.",
+    "Die Updates dieses Repos sind nicht mit dem Schlüssel dieser App signiert."
+  ],
+  "Il messaggio non si potrà più recuperare.": [
+    "You won’t be able to get this message back.",
+    "Die Nachricht lässt sich danach nicht wiederherstellen."
+  ],
+  "Il messaggio non è più qui.": [
+    "The message is no longer here.",
+    "Die Nachricht ist nicht mehr hier."
+  ],
+  "Questa casella non ha una cartella Spam.": [
+    "This mailbox has no Spam folder.",
+    "Dieses Postfach hat keinen Spam-Ordner."
+  ],
+  "Riportato nella posta in arrivo": [
+    "Moved back to the inbox",
+    "Zurück im Posteingang"
+  ],
+  "Spostato in {0}": [
+    "Moved to {0}",
+    "Verschoben nach {0}"
+  ],
+  "a {0}": [
+    "to {0}",
+    "an {0}"
+  ],
+  "Allegati": [
+    "Attachments",
+    "Anhänge"
+  ],
+  "Apri la cartella": [
+    "Open the folder",
+    "Ordner öffnen"
+  ],
+  "Codice: {0}": [
+    "Code: {0}",
+    "Code: {0}"
+  ],
+  "Come il sistema": [
+    "Same as the system",
+    "Wie das System"
+  ],
+  "Dopo il": [
+    "After",
+    "Nach dem"
+  ],
+  "Era già tutto letto": [
+    "Everything was already read",
+    "Alles war schon gelesen"
+  ],
+  "Hai letto tutto": [
+    "You’ve read everything",
+    "Du hast alles gelesen"
+  ],
+  "Immagini esterne bloccate": [
+    "Remote images blocked",
+    "Externe Bilder blockiert"
+  ],
+  "Installa ora": [
+    "Install now",
+    "Jetzt installieren"
+  ],
+  "La versione {0} è pronta. Installandola ora Posta si chiude e si riapre; altrimenti si installa da sola quando chiudi la finestra.": [
+    "Version {0} is ready. If you install it now, Posta closes and opens again; otherwise it installs by itself when you close the window.",
+    "Version {0} ist bereit. Wenn du sie jetzt installierst, schließt und öffnet sich Posta; sonst installiert sie sich von selbst, wenn du das Fenster schließt."
+  ],
+  "Mostra": [
+    "Show",
+    "Anzeigen"
+  ],
+  "Nessun messaggio": [
+    "No messages",
+    "Keine Nachrichten"
+  ],
+  "Nessun messaggio trovato": [
+    "No messages found",
+    "Keine Nachrichten gefunden"
+  ],
+  "Prima finisci il messaggio che stai scrivendo.": [
+    "First finish the message you are writing.",
+    "Beende zuerst die Nachricht, an der du schreibst."
+  ],
+  "Salvato: {0}": [
+    "Saved: {0}",
+    "Gespeichert: {0}"
+  ],
+  "Scegli messaggi della stessa casella": [
+    "Choose messages from the same mailbox",
+    "Wähle Nachrichten aus demselben Postfach"
+  ],
+  "Segnati come letti: {0}": [
+    "Marked as read: {0}",
+    "Als gelesen markiert: {0}"
+  ],
+  "Uscire da Posta su questo computer?": [
+    "Sign out of Posta on this computer?",
+    "Auf diesem Computer von Posta abmelden?"
+  ],
+  "È una newsletter.": [
+    "This is a newsletter.",
+    "Das ist ein Newsletter."
+  ],
+  "Aggiungi una casella di posta per cominciare.": [
+    "Add a mailbox to get started.",
+    "Füge ein Postfach hinzu, um loszulegen."
+  ],
+  "Altri…": [
+    "Others…",
+    "Weitere…"
+  ],
+  "Aspetta un paio di minuti, poi collega Google da Calendario, «Gestisci i calendari»: scegli il tuo account e lascia tutte le spunte.": [
+    "Wait a couple of minutes, then connect Google from Calendar, “Manage calendars”: pick your account and leave every box ticked.",
+    "Warte ein paar Minuten, dann verbinde Google unter Kalender, „Kalender verwalten“: Wähle dein Konto und lass alle Häkchen gesetzt."
+  ],
+  "Chiedere a {0} di non mandarti più i messaggi di {1}? Chi li manda saprà che l’indirizzo è in uso. Se è spam, meglio di no.": [
+    "Ask {0} to stop sending you messages from {1}? The sender will know the address is in use. If it’s spam, better not.",
+    "{0} bitten, dir keine Nachrichten von {1} mehr zu schicken? Der Absender erfährt, dass die Adresse benutzt wird. Bei Spam lieber nicht."
+  ],
+  "Continua a scrivere": [
+    "Keep writing",
+    "Weiterschreiben"
+  ],
+  "Da dove si aggiorna": [
+    "Where updates come from",
+    "Woher Updates kommen"
+  ],
+  "Da qualunque parte arrivino, si installano solo versioni firmate con la chiave di questa app.": [
+    "Wherever they come from, only versions signed with this app’s key are installed.",
+    "Woher sie auch kommen: Installiert werden nur Versionen, die mit dem Schlüssel dieser App signiert sind."
+  ],
+  "Data": [
+    "Date",
+    "Datum"
+  ],
+  "Firma salvata": [
+    "Signature saved",
+    "Signatur gespeichert"
+  ],
+  "Il messaggio non ha un oggetto.": [
+    "The message has no subject.",
+    "Die Nachricht hat keinen Betreff."
+  ],
+  "In «Branding», senza logo, metti nell'ordine la pagina iniziale, la privacy e i termini qui sotto. Come dominio autorizzato va il tuo, senza la parte prima (example.com).": [
+    "Under “Branding”, without a logo, enter in this order the home page, the privacy policy and the terms below. As authorized domain enter yours, without the first part (example.com).",
+    "Trage unter „Branding“, ohne Logo, der Reihe nach die Startseite, den Datenschutz und die Bedingungen von unten ein. Als autorisierte Domain kommt deine hinein, ohne den ersten Teil (example.com)."
+  ],
+  "In «Client» crea un client di tipo «Applicazione web» con questo URI di reindirizzamento:": [
+    "Under “Clients” create a client of type “Web application” with this redirect URI:",
+    "Lege unter „Clients“ einen Client vom Typ „Webanwendung“ mit dieser Weiterleitungs-URI an:"
+  ],
+  "Indirizzo del link (https://…)": [
+    "Link address (https://…)",
+    "Linkadresse (https://…)"
+  ],
+  "Invia lo stesso": [
+    "Send anyway",
+    "Trotzdem senden"
+  ],
+  "Oppure copia lì questo codice:": [
+    "Or copy this code into it:",
+    "Oder kopiere diesen Code dorthin:"
+  ],
+  "Per sempre": [
+    "Forever",
+    "Für immer"
+  ],
+  "Prima conferma che riconosci il server.": [
+    "First confirm that you recognise the server.",
+    "Bestätige zuerst, dass du den Server kennst."
+  ],
+  "Questa non è una repo di GitHub.": [
+    "This isn’t a GitHub repo.",
+    "Das ist kein GitHub-Repo."
+  ],
+  "Questo non sembra un token di GitHub.": [
+    "This doesn’t look like a GitHub token.",
+    "Das sieht nicht nach einem GitHub-Token aus."
+  ],
+  "Repo su GitHub": [
+    "GitHub repo",
+    "GitHub-Repo"
+  ],
+  "Riallega questi file: {0}": [
+    "Attach these files again: {0}",
+    "Hänge diese Dateien noch einmal an: {0}"
+  ],
+  "Salvare la bozza?": [
+    "Save the draft?",
+    "Entwurf speichern?"
+  ],
+  "Scegli almeno un permesso e una casella.": [
+    "Choose at least one permission and one mailbox.",
+    "Wähle mindestens eine Berechtigung und ein Postfach."
+  ],
+  "Scollegare {0}? Gli eventi restano dove sono, qui non si vedranno più.": [
+    "Disconnect {0}? The events stay where they are, you just won’t see them here.",
+    "{0} trennen? Die Termine bleiben, wo sie sind, hier siehst du sie nicht mehr."
+  ],
+  "Senza oggetto?": [
+    "No subject?",
+    "Ohne Betreff?"
+  ],
+  "Solo se la repo è privata": [
+    "Only if the repo is private",
+    "Nur wenn das Repo privat ist"
+  ],
+  "Togliere la passkey “{0}”?": [
+    "Remove the passkey “{0}”?",
+    "Passkey „{0}“ entfernen?"
+  ],
+  "Togliere {0}? La posta sul server resta dov'è.": [
+    "Remove {0}? The mail on the server stays where it is.",
+    "{0} entfernen? Die E-Mails auf dem Server bleiben, wo sie sind."
+  ],
+  "Token di GitHub": [
+    "GitHub token",
+    "GitHub-Token"
+  ],
+  "{0} su {1} al massimo": [
+    "{0} of {1} at most",
+    "{0} von höchstens {1}"
+  ],
+  "Alle": [
+    "To",
+    "Bis"
+  ],
+  "Dalle": [
+    "From",
+    "Von"
+  ],
+  "Aspetta che finisca il caricamento di prima.": [
+    "Wait for the previous upload to finish.",
+    "Warte, bis der vorige Upload fertig ist."
+  ],
+  "Aspetta che finisca il caricamento, o fermalo.": [
+    "Wait for the upload to finish, or stop it.",
+    "Warte, bis der Upload fertig ist, oder halte ihn an."
+  ],
+  "Carico il file…": [
+    "Uploading the file…",
+    "Datei wird hochgeladen…"
+  ],
+  "Carico {0} file…": [
+    "Uploading {0} files…",
+    "{0} Dateien werden hochgeladen…"
+  ],
+  "Collegamento": [
+    "Link",
+    "Link"
+  ],
+  "Dai un nome alla categoria.": [
+    "Give the category a name.",
+    "Gib der Kategorie einen Namen."
+  ],
+  "Dimensione del testo delle mail": [
+    "Text size of messages",
+    "Textgröße der Nachrichten"
+  ],
+  "Ecco il messaggio che stavi scrivendo.": [
+    "Here is the message you were writing.",
+    "Hier ist die Nachricht, an der du geschrieben hast."
+  ],
+  "Giorno": [
+    "Day",
+    "Tag"
+  ],
+  "Ora": [
+    "Time",
+    "Uhrzeit"
+  ],
+  "Il messaggio non è stato inviato.": [
+    "The message has not been sent.",
+    "Die Nachricht wurde nicht gesendet."
+  ],
+  "Il programma resta collegato al tuo server, anche chiuso accanto all’orologio.": [
+    "The app stays connected to your server, even when closed next to the clock.",
+    "Das Programm bleibt mit deinem Server verbunden, auch geschlossen neben der Uhr."
+  ],
+  "Il testo non risponde: riprova.": [
+    "The text is not responding: try again.",
+    "Der Text reagiert nicht: Versuch es noch einmal."
+  ],
+  "Impara da ciò che segni con “È spam” e “Non è spam”. Il messaggio resta in arrivo: decidi tu.": [
+    "It learns from what you mark with “It’s spam” and “Not spam”. The message stays in the inbox: you decide.",
+    "Lernt aus dem, was du mit „Ist Spam“ und „Kein Spam“ markierst. Die Nachricht bleibt im Posteingang: Du entscheidest."
+  ],
+  "Impronta, volto o PIN all’avvio e dopo cinque minuti senza usarla.": [
+    "Fingerprint, face or PIN at start-up and after five minutes without using it.",
+    "Fingerabdruck, Gesicht oder PIN beim Start und nach fünf Minuten ohne Benutzung."
+  ],
+  "Inquadra il quadrato con l’app di verifica del telefono (per esempio Aegis), poi scrivi le sei cifre.": [
+    "Scan the square with your phone’s authenticator app (for example Aegis), then type the six digits.",
+    "Scanne das Quadrat mit der Authenticator-App deines Telefons (zum Beispiel Aegis) und gib dann die sechs Ziffern ein."
+  ],
+  "Invia più tardi": [
+    "Send later",
+    "Später senden"
+  ],
+  "Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso.": [
+    "External images show as soon as you open a message, without asking. They stay blocked in spam, in the trash and when the sender looks fake.",
+    "Externe Bilder erscheinen, sobald du eine Nachricht öffnest, ohne Nachfrage. Im Spam, im Papierkorb und bei verdächtigem Absender bleiben sie blockiert."
+  ],
+  "Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini.": [
+    "The invisible images of Amazon, Google, Mailchimp and the like are never downloaded, not even when you show images.",
+    "Die unsichtbaren Bilder von Amazon, Google, Mailchimp und Ähnlichen werden nie geladen, auch nicht, wenn du Bilder anzeigst."
+  ],
+  "Le modifiche non sono salvate.": [
+    "The changes are not saved.",
+    "Die Änderungen sind nicht gespeichert."
+  ],
+  "Manca qualcosa: ricontrolla i campi.": [
+    "Something is missing: check the fields.",
+    "Etwas fehlt: Prüfe die Felder."
+  ],
+  "Non cambiato": [
+    "Not changed",
+    "Nicht geändert"
+  ],
+  "Non riesco a leggere “{0}”: {1}": [
+    "Can’t read “{0}”: {1}",
+    "„{0}“ lässt sich nicht lesen: {1}"
+  ],
+  "Password cambiata. Gli altri dispositivi devono rientrare.": [
+    "Password changed. The other devices must sign in again.",
+    "Passwort geändert. Die anderen Geräte müssen sich neu anmelden."
+  ],
+  "Per mandarli con un link collega Google Drive o OneDrive in Impostazioni, Posta.": [
+    "To send them with a link, connect Google Drive or OneDrive in Settings, Mail.",
+    "Um sie per Link zu senden, verbinde Google Drive oder OneDrive unter Einstellungen, E-Mail."
+  ],
+  "Per usare un altro server esci e scrivi il suo indirizzo.": [
+    "To use another server, sign out and type its address.",
+    "Für einen anderen Server melde dich ab und gib seine Adresse ein."
+  ],
+  "Posso metterli nel tuo spazio e scrivere il link nel messaggio: chi lo ha può vederli e scaricarli.": [
+    "I can put them in your space and write the link in the message: whoever has it can see and download them.",
+    "Ich kann sie in deinen Speicher legen und den Link in die Nachricht schreiben: Wer ihn hat, kann sie ansehen und herunterladen."
+  ],
+  "Questo computer": [
+    "This computer",
+    "Dieser Computer"
+  ],
+  "Questo indirizzo non va: {0}": [
+    "This address is not valid: {0}",
+    "Diese Adresse ist ungültig: {0}"
+  ],
+  "Qui manca il componente per mostrare le pagine (WebView2 o WebKitGTK).": [
+    "The component that shows pages is missing here (WebView2 or WebKitGTK).",
+    "Hier fehlt die Komponente zum Anzeigen von Seiten (WebView2 oder WebKitGTK)."
+  ],
+  "Salva e prova": [
+    "Save and try",
+    "Speichern und testen"
+  ],
+  "Scegli giorno e ora…": [
+    "Choose day and time…",
+    "Tag und Uhrzeit wählen…"
+  ],
+  "Scegli un momento che deve ancora venire.": [
+    "Choose a time in the future.",
+    "Wähle einen Zeitpunkt in der Zukunft."
+  ],
+  "Scrivi almeno due lettere.": [
+    "Type at least two letters.",
+    "Gib mindestens zwei Buchstaben ein."
+  ],
+  "Sono quasi finiti: disattivala e riattivala per averne di nuovi.": [
+    "They are almost used up: turn it off and on again to get new ones.",
+    "Sie sind fast aufgebraucht: Schalte sie aus und wieder ein, um neue zu bekommen."
+  ],
+  "Togli la formattazione": [
+    "Remove formatting",
+    "Formatierung entfernen"
+  ],
+  "“{0}” non è una data: scrivila come 27/12/2026.": [
+    "“{0}” is not a date: write it like 27/12/2026.",
+    "„{0}“ ist kein Datum: Schreib es wie 27/12/2026."
+  ],
+  "“{0}” non è un’ora: scrivila come 9:30.": [
+    "“{0}” is not a time: write it like 9:30.",
+    "„{0}“ ist keine Uhrzeit: Schreib sie wie 9:30."
+  ],
+  "Categoria cambiata": [
+    "Category changed",
+    "Kategorie geändert"
+  ],
+  "Sempre, da questo mittente": [
+    "Always, from this sender",
+    "Immer, von diesem Absender"
+  ],
+  "Nessuna": [
+    "None",
+    "Keine"
+  ],
+  "Categoria": [
+    "Category",
+    "Kategorie"
+  ],
+  "Al posto di quello scelto qui sopra, e lo segue quando lo cambi. Solo su questo computer.": [
+    "Instead of the one chosen above, and it follows it when you change it. On this computer only.",
+    "Statt der oben gewählten, und sie folgt ihr, wenn du sie änderst. Nur auf diesem Computer."
+  ],
+  "Usa il colore di Windows": [
+    "Use the Windows colour",
+    "Windows-Farbe verwenden"
+  ],
+  "Qui non trovo aggiornamenti: controlla il nome della repo.": [
+    "I can’t find updates here: check the name of the repository.",
+    "Hier finde ich keine Updates: Prüfe den Namen des Repositorys."
+  ],
+  "Con due colonne la mail aperta prende il posto dell'elenco: chiudendola torni lì. In una finestra stretta succede da sé.": [
+    "With two columns the open message takes the place of the list: close it to go back there. In a narrow window this happens by itself.",
+    "Mit zwei Spalten nimmt die geöffnete Mail den Platz der Liste ein: Schließt du sie, bist du wieder dort. In einem schmalen Fenster passiert das von selbst."
+  ],
+  "Colonne": [
+    "Columns",
+    "Spalten"
+  ],
+  "Altri {0} messaggi della conversazione": [
+    "{0} more messages in the conversation",
+    "{0} weitere Nachrichten der Unterhaltung"
+  ],
+  "Voci comuni del menu": [
+    "Shared menu entries",
+    "Gemeinsame Menüeinträge"
+  ],
+  "Scarica tutti ({0})": [
+    "Download all ({0})",
+    "Alle herunterladen ({0})"
+  ],
+  "Vedi la fattura": [
+    "View the invoice",
+    "Rechnung ansehen"
+  ],
+  "Firmata (firma non verificata)": [
+    "Signed (signature not verified)",
+    "Signiert (Signatur nicht geprüft)"
+  ],
+  "La cartella scelta non c’è più: {0} è in Download": [
+    "The chosen folder is gone: {0} is in Download",
+    "Der gewählte Ordner ist weg: {0} liegt in Download"
+  ],
+  "Scarico {0} allegati…": [
+    "Downloading {0} attachments…",
+    "{0} Anhänge werden heruntergeladen…"
+  ],
+  "Scaricati {0} allegati su {1}, in {2}": [
+    "Downloaded {0} of {1} attachments, in {2}",
+    "{0} von {1} Anhängen heruntergeladen, in {2}"
+  ],
+  "{0} allegati in {1}": [
+    "{0} attachments in {1}",
+    "{0} Anhänge in {1}"
+  ],
+  "Scarica in una cartella…": [
+    "Download to a folder…",
+    "In einen Ordner herunterladen…"
+  ],
+  "Salva gli allegati in": [
+    "Save attachments in",
+    "Anhänge speichern in"
+  ],
+  "Scegli la cartella…": [
+    "Choose the folder…",
+    "Ordner wählen…"
+  ],
+  "Torna a Download": [
+    "Back to Download",
+    "Zurück zu Download"
+  ],
+  "Solo su questo computer. “Scarica tutti” ci crea una cartella con l’oggetto della mail.": [
+    "On this computer only. “Download all” creates a folder there named after the message's subject.",
+    "Nur auf diesem Computer. „Alle herunterladen“ legt dort einen Ordner mit dem Betreff der E-Mail an."
+  ],
+  "Apri da soli, appena scaricati": [
+    "Open by themselves once downloaded",
+    "Nach dem Herunterladen von selbst öffnen"
+  ],
+  "Word, Excel, PowerPoint, Visio e simili": [
+    "Word, Excel, PowerPoint, Visio and similar",
+    "Word, Excel, PowerPoint, Visio und Ähnliches"
+  ],
+  "Programmi e app": [
+    "Programs and apps",
+    "Programme und Apps"
+  ],
+  "Un allegato può essere pericoloso: lascia spento se non sei sicuro.": [
+    "An attachment can be dangerous: leave it off if you're not sure.",
+    "Ein Anhang kann gefährlich sein: Lass es im Zweifel aus."
+  ],
+  "Archivi (.zip, .rar e simili)": [
+    "Archives (.zip, .rar and similar)",
+    "Archive (.zip, .rar und Ähnliches)"
+  ],
+  "Si aprono con il programma predefinito. Dallo spam non si apre mai niente da solo.": [
+    "They open with the default program. Nothing ever opens by itself from spam.",
+    "Sie öffnen sich mit dem Standardprogramm. Aus dem Spam öffnet sich nie etwas von selbst."
+  ],
+  "Dimensioni": [
+    "Sizes",
+    "Größen"
+  ],
+  "Avvio, server e uscita": [
+    "Start, server and sign out",
+    "Start, Server und Abmelden"
+  ],
+  "{0} nuove": [
+    "{0} new",
+    "{0} neue"
+  ],
+  "Segna come letto§avviso": [
+    "Mark as read",
+    "Gelesen"
+  ],
+  "Vai alla mail": [
+    "Go to the mail",
+    "Zur Mail"
+  ],
+  "Eliminare questa mail?": [
+    "Delete this mail?",
+    "Diese Mail löschen?"
+  ],
+  "Mostra le altre": [
+    "Show the other",
+    "Weitere anzeigen:"
+  ],
+  "Il tuo estratto conto": [
+    "Your bank statement",
+    "Dein Kontoauszug"
+  ],
+  "È disponibile l’estratto conto di dicembre. Lo trovi nella tua area riservata, insieme a quelli dei mesi scorsi.": [
+    "Your December statement is ready. You’ll find it in your private area, together with those of the past months.",
+    "Dein Kontoauszug für Dezember ist da. Du findest ihn in deinem geschützten Bereich, zusammen mit denen der letzten Monate."
+  ],
+  "Riunione di giovedì": [
+    "Thursday’s meeting",
+    "Besprechung am Donnerstag"
+  ],
+  "Ti va bene spostarla alle 15? La sala grande è libera fino a sera.": [
+    "Is it all right to move it to 3 pm? The big room is free until the evening.",
+    "Können wir sie auf 15 Uhr verschieben? Der große Raum ist bis abends frei."
+  ],
+  "Foto del viaggio": [
+    "Photos of the trip",
+    "Fotos von der Reise"
+  ],
+  "Ne ho scelte una ventina, dimmi quali vuoi stampare.": [
+    "I picked about twenty, tell me which ones you want printed.",
+    "Ich habe etwa zwanzig ausgesucht, sag mir, welche du drucken willst."
+  ],
+  "Preventivo": [
+    "Quote",
+    "Angebot"
+  ],
+  "Ciao, ti mando il preventivo di cui parlavamo ieri. Dagli un’occhiata quando puoi e fammi sapere se c’è qualcosa da cambiare.": [
+    "Hi, here’s the quote we talked about yesterday. Have a look when you can and let me know if anything needs changing.",
+    "Hallo, hier ist das Angebot, über das wir gestern gesprochen haben. Schau es dir an, wenn du kannst, und sag mir, ob etwas geändert werden soll."
+  ],
+  "Aspetto delle notifiche": [
+    "How notifications look",
+    "Aussehen der Benachrichtigungen"
+  ],
+  "Solo su questo computer. Ne compare sempre una sola per mail.": [
+    "Only on this computer. There’s always just one for each mail.",
+    "Nur auf diesem Computer. Pro Mail erscheint immer nur eine."
+  ],
+  "Del sistema": [
+    "The system’s",
+    "Vom System"
+  ],
+  "Completa": [
+    "Full",
+    "Vollständig"
+  ],
+  "Semplice": [
+    "Simple",
+    "Einfach"
+  ],
+  "Titolo, inizio della mail e i tasti Segna come letto, Rispondi ed Elimina.": [
+    "Subject, start of the mail and the buttons Mark as read, Reply and Delete.",
+    "Betreff, Anfang der Mail und die Tasten Gelesen, Antworten und Löschen."
+  ],
+  "Titolo, inizio della mail e un solo tasto, Vai alla mail.": [
+    "Subject, start of the mail and a single button, Go to the mail.",
+    "Betreff, Anfang der Mail und eine einzige Taste, Zur Mail."
+  ],
+  "Le solite notifiche di Windows o di Linux: come e dove si vedono lo decide il sistema.": [
+    "The usual notifications of Windows or Linux: the system decides how and where they show.",
+    "Die üblichen Benachrichtigungen von Windows oder Linux: wie und wo sie erscheinen, bestimmt das System."
+  ],
+  "Prova sullo schermo": [
+    "Try it on the screen",
+    "Auf dem Bildschirm testen"
+  ],
+  "Anteprima": [
+    "Preview",
+    "Vorschau"
+  ],
+  "Una mail sola": [
+    "A single mail",
+    "Eine einzelne Mail"
+  ],
+  "Più mail insieme, con una toccata": [
+    "Several mails together, with one touched",
+    "Mehrere Mails zusammen, eine davon angetippt"
+  ],
+  "Raggruppa per": [
+    "Group by",
+    "Gruppieren nach"
+  ],
+  "Nessun gruppo": [
+    "No groups",
+    "Keine Gruppen"
+  ],
+  "Righe per gruppo": [
+    "Lines in each group",
+    "Zeilen pro Gruppe"
+  ],
+  "Le altre si aprono con un tocco.": [
+    "The others open with a touch.",
+    "Die übrigen öffnen sich mit einem Klick."
+  ],
+  "Dove": [
+    "Where",
+    "Wo"
+  ],
+  "In alto a sinistra": [
+    "Top left",
+    "Oben links"
+  ],
+  "In alto al centro": [
+    "Top centre",
+    "Oben in der Mitte"
+  ],
+  "In alto a destra": [
+    "Top right",
+    "Oben rechts"
+  ],
+  "In basso a sinistra": [
+    "Bottom left",
+    "Unten links"
+  ],
+  "In basso al centro": [
+    "Bottom centre",
+    "Unten in der Mitte"
+  ],
+  "In basso a destra": [
+    "Bottom right",
+    "Unten rechts"
+  ],
+  "Quanto restano": [
+    "How long they stay",
+    "Wie lange sie bleiben"
+  ],
+  "Finché non le chiudi": [
+    "Until you close them",
+    "Bis du sie schließt"
+  ],
+  "Secondi": [
+    "Seconds",
+    "Sekunden"
+  ],
+  "Salvato: {0} secondi": [
+    "Saved: {0} seconds",
+    "Gespeichert: {0} Sekunden"
+  ],
+  "Scrivi un numero di secondi da 2 a 3600.": [
+    "Write a number of seconds from 2 to 3600.",
+    "Gib eine Anzahl Sekunden von 2 bis 3600 ein."
+  ],
+  "Con il mouse sopra il tempo si ferma.": [
+    "With the mouse over them the time stands still.",
+    "Mit der Maus darüber bleibt die Zeit stehen."
+  ],
+  "Aspetta quando c’è qualcosa a schermo intero": [
+    "Wait while something is full screen",
+    "Warten, wenn etwas im Vollbild läuft"
+  ],
+  "Durante giochi, film e presentazioni non compaiono: le vedi tutte appena finisci.": [
+    "During games, films and presentations they don’t show: you see them all as soon as you finish.",
+    "Bei Spielen, Filmen und Präsentationen erscheinen sie nicht: du siehst alle, sobald du fertig bist."
+  ],
+  "Apertura": [
+    "Opening",
+    "Öffnen"
+  ],
+  "Quando accendi il PC": [
+    "When the PC starts",
+    "Beim Start des PCs"
+  ],
+  "Non si apre": [
+    "It doesn’t open",
+    "Öffnet sich nicht"
+  ],
+  "Accanto all’orologio": [
+    "Next to the clock",
+    "Neben der Uhr"
+  ],
+  "Finestra ingrandita": [
+    "Maximised window",
+    "Maximiertes Fenster"
+  ],
+  "Finestra normale": [
+    "Normal window",
+    "Normales Fenster"
+  ],
+  "Quando la apri tu": [
+    "When you open it",
+    "Wenn du sie öffnest"
+  ],
+  "Finché non la apri tu non avvisa della posta nuova.": [
+    "Until you open it, it doesn’t notify you of new mail.",
+    "Bis du sie öffnest, meldet sie keine neuen E-Mails."
+  ],
+  "Resta un’icona accanto all’orologio, e avvisa della posta nuova.": [
+    "It stays an icon next to the clock, and notifies you of new mail.",
+    "Sie bleibt ein Symbol neben der Uhr und meldet neue E-Mails."
+  ],
+  "Si apre da sola, grande quanto lo schermo.": [
+    "It opens by itself, as large as the screen.",
+    "Sie öffnet sich von selbst, so groß wie der Bildschirm."
+  ],
+  "Aggiornamento installato: vale dalla prossima apertura.": [
+    "Update installed: it takes effect the next time you open Posta.",
+    "Update installiert: es gilt ab dem nächsten Öffnen."
+  ],
+  "Aggiornamento non installato.": [
+    "Update not installed.",
+    "Update nicht installiert."
+  ],
+  "Non riesco a installare l’aggiornamento: apro la pagina da cui scaricarlo.": [
+    "I can’t install the update: I’m opening the page to download it from.",
+    "Das Update lässt sich nicht installieren: Ich öffne die Seite zum Herunterladen."
+  ],
+  "La versione {0} è pronta. Per installarla il sistema chiede la password, poi Posta si chiude e si riapre.": [
+    "Version {0} is ready. To install it the system asks for the password, then Posta closes and opens again.",
+    "Version {0} ist bereit. Zum Installieren fragt das System nach dem Passwort, dann schließt und öffnet sich Posta."
+  ],
+  "{0}: scrivi un numero da 1 a {1}.": [
+    "{0}: write a number from 1 to {1}.",
+    "{0}: Gib eine Zahl von 1 bis {1} ein."
+  ],
+  "Versione dell'app, Google e Microsoft": [
+    "Version of the app, Google and Microsoft",
+    "Version der App, Google und Microsoft"
+  ],
+  "La versione che hai e come aggiornarla": [
+    "The version you have and how to update it",
+    "Deine Version und wie du sie aktualisierst"
+  ],
+  "Acceso, manca Google Drive": [
+    "On, Google Drive missing",
+    "An, Google Drive fehlt"
+  ],
+  "Aspetta un paio di minuti, poi premi «Ricontrolla».": [
+    "Wait a couple of minutes, then press “Check again”.",
+    "Warte ein paar Minuten und klicke dann auf „Erneut prüfen“."
+  ],
+  "Chiudi il messaggio": [
+    "Close the message",
+    "Nachricht schließen"
+  ],
+  "Con privacy: solo “Nuovo messaggio” e la casella": [
+    "Private: only “New message” and the mailbox",
+    "Privat: nur „Neue Nachricht“ und Postfach"
+  ],
+  "Disposizione": [
+    "Layout",
+    "Anordnung"
+  ],
+  "Due colonne": [
+    "Two columns",
+    "Zwei Spalten"
+  ],
+  "Il server non risponde. Riprova fra poco.": [
+    "The server isn’t responding. Try again in a moment.",
+    "Der Server antwortet nicht. Versuche es gleich noch einmal."
+  ],
+  "Non è una newsletter": [
+    "Not a newsletter",
+    "Kein Newsletter"
+  ],
+  "Ricontrolla": [
+    "Check again",
+    "Erneut prüfen"
+  ],
+  "Righe di anteprima nell'elenco": [
+    "Preview lines in the list",
+    "Vorschauzeilen in der Liste"
+  ],
+  "Serve per mandare con un link i file troppo grandi per una mail:": [
+    "It’s needed to send files too big for a message as a link:",
+    "Es wird gebraucht, um Dateien, die für eine Nachricht zu groß sind, als Link zu senden:"
+  ],
+  "Tre colonne": [
+    "Three columns",
+    "Drei Spalten"
+  ],
+  "Tutte le bozze": [
+    "All drafts",
+    "Alle Entwürfe"
+  ],
+  "Vale per tutte le mail di questo mittente": [
+    "Applies to all mail from this sender",
+    "Gilt für alle E-Mails dieses Absenders"
+  ],
+  "Avvio, server, aggiornamenti e uscita": [
+    "Startup, server, updates and signing out",
+    "Start, Server, Updates und Abmelden"
+  ],
+  "Fattura": [
+    "Invoice",
+    "Rechnung"
+  ],
+  "Messaggio allegato": [
+    "Attached message",
+    "Angehängte Nachricht"
+  ],
+  "Torna al messaggio": [
+    "Back to the message",
+    "Zurück zur Nachricht"
+  ]
+}

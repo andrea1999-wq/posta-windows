@@ -1,0 +1,24 @@
+#!/bin/bash
+# The program walks through its screens against the pretend server, and each is photographed: in "foto". Needs X, openbox, imagemagick.
+cd "$(dirname "$0")/.." || exit 1
+# Another program or folder: PROGRAMMA=… FOTO=…
+F=${FOTO:-foto}
+rm -rf "$F"; mkdir -p $F/segni
+python3 tests/fake_server.py 8099 & s=$!
+openbox 2> /dev/null & o=$!
+sleep 1
+# As in a Wayland session that chooses its input method for everyone: opening a message used to crash.
+GTK_IM_MODULE=wayland POSTA_APP_DATI=$PWD/$F/dati POSTA_APP_SEGNI=$PWD/$F/segni POSTA_APP_PASSI=$(cat tests/steps.txt) timeout 600 "${PROGRAMMA:-target/debug/Posta}" > $F/detto.txt 2> $F/errori.txt & p=$!
+while kill -0 $p 2> /dev/null; do
+  if [ -e $F/segni/mouse ]; then read -r mx my how < $F/segni/mouse; rm -f $F/segni/mouse
+    # "rotella": the wheel with Ctrl held, which is also what the pinch of a touchpad looks like.
+    if [ "$how" = rotella ]; then xdotool mousemove "$mx" "$my" keydown ctrl click --repeat 2 --delay 60 4 keyup ctrl; else xdotool mousemove "$mx" "$my" click 1; fi
+  fi
+  for f in $F/segni/*.vai; do [ -e "$f" ] || continue; import -window root "$F/$(basename "$f" .vai).png"; ps -o rss= -C Posta >> $F/memoria.txt; rm -f "$f"; done
+  sleep 0.2
+done
+wait $p; r=$?
+curl -s localhost:8099/chieste > $F/chieste.json
+kill $s $o
+cat $F/detto.txt $F/errori.txt; [ -e $F/segni/finito ] || { echo "finita prima del tempo ($r)"; rm -rf $F/dati; exit 1; }
+rm -rf $F/dati $F/segni

@@ -1,0 +1,48 @@
+# Installs without questions, checks that Posta stays on, updates over a running copy, uninstalls; then photographs the setup's pages.
+$ErrorActionPreference = 'Stop'
+Set-Location "$PSScriptRoot/.."
+$File = (Get-Item ../uscita/Posta-*-installa.exe).FullName; $Versione = [regex]::Match($File, 'Posta-(.+)-installa').Groups[1].Value
+function Firmato($f) { $s = Get-AuthenticodeSignature $f; if ($s.SignerCertificate.Subject -ne 'CN=Posta') { throw "firma di ${f}: $($s.Status) $($s.SignerCertificate.Subject)" } }
+Firmato $File
+$d = "$env:LOCALAPPDATA\Programs\Posta"; $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Posta'; $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$desktop = "$([Environment]::GetFolderPath('Desktop'))\Posta.lnk"
+# Not -Wait: it would wait for Posta too, which the setup opens.
+function Installa($cosa) { $p = Start-Process $File '/S' -PassThru; $null = $p.Handle; if (!$p.WaitForExit(180000)) { throw "${cosa}: non finisce" }; if ($p.ExitCode) { throw "${cosa}: codice $($p.ExitCode)" } }
+Installa 'installazione'
+if ((Get-ItemProperty $k).DisplayVersion -ne $Versione) { throw 'versione registrata sbagliata' }
+Firmato "$d\Posta.exe"; Firmato "$d\Uninstall.exe"
+Start-Sleep 12
+$q = Get-Process Posta -ErrorAction SilentlyContinue; if (!$q) { throw 'Posta non è rimasta accesa' }
+"accesa, $([int](($q | Measure-Object WorkingSet64 -Sum).Sum / 1MB)) MB"
+if ((Test-Path $desktop) -or (Get-ItemProperty $run).Posta) { throw 'senza domande non deve scegliere da sé icona e avvio' }
+# The choice made in the settings has to survive an update.
+Set-ItemProperty $run Posta "`"$d\Posta.exe`" --maximized"
+Installa 'reinstallazione'
+if ((Get-ItemProperty $run).Posta -notmatch '--maximized$') { throw "avvio col PC cambiato dall'aggiornamento: $((Get-ItemProperty $run).Posta)" }
+Start-Sleep 5; if (!(Get-Process Posta -ErrorAction SilentlyContinue)) { throw 'Posta non si è riaperta' }
+function Via { Start-Process "$d\Uninstall.exe" '/S' -Wait; for ($i = 0; $i -lt 30 -and (Test-Path "$d\Posta.exe"); $i++) { Start-Sleep 1 }; if ((Test-Path "$d\Posta.exe") -or (Test-Path $k) -or (Test-Path $desktop) -or (Get-ItemProperty $run).Posta) { throw 'disinstallazione incompleta' } }
+Via
+# As a person would: "Installa", "Fine".
+New-Item -ItemType Directory -Force ../uscita/foto | Out-Null
+Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+function Foto($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$pwd/../uscita/foto/$n.png") }
+$p = Start-Process $File -PassThru; $w = New-Object -ComObject WScript.Shell
+Start-Sleep 4; $null = $w.AppActivate($p.Id); Start-Sleep 1; Foto '1-benvenuto'
+# Really visible: the point in the middle of each box belongs to the box, not to the text of the page.
+Add-Type @'
+using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
+public static class Caselle {
+  [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; } [StructLayout(LayoutKind.Sequential)] public struct P { public int x, y; }
+  delegate bool F(IntPtr h, IntPtr x);
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, F f, IntPtr x); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder b, int n);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int n); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(P p);
+  public static int Viste(IntPtr w) { int n = 0; EnumChildWindows(w, (h, x) => { var b = new StringBuilder(64); GetClassName(h, b, 64); int s = GetWindowLong(h, -16) & 15; if (b.ToString() == "Button" && (s == 2 || s == 3) && IsWindowVisible(h)) { R r; GetWindowRect(h, out r); P p; p.x = r.l + 8; p.y = r.t + 8; if (WindowFromPoint(p) == h) n++; } return true; }, IntPtr.Zero); return n; }
+}
+'@
+$p.Refresh(); $n = [Caselle]::Viste($p.MainWindowHandle); if ($n -ne 2) { throw "caselle visibili: $n invece di 2" }
+$w.SendKeys('{ENTER}'); Start-Sleep 1; Foto '2-install'
+for ($i = 0; $i -lt 60 -and !(Test-Path $k); $i++) { Start-Sleep 1 }; Start-Sleep 3; Foto '3-pronta'
+if (!(Test-Path $desktop) -or (Get-ItemProperty $run).Posta -notmatch '--hidden') { throw 'icona o avvio col PC mancanti' }
+$null = $w.AppActivate($p.Id); $w.SendKeys('{ENTER}'); Start-Sleep 6; Foto '4-aperta'
+Via
+'installata, aggiornata e disinstallata'
