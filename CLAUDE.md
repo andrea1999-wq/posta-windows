@@ -1,6 +1,6 @@
 # Posta per PC (repo pubblica dal 27/12/2026)
 
-Programma nativo in Rust con Slint per il server Posta, su Windows e Linux. Solo il testo delle mail sta in una WebView: quella che legge ha solo `src/pinch.js`, con lo zoom di WebView2 acceso (`with_hotkeys_zoom(true)`: spento, butta via il pinch del touchpad prima che la pagina lo veda) (due dita o Ctrl e rotella ingrandiscono la mail, non la testata né la finestra; su Linux il gesto del touchpad lo prenderebbe WebKit per tutta la pagina, quindi `take_pinches` in `page.rs` lo ferma e lo passa a `pinch.js`, e il passo `pizzico` delle fotografie lo controlla) e la regola `script-src 'none'` vieta ogni script della mail: **non toglierla mai**; quella che scrive ha solo `src/editor.js`.
+Programma nativo in Rust con Slint per il server Posta, su Windows e Linux. Solo il testo delle mail sta in una WebView: quella che legge ha solo `src/reading/pinch.js`, con lo zoom di WebView2 acceso (`with_hotkeys_zoom(true)`: spento, butta via il pinch del touchpad prima che la pagina lo veda) (due dita o Ctrl e rotella ingrandiscono la mail, non la testata né la finestra; su Linux il gesto del touchpad lo prenderebbe WebKit per tutta la pagina, quindi `take_pinches` in `page.rs` lo ferma e lo passa a `pinch.js`, e il passo `pizzico` delle fotografie lo controlla) e la regola `script-src 'none'` vieta ogni script della mail: **non toglierla mai**; quella che scrive ha solo `src/writing/editor.js`.
 
 ## Le repo
 
@@ -19,17 +19,46 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 | `providers.rs`, `mailboxes.rs` | `webui/web/src/mailboxes/accountForm.ts`, `AccountsDialog.tsx` |
 | `filters.rs` | `server/src/mail/query.rs`, `webui/web/src/list/filters.ts`: si cambiano insieme, nelle tre lingue |
 | `document.rs`, `dark.rs` | `webui/shared/srcdoc.ts` e i colori scuri |
-| `composer.rs`, `recipients.rs` | `Composer.tsx`, `replies.ts`, `recipients.ts` |
+| `writing/composer/`, `recipients.rs` | `Composer.tsx`, `replies.ts`, `recipients.ts` |
 | `uploads.rs` | `bigFiles.ts` |
 | `texts/en.json`, `texts/de.json` | `webui/web/src/core/i18n/`; i testi solo nostri in `texts/pc.json` |
+
+## Cartelle, file e README (regola dell'utente, 28/12/2026)
+
+Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella prima di cercare un file o di crearne uno.**
+
+| Cartella | File |
+|---|---|
+| `window/` | `app/mod.rs`, `app/look.rs`, `app/signing_in.rs`, `app/folders.rs`, `app/list.rs`, `app/actions.rs`, `app/reading.rs`, `app/search.rs`, `app/wiring.rs`, `app/window.rs`, `tray.rs`, `lock.rs`, `startup.rs`, `walkthrough.rs` |
+| `appearance/` | `themes.rs`, `motion.rs`, `sheet.rs` |
+| `core/` | `api.rs`, `net.rs`, `store.rs`, `stash.rs`, `language.rs`, `dates.rs` |
+| `mailboxes/` | `mailboxes.rs`, `providers.rs`, `site_sign_in.rs` |
+| `list/` | `state.rs`, `conversations.rs`, `filters.rs`, `smart.rs`, `more.rs` |
+| `reading/` | `page.rs`, `header.rs`, `document.rs`, `dark.rs`, `file.rs`, `pinch.js` |
+| `writing/` | `composer/mod.rs`, `composer/start.rs`, `composer/opening.rs`, `composer/fields.rs`, `composer/menus.rs`, `composer/files.rs`, `composer/sending.rs`, `recipients.rs`, `uploads.rs`, `panel.rs`, `editor.js` |
+| `calendar/` | `calendar.rs`, `events.rs` |
+| `notices/` | `notices.rs`, `notifications.rs`, `popups.rs` |
+| `settings/` | `settings.rs`, `sections.rs`, `security.rs`, `users.rs` |
+| `updates/` | `update.rs` |
+
+- **Nessun file di codice oltre 500 righe**, prove e script compresi: "lo deve poter leggere una persona". Quando un file ci si avvicina si divide **per argomento**, con un nome che dice che cosa c'è dentro; mai `parte1` e `parte2`, mai righe unite per stare nel limite.
+- **Un file nuovo** va nella cartella del suo componente, con una riga nel README di quella cartella (in inglese e in italiano) e nella tabella qui sopra. Un componente nuovo: cartella, README bilingue, riga nel `README.md` principale in tutte e due le lingue e riga qui.
+- **Niente file sciolti** fuori dalle cartelle.
+- Spostato, rinominato o tolto un file, si aggiornano nello stesso commit README, questa tabella e i percorsi scritti altrove (prove, script, commenti, i `CLAUDE.md` delle altre due repo).
+- Lo controlla `tests/folders.py` (si prova anche sul Raspberry: `python3 tests/folders.py`), che su GitHub ferma la build.
+- I moduli si dichiarano in `main.rs` con `#[path = "cartella/file.rs"]`, e nel codice restano `crate::api`, mai `crate::core::api`.
+- Un modulo diviso è una cartella: `window/app/mod.rs` e `writing/composer/mod.rs` tengono tipi e stato, i pezzi cominciano con `use super::*`, ciò che si passano è `pub(super)` e le prove stanno in `tests.rs`. Da fuori restano `crate::app` e `crate::composer`.
+- I percorsi di `include_str!` partono dal file che li scrive: spostandolo vanno corretti.
+- `ui/` (le finestre in Slint) e `texts/` (le traduzioni, che sono dati e non codice) restano come sono.
+- La stessa regola vale nelle tre repo: `posta-webui` (`folders.test.ts`), `posta-android` e `posta-windows` (`folders.py`).
 
 ## Com'è fatto
 
 - `ui/*.slint`: finestra, elenco, lettura (`mail.slint`), scrittura (`compose.slint`), pagine a schede (`sheet.slint`).
-- `app.rs`: stato e comandi. `sheet.rs`: motore delle pagine a schede; una pagina è una funzione `fn(&Rc<App>)` che si ridisegna da capo, quello che si scrive resta in `sheet::v`.
+- `window/app/`: stato e comandi. `sheet.rs`: motore delle pagine a schede; una pagina è una funzione `fn(&Rc<App>)` che si ridisegna da capo, quello che si scrive resta in `sheet::v`.
 - Le WebView stanno sempre sopra il resto: `mail-visible` e `editor-visible` le nascondono quando un menu, una domanda o un foglio le copre.
 - Mentre si scrive il testo non deve mai sparire: menu e domande (programmare, pixel, bozza, link) sono in `panel.rs` e li disegna la pagina del testo stesso (`posta.pannello` in `editor.js`), con un velo nella finestra (`s-veil`). Un menu nostro che scende sul testo lo spinge in basso (`pushed`); accanto a una mail aperta i menu si aprono sopra l'elenco (`menu-beside`).
-- Destinatari: ogni indirizzo finito è un riquadro (`chips` in `composer.rs`, `People` in `compose.slint`), nella finestra resta solo quello che si sta scrivendo.
+- Destinatari: ogni indirizzo finito è un riquadro (`chips` in `writing/composer/fields.rs`, `People` in `compose.slint`), nella finestra resta solo quello che si sta scrivendo.
 - Dall'elenco dei pixel di lettura si apre la mail esatta (`see_sent` in `more.rs`, `/api/tracked/open`, dal server 1.19.2); l'oggetto si cerca solo se il server non risponde o non la trova.
 - La testata della mail (`header.rs`: tasto indietro, "Altro", pixel, risposte, avvisi) è disegnata dentro la pagina, in uno shadow root, perché niente di nativo può stare sopra una WebView. Non ha script: i menu sono `<details>` e i comandi sono collegamenti `posta:<parola>/<comando>`, con una parola casuale che la mail non può conoscere (`App::header_command`).
 - Allegati (`App::attachment`, `file.rs`): cartella scelta o Download, quali si aprono da soli (`file::opens`, mai dallo spam). Il tasto destro è solo su Windows (`right_click` in `page.rs`, menu di WebView2). La fattura è un foglio sopra la mail, dentro la stessa pagina (`Header::invoice_sheet`); la legge il server.
@@ -41,7 +70,7 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 - Consumi (1.21.2): `reqwest` con `gzip` (il server comprime già); a finestra nascosta `refresh_later` chiede solo `api/folders` e segna `missed`, il resto quando torna (`watch_away`, `front_as`), e le notizie del server fanno un aggiornamento al secondo al più; dopo `AWAY` nascosta la WebView della mail si chiude (`Page::let_go`) e si rifà alla prossima occhiata; il giro della finestra va a 16 ms solo se serve, altrimenti 250 ms (`App::still`); `Stash::write_down` salta quello che è uguale all'ultima scrittura; le foto della testata stanno in memoria (`photo_bytes`).
 
 - Impostazioni in sezioni (`sections.rs`), con nomi, ordine e colori identici a sito e Android, più "Questo computer": si cambiano nelle tre repo insieme. Una scelta nuova va nella sezione che dice dove se ne vede l'effetto. "Accessi e aggiornamenti" la vedono tutti (dalla 1.20.0): versione e aggiornamenti in cima, Google e Microsoft solo per chi gestisce (`sections::shown`). Il menu sta accanto alla pagina, o sopra se è stretta; `sheet::slide` tiene la pagina lasciata finché scorre via.
-- Tasto che nasconde la colonna centrale, l'elenco delle mail (1.21.0, chiesto dall'utente, uguale a `columns.ts` e `ColumnsButton.tsx` del sito): `list-hidden` e `can-hide` in `mail.slint`, `hide_list` in `app.rs`, `list_hidden` in `header.rs`. Il tasto sta solo sopra l'elenco, e nella mail soltanto mentre l'elenco è nascosto. Con tre colonne nasconde l'elenco fino alla chiusura di Posta; con due colonne o sotto i 900 punti non c'è. Scegliere le colonne nelle impostazioni lo riporta. Il passo `testata colonne` delle fotografie lo controlla.
+- Tasto che nasconde la colonna centrale, l'elenco delle mail (1.21.0, chiesto dall'utente, uguale a `columns.ts` e `ColumnsButton.tsx` del sito): `list-hidden` e `can-hide` in `mail.slint`, `hide_list` in `window/app/reading.rs`, `list_hidden` in `header.rs`. Il tasto sta solo sopra l'elenco, e nella mail soltanto mentre l'elenco è nascosto. Con tre colonne nasconde l'elenco fino alla chiusura di Posta; con due colonne o sotto i 900 punti non c'è. Scegliere le colonne nelle impostazioni lo riporta. Il passo `testata colonne` delle fotografie lo controlla.
 - Uno `ScrollView` con dentro un nostro componente (non un layout diretto) vuole `content-height` scritto a mano, altrimenti non scorre: era successo alle pagine delle impostazioni nella 1.17.0. Vuole anche `x: 0; y: 0`, altrimenti una pagina più corta della finestra viene centrata e perde la cima (fino alla 1.19.1). Il passo `scorri` delle fotografie ferma la build se la pagina resta in cima, il passo `altro` se non comincia dall'alto.
 - Icona accanto all'orologio (`tray.rs`, `Tray` in `mail.slint`): menu col tasto destro, con "Disabilita notifiche" (spunta = spente, richiesta dall'utente). Le spunte sono legate con `<=>`: con `:` al primo clic Slint scioglie il legame e non seguono più le impostazioni.
 
@@ -59,7 +88,7 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 
 - Anteprima del testo (1.21.4): il server manda l'inizio del testo con la mail citata; `own_words` in `popups.rs` la taglia a "Il … ha scritto:" e simili (con una data dentro), alle intestazioni di Outlook e alle righe con `>`, per tutti e due gli stili. Se resta vuota si tiene il testo intero.
 - Porta unica `popups::arrive`: legge quello che manda il server e smista tra `notifications.rs` (sistema) e la nostra finestra. Con più mail insieme il server manda `items`, una per una: valgono quelle, e il riassunto solo se mancano (server vecchio, più di 15 mail). Il server non è stato toccato: il testo arriva già senza HTML.
-- `Queue` in `src/popups.rs` decide gruppi, righe e schede senza finestre, con le prove. `ui/popup.slint`: `NoticeBox` è lo stesso componente sullo schermo e nell'anteprima, che usa le caselle vere e segue "Cosa mostrano".
+- `Queue` in `src/notices/popups.rs` decide gruppi, righe e schede senza finestre, con le prove. `ui/popup.slint`: `NoticeBox` è lo stesso componente sullo schermo e nell'anteprima, che usa le caselle vere e segue "Cosa mostrano".
 - Senza `mail` (riassunti, sicurezza, aggiornamenti) niente azioni, solo "Apri Posta". Se un'azione fallisce la riga resta e dice perché.
 - La finestra **non deve mai prendere la tastiera**: nasce con attributi suoi (`popups::prepare`, solo mentre `OPENING` è acceso) e si ricrea ogni volta, perché da nascosta a visibile Windows la attiverebbe. Su Windows `never_in_front` rimette `WS_EX_NOACTIVATE`, che la libreria ogni tanto toglie; su Linux è fuori dal gestore delle finestre.
 - Niente trasparenza: senza scheda grafica o compositore verrebbe nera. Ogni finestra Slint ha i suoi colori globali: si danno con `App::dress`.
@@ -81,7 +110,7 @@ Mai sul Raspberry: fa tutto GitHub Actions.
 
 - `check.yml`: solo se compila, sui due sistemi, in pochi minuti.
 - `app.yml`: prove, programma, e le schermate di `tests/steps.txt` fotografate contro `tests/fake_server.py` (artefatti `foto-windows` e `foto-linux`: vanno guardate).
-- Sezione Utenti (1.19.0, `src/users.rs`), uguale a `UserSettings.tsx`: si vede solo a chi gestisce un server che dice `role` in `/api/me` (dalla 1.20). Le azioni permesse (`actions`) sono quelle del server, e i testi quelli del sito. La persona con le barre è il pezzo `persona` di `ui/sheet.slint` (`Card::person`, `Card::meters`); le barre si riempiono solo la prima volta. Per le foto: passi `utenti` in `tests/steps.txt`, che aprono una persona e un'azione senza mouse. Le foto nelle risposte arrivano dal server (`remote=0`) e da `embed`.
+- Sezione Utenti (1.19.0, `src/settings/users.rs`), uguale a `UserSettings.tsx`: si vede solo a chi gestisce un server che dice `role` in `/api/me` (dalla 1.20). Le azioni permesse (`actions`) sono quelle del server, e i testi quelli del sito. La persona con le barre è il pezzo `persona` di `ui/sheet.slint` (`Card::person`, `Card::meters`); le barre si riempiono solo la prima volta. Per le foto: passi `utenti` in `tests/steps.txt`, che aprono una persona e un'azione senza mouse. Le foto nelle risposte arrivano dal server (`remote=0`) e da `embed`.
 - `release.yml`: setup (`packaging/setup.nsi`), AppImage, pacchetti di Linux, prove d'installazione; con `pubblica` anche la release con `ultima.txt` firmata.
 - `tests/editor.py`: `editor.js` in un browser vero, con Playwright, anche in locale.
 - Ogni cosa nuova esce con le sue prove, accanto al codice.

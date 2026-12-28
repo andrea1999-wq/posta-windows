@@ -11,6 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
+      # Folders, READMEs and length of the files.
+      - if: runner.os == 'Linux'
+        run: python3 tests/folders.py
       - uses: actions/cache/restore@v6
         with: { path: "~/.cargo/registry\ntarget", key: "c-${{ matrix.os }}-${{ github.run_id }}", restore-keys: "c-${{ matrix.os }}-" }
       - if: runner.os == 'Linux'
