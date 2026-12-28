@@ -4448,7 +4448,7 @@ dependencies = [
 
 [[package]]
 name = "posta-app"
-version = "0.39.0"
+version = "0.39.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4473,6 +4473,7 @@ dependencies = [
  "slint",
  "slint-build",
  "tokio",
+ "webkit2gtk",
  "webpki-roots",
  "webview2-com",
  "windows",

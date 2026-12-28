@@ -60,6 +60,8 @@ fn free(dir: &Path, label: &str) -> std::io::Result<(std::fs::File, PathBuf)> {
     }
     Err(std::io::ErrorKind::AlreadyExists.into())
 }
+/// A new file, empty, for whoever writes it by itself.
+pub fn reserve(dir: &Path, label: &str) -> std::io::Result<PathBuf> { std::fs::create_dir_all(dir)?; Ok(free(dir, label)?.1) }
 fn temporary() -> PathBuf { std::env::temp_dir().join("posta-app-allegati") }
 pub fn downloads() -> PathBuf { dirs::download_dir().or_else(dirs::home_dir).unwrap_or_else(std::env::temp_dir) }
 /// Where attachments go. True: the chosen folder is gone (a disk taken out, say), and it's Download in its place.

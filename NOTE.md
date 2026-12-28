@@ -1,23 +1,17 @@
-PC app: the letters are those of the website again, and the message list can be hidden
+PC app: PDFs and electronic invoices are read inside Posta again, and unsubscribing says it's done
 
-- **Windows: the same letters as the website.** On Windows 11 the app uses Segoe UI Variable, with the sizes and titles of the website, and strokes as strong as in the browser.
-- **Hide the list.** With three columns, a button next to the title hides the list and the message takes all the room; the same button at the top of the message brings it back.
-- **Less work next to the clock.** With the window closed Posta only refreshes the unread counts, and after five minutes it frees the memory of the open message. Answers from the server travel compressed.
-- **Drawing the window**, in Settings, This computer: the graphics card, or the processor, which uses less memory.
-- **Notifications of replies**, on every device: only what was written, without the quoted message.
-- Messages from some shops no longer cut the page, clicking the open message again no longer makes it flicker, and on Linux two fingers enlarge only the message.
-
-Thanks to vinciraia99 for the PC app these come from.
+- **PDFs inside the PC app.** A click opens an attached PDF over the window, with zoom, links and protected files, as on the website. In Settings, Reading, you can turn it off: PDFs then open with the computer's own program.
+- **Electronic invoices in the PC app.** "Read invoice" is now a button next to the file, and opens the same full page as on the website, for XRechnung, ZUGFeRD, FatturaPA and the others.
+- **Export to PDF in the PC app**, from the menu of the message and on top of an invoice.
+- **Unsubscribe, on every device.** Once the request is accepted the strip says you are unsubscribed, without a button to press again, also when the message is opened later and in the other messages of that sender. If they still write after three days the button comes back.
+- Messages with a sender that may be forged now say so before unsubscribing in the PC app too.
 
 ---
 
-App per PC: le lettere tornano quelle del sito, e l'elenco si può nascondere
+App per PC: PDF e fatture elettroniche si leggono di nuovo dentro Posta, e la disiscrizione dice quando è fatta
 
-- **Windows: le stesse lettere del sito.** Su Windows 11 l'app usa Segoe UI Variable, con le misure e i titoli del sito e i tratti marcati come nel browser.
-- **Nascondi l'elenco.** Con tre colonne un tasto accanto al titolo nasconde l'elenco e la mail prende tutto lo spazio; lo stesso tasto in alto nella mail lo riporta.
-- **Meno lavoro accanto all'orologio.** Con la finestra chiusa Posta aggiorna solo i numeri dei non letti, e dopo cinque minuti libera la memoria della mail aperta. Le risposte del server viaggiano compresse.
-- **Disegno della finestra**, in Impostazioni, Questo computer: la scheda grafica, o il processore, che usa meno memoria.
-- **Avvisi delle risposte**, su ogni dispositivo: solo quello che è stato scritto, senza la mail citata.
-- Le mail di alcuni negozi non tagliano più la pagina, cliccare di nuovo la mail aperta non la fa più sfarfallare, e su Linux due dita ingrandiscono solo la mail.
-
-Grazie a vinciraia99 per l'app per PC da cui arrivano.
+- **PDF dentro l'app per PC.** Un clic apre il PDF allegato sopra la finestra, con ingrandimento, collegamenti e file protetti, come sul sito. In Impostazioni, Lettura, si può spegnere: allora i PDF si aprono con il programma del computer.
+- **Fatture elettroniche nell'app per PC.** «Leggi fattura» è ora un pulsante accanto al file e apre la stessa pagina completa del sito, per XRechnung, ZUGFeRD, FatturaPA e le altre.
+- **Esporta in PDF nell'app per PC**, dal menu del messaggio e in cima alla fattura.
+- **Disiscriviti, su ogni dispositivo.** Accettata la richiesta, la striscia dice che sei disiscritto, senza più il tasto da premere, anche riaprendo la mail e nelle altre di quel mittente. Se dopo tre giorni scrive ancora, il tasto torna.
+- Anche l'app per PC ora avvisa, prima di disiscriverti, se il mittente potrebbe essere falso.

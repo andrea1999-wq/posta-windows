@@ -106,6 +106,7 @@ pub fn reading(a: &Rc<App>) {
     c.icon_button("tasto2", "i_folder", tr!("Scegli la cartella…"), |a| a.run(async { Ok(rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())) }, |a, r| if let Ok(Some(d)) = r { a.store.change(|i| i.folder = Some(d)); if sheet::here("impostazioni/lettura") { reading(a) } }));
     if i.folder.is_some() { c.icon_button("tasto2", "", tr!("Torna a Download"), |a| { a.store.change(|i| i.folder = None); reading(a) }); }
     c.caption(tr!("Solo su questo computer. “Scarica tutti” ci crea una cartella con l’oggetto della mail."));
+    c.tab(); c.yes(tr!("Leggi i PDF dentro Posta"), tr!("Spento, un clic li apre con il programma predefinito."), i.pdf_inside, |a, yes| { a.store.change(|i| i.pdf_inside = yes); reading(a) });
     c.tab(); c.heading(tr!("Apri da soli, appena scaricati"));
     c.yes("PDF", "", i.open_pdf, |a, yes| { a.store.change(|i| i.open_pdf = yes); reading(a) });
     c.yes(tr!("Word, Excel, PowerPoint, Visio e simili"), "", i.open_office, |a, yes| { a.store.change(|i| i.open_office = yes); reading(a) });

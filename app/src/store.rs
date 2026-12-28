@@ -51,6 +51,8 @@ pub struct Settings {
     #[serde(rename = "disegno")] pub renderer: String,
     /// What opens by itself once downloaded.
     #[serde(rename = "apri_pdf")] pub open_pdf: bool,
+    /// A click on an attached PDF: read here, or by the program of the computer.
+    #[serde(rename = "pdf_dentro")] pub pdf_inside: bool,
     #[serde(rename = "apri_documenti")] pub open_office: bool,
     #[serde(rename = "apri_programmi")] pub open_programs: bool,
     #[serde(rename = "apri_archivi")] pub open_archives: bool,
@@ -69,7 +71,7 @@ pub struct Settings {
 }
 impl Default for Settings {
     fn default() -> Self {
-        Settings { renderer: CARD.into(), offline: false, offline_days: 30, folder: None, open_pdf: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), open_large: false, repo: None, calendar_view: 0, latest_calendar: String::new(), reminders: vec![30], a_meta: None }
+        Settings { renderer: CARD.into(), offline: false, offline_days: 30, folder: None, open_pdf: true, pdf_inside: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), open_large: false, repo: None, calendar_view: 0, latest_calendar: String::new(), reminders: vec![30], a_meta: None }
     }
 }
 pub const SOFTWARE: &str = "software";

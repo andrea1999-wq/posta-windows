@@ -35,6 +35,8 @@ mod sections;
 mod settings;
 mod notifications;
 mod page;
+mod pdf;
+mod export;
 mod popups;
 #[cfg(debug_assertions)]
 mod walkthrough;

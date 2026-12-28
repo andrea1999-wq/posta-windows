@@ -36,8 +36,6 @@ pub struct Header {
     pub addresses: Vec<(String, Vec<(String, String)>)>, pub when: String,
     /// The list is hidden by its button: here is the one that brings it back. Side by side it's only over the list.
     pub list_hidden: bool,
-    /// The invoice open over the message, as the server divided it.
-    pub invoice: Option<(usize, serde_json::Value)>,
     /// bottom, caption, muted, border, accent, full, danger, veil.
     pub tints: [Color; 8], pub zoom: f32,
 }
@@ -94,24 +92,6 @@ impl Header {
         if let Some((e, on)) = &i.always { o += &row(button("h tick", e, if *on { "" } else { "<u></u>" })); }
         o + "</div></div>"
     }
-    /// Over the message, closed by a click outside.
-    fn invoice_sheet(&self, n: usize, d: &serde_json::Value) -> String {
-        let close = |class: &str, inner: &str| self.link(class, "fattura/chiudi", &tr!("Chiudi"), inner);
-        let list = |v: &serde_json::Value| v.as_array().cloned().unwrap_or_default();
-        let text = |v: &serde_json::Value| esc(v.as_str().unwrap_or(""));
-        let mut o = format!("<div class=\"v\">{}<div class=\"x\" role=\"dialog\">", close("", ""));
-        for (k, i) in list(&d["invoices"]).iter().enumerate() {
-            let about = [text(&i["date"]), text(&i["format"]), if i["signed"] == true { esc(&tr!("Firmata (firma non verificata)")) } else { String::new() }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
-            let push = if k == 0 { self.link("i", &format!("file/{n}/salva"), &tr!("Scarica"), &glyph("i_download")) + &close("i", &glyph("i_close")) } else { String::new() };
-            let _ = write!(o, "<header><div><h2>{}</h2><small>{about}</small></div><b class=\"tot\">{}</b>{push}</header>", text(&i["title"]), text(&i["total"]));
-            for z in list(&i["sections"]) {
-                let _ = write!(o, "<h3>{}</h3><dl>", text(&z["title"]));
-                for r in list(&z["rows"]) { let note = text(&r["note"]); let _ = write!(o, "<div><dt>{}{}</dt><dd>{}</dd></div>", text(&r["label"]), if note.is_empty() { note } else { format!("<small>{note}</small>") }, text(&r["value"])); }
-                o += "</dl>";
-            }
-        }
-        o + &format!("<p class=\"note\"><small>{}</small></p></div></div>", text(&d["warning"]))
-    }
     pub fn html(&self) -> String { format!("<posta-header><template shadowrootmode=\"open\">{}</template></posta-header>", self.inner()) }
     /// To draw the header again under a message that stays where it is.
     pub fn inner(&self) -> String {
@@ -137,13 +117,13 @@ h1{{font-family:'Segoe UI Variable Display',system-ui,'Segoe UI',Roboto,sans-ser
 .p>summary{{list-style:none}}.p>summary::-webkit-details-marker{{display:none}}.i>span{{display:grid;place-items:center;width:100%;height:100%}}.p[open]>.i{{filter:none}}.p[open]>.i::before{{content:\"\";position:fixed;inset:0;z-index:2;cursor:default}}\
 .e{{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px}}.e:hover{{background:{veil}}}.e span{{overflow-wrap:anywhere}}.red{{color:{danger}}}.o summary{{cursor:pointer;padding:6px 0;color:{muted};font-size:13px;font-weight:600}}hr{{border:0;border-top:1px solid {border};margin:4px -24px 0}}\
 @media(max-width:560px){{.a:not(.first){{padding:0;width:42px;justify-content:center}}.a:not(.first) span{{display:none}}}}@media print{{.f,.px,.s{{display:none}}.w{{padding-top:0}}}}@media(prefers-reduced-motion:reduce){{.m{{animation:none}}}}\
-.v{{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:24px}}.v>a{{position:absolute;inset:0;background:rgba(10,12,20,.42)}}.x{{position:relative;width:min(640px,100%);max-height:100%;overflow:auto;border-radius:22px;padding:20px 22px;background:{bottom};border:1px solid {border};box-shadow:0 16px 48px rgba(0,0,0,.34);animation:in .15s}}\
-.x header{{display:flex;align-items:flex-start;gap:12px}}.x header>div{{flex:1;min-width:0}}.x h2{{font-size:19px;line-height:1.3;margin:0;overflow-wrap:anywhere}}.x h3{{font-size:13px;margin:16px 0 6px;color:{muted}}}.x .tot{{font-size:19px;color:{accent};white-space:nowrap}}.x dl{{margin:0;border-radius:14px;background:{veil};padding:5px 14px}}.x dl>div{{display:flex;gap:14px;justify-content:space-between;padding:5px 0}}.x dt{{overflow-wrap:anywhere}}.x dt small{{display:block}}.x dd{{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}}.x .note{{margin:14px 0 0}}</style><div class=\"w\">", self.zoom);
+</style><div class=\"w\">", self.zoom);
         let _ = write!(o, "<div class=\"f\" style=\"left:12px;top:12px\">{}</div>", self.link("i", "back", &tr!("Chiudi il messaggio"), &glyph("i_back")));
         if !self.attached {
             let columns = if self.list_hidden { self.link("i", "colonne", &tr!("Mostra l'elenco accanto al messaggio"), &glyph("i_columns3")) } else { String::new() };
             let _ = write!(o, "<div class=\"f\" style=\"right:16px;top:12px\">{columns}{}</div>", popup("i", "m", &tr!("Altro"), "i_dots", &self.entries(&self.menu)));
         }
+        else { let _ = write!(o, "<div class=\"f\" style=\"right:16px;top:12px\">{}{}</div>", self.link("i", "stampa", &tr!("Stampa"), &glyph("i_print")), self.link("i", "esporta", &tr!("Esporta in PDF"), &glyph("i_pdf"))); }
         let answer = |class: &str, id: &str, i: &str, t: String| self.link(class, id, &t, &format!("{}<span>{}</span>", glyph(i), esc(&t)));
         if !self.attached { let _ = write!(o, "<div class=\"f\" style=\"right:16px;bottom:16px\">{}{}{}</div>", answer("a", "inoltra", "i_forward", tr!("Inoltra")), if self.to_all { answer("a", "tutti", "i_reply_all", tr!("Rispondi a tutti")) } else { String::new() }, answer("a first", "rispondi", "i_reply", tr!("Rispondi"))); }
         let _ = write!(o, "<h1>{}</h1>", esc(&self.subject));
@@ -165,13 +145,13 @@ h1{{font-family:'Segoe UI Variable Display',system-ui,'Segoe UI',Roboto,sans-ser
                 let (n, pdf) = (a.position, crate::file::kind(&a.label) == Some(crate::file::Kind::Pdf));
                 let link = |what_is: &str, hint: &str, inner: &str| self.link("", &format!("file/{n}/{what_is}"), hint, inner);
                 let main = link(if a.invoice && !pdf { "fattura" } else { "apri" }, &a.label, &format!("{}<span>{}</span><small>{}</small>", glyph(if a.invoice && !pdf { "i_receipt" } else { &a.glyph }), esc(&a.label), esc(&a.weight)));
-                let _ = write!(o, "<div class=\"c\">{main}{}{}</div>", if a.invoice && pdf { link("fattura", &tr!("Vedi la fattura"), &glyph("i_receipt")) } else { String::new() }, link("salva", &tr!("Scarica"), &glyph("i_download")));
+                let read = if a.invoice { let t = tr!("Leggi fattura"); link("fattura", &t, &format!("{}<b>{}</b>", glyph("i_receipt"), esc(&t))) } else { String::new() };
+                let _ = write!(o, "<div class=\"c\">{main}{read}{}</div>", link("salva", &tr!("Scarica"), &glyph("i_download")));
             }
             if self.attachments.len() > 1 { let t = tr!("Scarica tutti ({0})", self.attachments.len()); let _ = write!(o, "<div class=\"c\">{}</div>", self.link("", "file/0/tutti", &t, &format!("{}<span>{}</span>", glyph("i_download"), esc(&t)))); }
             o += "</div>";
         }
         o += "<hr>";
-        if let Some((n, d)) = &self.invoice { o += &self.invoice_sheet(*n, d) }
         o + "</div>"
     }
 }
@@ -226,17 +206,13 @@ mod tests {
     }
     #[test]
     fn attachments_and_invoices() {
-        use serde_json::json;
         let a = |position: usize, label: &str, invoice: bool| Attachment { position, label: label.into(), invoice, ..Default::default() };
         let mut h = sample();
         h.attachments = vec![a(2, "x.xml", true)];
-        assert!(h.html().contains("posta:w0/file/2/fattura") && !h.html().contains("file/2/apri") && !h.html().contains("tutti"));
+        assert!(h.html().contains("posta:w0/file/2/fattura") && h.html().contains("<b>Leggi fattura</b>") && !h.html().contains("file/2/apri") && !h.html().contains("tutti"));
         h.attachments = vec![a(0, "x.pdf", true), a(1, "y.zip", false)];
         let t = h.html();
-        assert!(t.contains("file/0/apri") && t.contains("file/0/fattura") && t.contains("file/1/apri") && !t.contains("file/1/fattura") && t.contains("file/0/tutti") && !t.contains("class=\"x\""));
-        h.invoice = Some((0, json!({"warning": "w", "invoices": [{"title": "<script>7", "total": "10", "signed": true, "sections": [{"title": "Totali", "rows": [{"label": "<b>IVA", "value": "2", "note": "su 8"}]}]}]})));
-        let t = h.html();
-        assert!(t.contains("class=\"x\"") && !t.contains("<script") && !t.contains("<b>IVA") && t.contains("su 8") && t.matches("fattura/chiudi").count() == 2);
+        assert!(t.contains("file/0/apri") && t.contains("file/0/fattura") && t.contains("file/1/apri") && !t.contains("file/1/fattura") && t.contains("file/0/tutti"));
     }
     #[test]
     fn addresses_behind_the_names() {

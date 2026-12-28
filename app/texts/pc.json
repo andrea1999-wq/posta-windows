@@ -695,14 +695,6 @@
     "Download all ({0})",
     "Alle herunterladen ({0})"
   ],
-  "Vedi la fattura": [
-    "View the invoice",
-    "Rechnung ansehen"
-  ],
-  "Firmata (firma non verificata)": [
-    "Signed (signature not verified)",
-    "Signiert (Signatur nicht geprüft)"
-  ],
   "La cartella scelta non c’è più: {0} è in Download": [
     "The chosen folder is gone: {0} is in Download",
     "Der gewählte Ordner ist weg: {0} liegt in Download"
@@ -1110,5 +1102,21 @@
   "Torna al messaggio": [
     "Back to the message",
     "Zurück zur Nachricht"
+  ],
+  "Leggi i PDF dentro Posta": [
+    "Read PDFs inside Posta",
+    "PDFs in Posta lesen"
+  ],
+  "Spento, un clic li apre con il programma predefinito.": [
+    "Off, a click opens them with the default program.",
+    "Aus: Ein Klick öffnet sie mit dem Standardprogramm."
+  ],
+  "Non riesco a creare il PDF.": [
+    "Can’t create the PDF.",
+    "Das PDF lässt sich nicht erstellen."
+  ],
+  "Chiedere a {0} di non mandarti più questi messaggi? Il mittente potrebbe essere falso. Se non lo conosci, la richiesta conferma solo che il tuo indirizzo è in uso.": [
+    "Ask {0} to stop sending you these messages? The sender may be forged. If you don’t know them, asking only confirms that your address is in use.",
+    "{0} bitten, dir diese Nachrichten nicht mehr zu schicken? Der Absender könnte gefälscht sein. Wenn du ihn nicht kennst, bestätigt die Anfrage nur, dass deine Adresse benutzt wird."
   ]
 }

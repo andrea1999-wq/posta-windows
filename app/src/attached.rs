@@ -62,7 +62,7 @@ fn fetch(a: &Rc<App>, spot: (Value, String), images: bool) {
         }
     });
 }
-fn turned(a: &Rc<App>) { *a.invoice.borrow_mut() = None; a.invites.borrow_mut().clear(); a.draw_reading(); a.check(false); crate::invites::load(a) }
+fn turned(a: &Rc<App>) { a.invites.borrow_mut().clear(); a.draw_reading(); a.check(false); crate::invites::load(a) }
 /// Back to the message around it.
 pub fn leave(a: &Rc<App>) { let Some(d) = a.outer.borrow_mut().pop() else { return }; *a.read.borrow_mut() = Some(d); turned(a) }
 pub fn images(a: &Rc<App>) { let spot = a.read.borrow().as_ref().map(|d| (d["_root"].clone(), s(d, "_inside").to_string())); if let Some(p) = spot { fetch(a, p, true) } }
@@ -79,7 +79,7 @@ pub fn notes(a: &App, d: &Value) -> Vec<Note> {
         let bad = p["kind"] == "anomaly" || p["kind"] == "receipt" && !matches!(s(p, "receipt"), "accettazione" | "avvenuta-consegna" | "presa-in-carico");
         let action = if inner { tr!("Mostra la busta") } else if original(d).is_some() { tr!("Nascondi la busta") } else { String::new() };
         l.push(Note { id: "busta".into(), glyph: if bad { "i_warning" } else { "i_shield_empty" }.into(), caption: format!("{} {}", pec_label(p), tr!("La firma del gestore non è verificata.")), tint: if bad { c.get_notification() } else { c.get_accent() }, action, other: String::new() });
-    } else if inner { l.push(Note { id: "busta".into(), glyph: "i_back".into(), caption: tr!("Messaggio allegato"), tint: c.get_accent(), action: tr!("Torna al messaggio"), other: String::new() }) }
+    } else if inner { l.push(Note { id: "busta".into(), glyph: "i_back".into(), caption: if d["invoice"] == true { tr!("Fattura") } else { tr!("Messaggio allegato") }, tint: c.get_accent(), action: tr!("Torna al messaggio"), other: String::new() }) }
     if inner && d["invoice"] == true { l.push(Note { id: "conti".into(), glyph: "i_receipt".into(), caption: tr!("Mostrata com'è scritta nel file: conti, mittente e IBAN non sono verificati."), tint: c.get_muted(), ..Default::default() }) }
     l
 }
@@ -92,7 +92,7 @@ pub fn envelope(a: &Rc<App>) {
 /// Who wrote it, as in the header of a message.
 pub fn person(d: &Value) -> header::Person {
     let people = |k: &str| serde_json::from_value::<Vec<Person>>(d[k].clone()).unwrap_or_default();
-    if d["invoice"] == true { return header::Person { who: tr!("Fattura"), initials: "€".into(), ..Default::default() } }
+    if d["invoice"] == true { return header::Person { who: tr!("Fattura"), initials: "€".into(), tint: themes::tint_of("fattura"), ..Default::default() } }
     let who = people("from").into_iter().next().unwrap_or_default();
     let to = people("to").iter().map(|p| p.view().to_string()).collect::<Vec<_>>().join(", ");
     let name = if who.view().is_empty() { tr!("(mittente sconosciuto)") } else { who.view().to_string() };

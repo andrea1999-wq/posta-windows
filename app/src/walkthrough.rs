@@ -63,6 +63,9 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         // The mouse, really: on what the page draws, with `xdotool` in `screenshots.sh`.
         "clicca" => click(a, arg),
         // Two fingers on the touchpad, which xdotool cannot do.
+        "conferma" => { f.set_question_open(false); f.invoke_answer(true) }
+        "esportato" => crate::export::try_out(),
+        "pdf" => crate::pdf::try_out(arg),
         "pizzico" => a.page.try_pinch(),
         "testata" => { a.try_header(arg);
             // Hidden, the list must leave all its room to the message; back, take it again.

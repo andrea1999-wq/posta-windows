@@ -51,6 +51,8 @@ impl Theme {
         c.set_box(if self.dark { mix(self.color(5), self.color(1), 0.09) } else { self.color(1) });
         c.set_danger(self.color(10)); c.set_successo(self.color(11)); c.set_star(self.color(12)); c.set_notification(self.color(13)); c.set_newsletter(self.color(14));
     }
+    /// For the header of a message (`App::tints`).
+    pub fn paper(&self) -> [Color; 8] { [15, 5, 7, 4, 16, 9, 10, 3].map(|n| rgb(self.tints[n])) }
     pub fn sheet(&self) -> document::Colors { let h = |n: usize| format!("#{:06x}", self.tints[n]); document::Colors { bottom: h(15), caption: h(5), link: h(16), border: h(4) } }
 }
 fn mix(a: Color, b: Color, k: f32) -> Color { let m = |a: u8, b: u8| (a as f32 * k + b as f32 * (1.0 - k)).round() as u8; Color::from_rgb_u8(m(a.red(), b.red()), m(a.green(), b.green()), m(a.blue(), b.blue())) }

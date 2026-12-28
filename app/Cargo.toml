@@ -1,6 +1,6 @@
 [package]
 name = "posta-app"
-version = "0.39.0"
+version = "0.39.1"
 edition = "2024"
 license = "AGPL-3.0-only"
 description = "Posta per PC"
@@ -40,12 +40,14 @@ webview2-com = "0.39"
 windows-registry = "0.6"
 
 [build-dependencies]
+flate2 = "1"
 slint-build = "1.19"
 # Not only when building on Windows: the published program is built on Linux.
 winresource = "0.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"
+webkit2gtk = "3.1"
 notify-rust = "4"
 secret-service = { version = "6", features = ["crypto-rust"] }
 

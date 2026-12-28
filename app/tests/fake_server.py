@@ -20,11 +20,12 @@ for n in range(60):
 # One sent with the reading pixel: the list of those opens this very one, whose subject nobody could search for.
 MAIL.append({**MAIL[2], 'accountId': 'casa', 'folder': 'Sent', 'uid': 31, 'messageId': '<1@x>', 'subject': '7', 'from': [{'name': 'Prova', 'address': 'prova@example.com'}], 'to': [{'name': 'Ida Neri', 'address': 'ida@example.org'}], 'seen': True, 'flagged': False, 'hasAttachments': False})
 HTML = {1: '<table width="100%" style="background:#f3efe6"><tr><td align="center"><table width="560" style="background:#ffffff;font-family:sans-serif"><tr><td style="background:#1f5c43;color:#ffffff;padding:28px;font-size:26px;text-align:center">Bottega Verdi</td></tr><tr><td style="padding:28px;color:#333333;font-size:16px;line-height:1.5"><h2>Le novità di dicembre</h2>Tre idee per la tavola delle feste e la spedizione gratuita fino a domenica.<p><a href="https://bottega.example/" style="background:#1f5c43;color:#ffffff;padding:12px 24px;text-decoration:none">Guarda le idee</a></p></td></tr></table></td></tr></table>'}
-CHIESTE = []; SALVATI = {}
+CHIESTE = []; SALVATI = {}; TOLTI = set()
 # What the real server sends for new mail: "una", or several together with "items" one by one; "letta" when it's read elsewhere.
 AVVISI = []
 def avviso(come):
     def uno(c, n, chi, o, t): return {'title': chi, 'body': f'{o}\n{t}', 'tag': f'{c}:{n}', 'url': f'/?open={c}.1.{n}', 'preview': True}
+    if come == 'promemoria': return {'title': 'Riunione', 'body': 'fra 10 minuti · 28 dic 2026, 15:00 – 16:00', 'tag': 'evento:abc', 'url': '/calendar?day=2026-12-28', 'event': True, 'join': 'https://meet.example.com/x'}
     if come == 'letta': return {'type': 'clear', 'tags': ['casa:998']}
     if come == 'una': return {**uno('lavoro', 1000, 'Ada Lovelace', 'Nota sul motore', 'Ti mando gli appunti con la correzione alla tabella: manca solo l’ultima riga, la guardiamo insieme domani mattina?'), 'account': 'prova@lavoro.example'}
     l = [uno('casa', 999, 'Bottega Verdi', 'Le novità di dicembre', 'Tre idee per la tavola'), uno('casa', 998, 'Ida Neri', 'Preventivo', 'Ciao, ecco il preventivo.'), uno('casa', 997, 'Trasporti Rapidi', 'In consegna', 'Arriva oggi')]
@@ -48,6 +49,21 @@ ALTRO = {
     '/api/drives': {'drives': [{'id': 'd1', 'kind': 'google', 'email': 'prova@example.com'}], 'available': []}, '/api/drives/check': {'google': 'none'}, '/api/spam': {'spam': 14, 'ham': 220, 'errors': []},
     '/api/star-rules': [{'id': 'r1', 'all': True, 'conditions': [{'in': 'subject', 'words': 'fattura'}]}], '/api/pixel-allowed': ['novita@bottega.example'], '/api/image-domains': [{'domain': 'example.org', 'display': 'example.org'}],
 }
+
+def pdf(pagine):
+    """A true PDF, with a link on the first page and a font it doesn't carry."""
+    o = [b'<</Type/Catalog/Pages 2 0 R>>', None, b'<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>', b'<</Type/Annot/Subtype/Link/Rect[72 690 300 712]/Border[0 0 0]/A<</S/URI/URI(https://example.com/)>>>>']
+    figli = []
+    for n in range(pagine):
+        s = f'BT /F 28 Tf 72 740 Td (Preventivo, pagina {n + 1}) Tj /F 14 Tf 0 -44 Td (Un collegamento, e poi del testo.) Tj ET'.encode()
+        o += [b'<</Length %d>>stream\n%s\nendstream' % (len(s), s), b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F 3 0 R>>>>/Contents %d 0 R%s>>' % (len(o) + 1, b'/Annots[4 0 R]' if n == 0 else b'')]
+        figli.append(b'%d 0 R' % len(o))
+    o[1] = b'<</Type/Pages/Count %d/Kids[%s]>>' % (pagine, b' '.join(figli))
+    b = b'%PDF-1.4\n'; dove = []
+    for n, x in enumerate(o, 1): dove.append(len(b)); b += b'%d 0 obj%s endobj\n' % (n, x)
+    x = len(b)
+    return b + b'xref\n0 %d\n0000000000 65535 f \n' % (len(o) + 1) + b''.join(b'%010d 00000 n \n' % d for d in dove) + b'trailer<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF' % (len(o) + 1, x)
+PDF = pdf(3)
 
 class R(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
@@ -94,10 +110,13 @@ class R(BaseHTTPRequestHandler):
             l = self.trova({'accountId': d.get('accountId'), 'folder': d.get('folder'), 'uid': int(d.get('uid', 0))})
             if not l: return self.di({'error': 'Il messaggio non è più qui.', 'stale': True}, 404)
             m = l[0]; n = 1000 - m['uid']; h = HTML.get(n % 6)
-            return self.di({**m, 'cc': [{'name': 'Ida Neri', 'address': 'ida@example.org'}, {'name': '', 'address': 'studio@example.net'}] if h else [], 'bcc': [], 'replyTo': [], 'text': m['snippet'] + '\n\nA presto!\n' + m['from'][0]['name'], 'html': h, 'css': '', 'htmlStyle': 'designed' if h else None, 'remoteContentBlocked': 2 if h else 0, 'trackers': {'count': 1, 'names': ['Mailchimp'], 'blocked': True, 'passed': [], 'allowedBy': None} if h else None, 'remoteContentLoaded': False, 'senderDomain': {'domain': m['from'][0]['address'].split('@')[1], 'display': m['from'][0]['address'].split('@')[1]}, 'attachments': [{'filename': 'preventivo.pdf', 'mimeType': 'application/pdf', 'size': 182000, 'index': 0, 'inline': False}, {'filename': 'IT01234567890_00012.xml', 'mimeType': 'application/xml', 'size': 5400, 'index': 1, 'inline': False, 'invoice': True}] if m['hasAttachments'] else [], **({'unsubscribe': {'kind': 'clic', 'host': 'bottega.example'}} if h else {})})
+            tolto = {'unsubscribedAt': iso(time.time())} if m['from'][0]['address'] in TOLTI else {}
+            return self.di({**m, **tolto, 'cc': [{'name': 'Ida Neri', 'address': 'ida@example.org'}, {'name': '', 'address': 'studio@example.net'}] if h else [], 'bcc': [], 'replyTo': [], 'text': m['snippet'] + '\n\nA presto!\n' + m['from'][0]['name'], 'html': h, 'css': '', 'htmlStyle': 'designed' if h else None, 'remoteContentBlocked': 2 if h else 0, 'trackers': {'count': 1, 'names': ['Mailchimp'], 'blocked': True, 'passed': [], 'allowedBy': None} if h else None, 'remoteContentLoaded': False, 'senderDomain': {'domain': m['from'][0]['address'].split('@')[1], 'display': m['from'][0]['address'].split('@')[1]}, 'attachments': [{'filename': 'preventivo.pdf', 'mimeType': 'application/pdf', 'size': 182000, 'index': 0, 'inline': False}, {'filename': 'IT01234567890_00012.xml', 'mimeType': 'application/xml', 'size': 5400, 'index': 1, 'inline': False, 'invoice': True}] if m['hasAttachments'] else [], **({'unsubscribe': {'kind': 'clic', 'host': 'bottega.example'}} if h else {})})
+        if p == '/api/message/unsubscribe': TOLTI.add(self.trova(v)[0]['from'][0]['address']) if 'uid' in v else None; return self.di({'ok': True})
         if p == '/api/message/check': return self.di({'verdict': 'warning', 'notes': [{'level': 'warning', 'text': 'Il mittente non è verificato.'}]} if HTML.get((1000 - v['uid']) % 6) else {'verdict': 'ok', 'notes': []})
         if p == '/api/attachment/invoice': return self.di({'warning': 'Posta mostra che cosa c’è scritto nel file.', 'invoices': [{'title': 'Fattura 12/2026', 'date': '3 dicembre 2026', 'format': 'FatturaPA', 'signed': True, 'total': '1.220,00 €', 'sections': [{'title': 'Chi vende', 'rows': [{'label': 'Nome', 'value': 'Bottega Verdi S.r.l.'}, {'label': 'Partita IVA', 'value': 'IT01234567890'}]}, {'title': 'Voci', 'lines': True, 'rows': [{'label': 'Piano della cucina in rovere', 'note': '2 × 500,00 € · IVA 22%', 'value': '1.000,00 €'}]}, {'title': 'Totali', 'rows': [{'label': 'Imponibile', 'value': '1.000,00 €'}, {'label': 'IVA', 'value': '220,00 €'}, {'label': 'Totale', 'value': '1.220,00 €'}]}]}]})
-        if p == '/api/attachment': return self.di(b'%PDF-1.4 prova')
+        if p == '/api/attachment': return self.di(PDF)
+        if p == '/api/eml': return self.di({'invoice': True, 'subject': 'Rechnung RE-17', 'from': [], 'to': [], 'cc': [], 'date': None, 'text': None, 'html': '<div class="fe"><h2>Rechnung RE-17</h2><div class="chi"><div><h3>Verkäufer</h3><b>Muster GmbH</b><br>Beispielweg 1</div><div><h3>Käufer</h3><b>Ida Neri</b></div></div><h3>Positionen</h3><table><tr><td>Beratung<br><small>3 Std. × 80,00 €</small></td><td class="n">240,00 €</td></tr></table><h3>Summen</h3><table class="tot"><tr><td>Zu zahlen</td><td class="n">285,60 €</td></tr></table></div>', 'css': '.fe .chi{display:flex;gap:32px}.fe table{width:100%}.fe td.n{text-align:right}', 'htmlStyle': 'simple', 'remoteContentBlocked': 0, 'attachments': []})
         if p == '/api/topics': return self.di({'available': True, 'on': True, 'preparing': False, 'removed': 0, 'suggestions': [{'name': 'Banca Esempio', 'words': '@banca.example'}], 'topics': [{'id': 't1', 'name': 'Acquisti', 'unread': 1, 'total': 12, 'hidden': False, 'rules': []}]})
         if p == '/api/starred/unread': return self.di({'unread': 1})
         if p == '/api/searches': return self.di(['da:ada@example.com', 'preventivo'])
