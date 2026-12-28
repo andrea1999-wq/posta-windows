@@ -999,5 +999,16 @@
   "Quando avvisarti e che cosa mostrare": "Wann du benachrichtigt wirst und was zu sehen ist",
   "Password, verifica in due passaggi e passkey": "Passwort, Bestätigung in zwei Schritten und Passkeys",
   "Chi può usare la tua posta al posto tuo": "Wer deine E-Mails für dich nutzen darf",
-  "Google e Microsoft, per tutto il server": "Google und Microsoft, für den ganzen Server"
+  "Google e Microsoft, per tutto il server": "Google und Microsoft, für den ganzen Server",
+  "Invito creato": "Einladung erstellt",
+  "Un invitato si è iscritto": "Eine eingeladene Person ist beigetreten",
+  "Utente eliminato": "Benutzer gelöscht",
+  "Collegamento di rientro creato": "Link für neuen Zugang erstellt",
+  "Chi gestisce il server ha creato un collegamento per farti rientrare": "Wer den Server verwaltet, hat einen Link erstellt, damit du wieder hineinkommst",
+  "Gestore nominato": "Verwalter ernannt",
+  "Gestione tolta": "Verwaltung entzogen",
+  "Ora gestisci anche tu il server": "Du verwaltest jetzt auch den Server",
+  "Non gestisci più il server": "Du verwaltest den Server nicht mehr",
+  "Server ceduto": "Server abgegeben",
+  "Il server ora è tuo": "Der Server gehört jetzt dir"
 }

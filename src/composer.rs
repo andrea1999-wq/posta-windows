@@ -140,7 +140,7 @@ fn from_message(a: &Rc<App>, mail_ref: MailRef, how: fn(&App, &Value) -> Start) 
     if !free(a) { return }
     let round = placeholder(a);
     let api = a.api.clone();
-    // To quote it the version without outside pictures is needed: they must not end up in the reply.
+    // To quote it nothing is downloaded from outside; the pictures already seen are there all the same (server 1.20).
     a.run(async move { let mut d = api.load(&format!("api/message?{}&remote=0", state::asked_for(&mail_ref))).await?; crate::app::embed(&api, &mail_ref, &mut d).await; Ok(d) }, move |a, r| {
         if st(|s| s.round) != Some(round) { return }
         match r { Ok(d) => { let i = how(a, &d); fill(a, i) } Err(e) => { via(a); a.mistake(&e) } }

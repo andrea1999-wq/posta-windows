@@ -21,7 +21,19 @@ fn event(k: &str) -> String {
     match k {
         "login" => tr!("Accesso con la password"), "passkey-login" => tr!("Accesso con passkey"), "app-login" => tr!("Accesso dell'app dal browser"), "recovery-login" => tr!("Accesso con un codice di recupero"), "registered" => tr!("Utente creato"), "wrong-password" => tr!("Password sbagliata"),
         "wrong-code-once" => tr!("Password giusta, codice sbagliato"), "wrong-code" => tr!("Password giusta, codice sbagliato più volte"), "login-blocked" => tr!("Troppi tentativi: accesso bloccato per un po'"), "password-changed" => tr!("Password cambiata"), "sessions-closed" => tr!("Altri dispositivi scollegati"),
-        "2fa-on" => tr!("Verifica in due passaggi attivata"), "2fa-off" => tr!("Verifica in due passaggi disattivata"), "passkey-added" => tr!("Passkey aggiunta"), "passkey-removed" => tr!("Passkey tolta"), "assistant-added" => tr!("Assistente collegato"), "assistant-removed" => tr!("Assistente scollegato"), "reset" => tr!("Accesso reimpostato dal server"), k => k.into(),
+        "2fa-on" => tr!("Verifica in due passaggi attivata"), "2fa-off" => tr!("Verifica in due passaggi disattivata"), "passkey-added" => tr!("Passkey aggiunta"), "passkey-removed" => tr!("Passkey tolta"), "assistant-added" => tr!("Assistente collegato"), "assistant-removed" => tr!("Assistente scollegato"), "reset" => tr!("Accesso reimpostato dal server"),
+        "user-invited" => tr!("Invito creato"),
+        "user-joined" => tr!("Un invitato si è iscritto"),
+        "user-deleted" => tr!("Utente eliminato"),
+        "access-link-made" => tr!("Collegamento di rientro creato"),
+        "access-link" => tr!("Chi gestisce il server ha creato un collegamento per farti rientrare"),
+        "manager-made" => tr!("Gestore nominato"),
+        "manager-removed" => tr!("Gestione tolta"),
+        "manager-on" => tr!("Ora gestisci anche tu il server"),
+        "manager-off" => tr!("Non gestisci più il server"),
+        "owner-given" => tr!("Server ceduto"),
+        "owner-received" => tr!("Il server ora è tuo"),
+        k => k.into(),
     }
 }
 pub fn cards(a: &Rc<App>, c: &mut Card) {

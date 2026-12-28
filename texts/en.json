@@ -999,5 +999,16 @@
   "Quando avvisarti e che cosa mostrare": "When to notify you and what to show",
   "Password, verifica in due passaggi e passkey": "Password, two-step verification and passkeys",
   "Chi può usare la tua posta al posto tuo": "Who can use your mail on your behalf",
-  "Google e Microsoft, per tutto il server": "Google and Microsoft, for the whole server"
+  "Google e Microsoft, per tutto il server": "Google and Microsoft, for the whole server",
+  "Invito creato": "Invitation created",
+  "Un invitato si è iscritto": "Someone you invited joined",
+  "Utente eliminato": "User deleted",
+  "Collegamento di rientro creato": "Link to get back in created",
+  "Chi gestisce il server ha creato un collegamento per farti rientrare": "Whoever manages the server created a link to let you back in",
+  "Gestore nominato": "Manager appointed",
+  "Gestione tolta": "Management removed",
+  "Ora gestisci anche tu il server": "You now manage the server too",
+  "Non gestisci più il server": "You no longer manage the server",
+  "Server ceduto": "Server handed over",
+  "Il server ora è tuo": "The server is now yours"
 }

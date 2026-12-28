@@ -77,6 +77,7 @@ Mai sul Raspberry: fa tutto GitHub Actions.
 
 - `check.yml`: solo se compila, sui due sistemi, in pochi minuti.
 - `app.yml`: prove, programma, e le schermate di `tests/steps.txt` fotografate contro `tests/fake_server.py` (artefatti `foto-windows` e `foto-linux`: vanno guardate).
+- La sezione Utenti (server 1.20) sta solo sul sito, per scelta dell'utente: qui ci sono solo i nomi degli eventi di sicurezza, usciranno con la prossima versione. Le foto nelle risposte arrivano dal server (`remote=0`) e da `embed`.
 - `release.yml`: setup (`packaging/setup.nsi`), AppImage, pacchetti di Linux, prove d'installazione; con `pubblica` anche la release con `ultima.txt` firmata.
 - `tests/editor.py`: `editor.js` in un browser vero, con Playwright, anche in locale.
 - Ogni cosa nuova esce con le sue prove, accanto al codice.
