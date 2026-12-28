@@ -14,7 +14,7 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 
 | Qui | Copia da |
 |---|---|
-| `sections.rs` | `SEZIONI` in `webui/web/src/settings/components/SettingsDialog.tsx` |
+| `sections.rs` | `SEZIONI` in `webui/web/src/settings/components/sections.tsx` |
 | `themes.rs` | `webui/web/src/appearance/themes.ts` |
 | `providers.rs`, `mailboxes.rs` | `webui/web/src/mailboxes/accountForm.ts`, `AccountsDialog.tsx` |
 | `filters.rs` | `server/src/mail/query.rs`, `webui/web/src/list/filters.ts`: si cambiano insieme, nelle tre lingue |

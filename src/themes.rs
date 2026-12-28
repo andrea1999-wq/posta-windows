@@ -1,4 +1,4 @@
-//! The same themes and colours of the site (webui/web/src/styles.css), and the names of the pictures.
+//! The same themes and colours of the site (webui/web/src/styles/themes.css), and the names of the pictures.
 use crate::{C, document};
 use slint::{Color, Image};
 use std::{cell::RefCell, collections::HashMap};
