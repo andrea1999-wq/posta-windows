@@ -12,6 +12,15 @@ pub struct Settings {
     /// Key of the certificate the user confirmed, only if it's self-made.
     #[serde(rename = "chiave")] pub key: Option<String>,
     #[serde(rename = "avvisi")] pub notices: bool,
+    /// The system's, or one of ours (`popups.rs`), and how ours look.
+    #[serde(rename = "avvisi_stile")] pub notice_style: String,
+    #[serde(rename = "avvisi_gruppi")] pub notice_groups: String,
+    #[serde(rename = "avvisi_secondi")] pub notice_seconds: u32,
+    #[serde(rename = "avvisi_restano")] pub notice_stays: bool,
+    #[serde(rename = "avvisi_righe")] pub notice_rows: u32,
+    /// From the top left, in rows of three.
+    #[serde(rename = "avvisi_posto")] pub notice_place: u32,
+    #[serde(rename = "avvisi_aspettano")] pub notice_waits: bool,
     /// Number of the latest notification received.
     #[serde(rename = "ultimo")] pub latest: i64,
     /// Asks for Windows Hello to open the mail.
@@ -51,7 +60,7 @@ pub struct Settings {
 }
 impl Default for Settings {
     fn default() -> Self {
-        Settings { folder: None, open_pdf: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, notices: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
+        Settings { folder: None, open_pdf: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
     }
 }
 impl Settings {
@@ -70,6 +79,7 @@ impl Store {
         let mut i: Settings = std::fs::read(dir.join("impostazioni.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         i.key = i.key.filter(|k| net::valid_key(k));
         i.zoom = i.zoom.clamp(80, 130); i.interface = i.interface.clamp(80, 130); i.preview_lines = i.preview_lines.min(5);
+        i.notice_seconds = i.notice_seconds.clamp(2, 3600); i.notice_rows = i.notice_rows.clamp(1, 20); i.notice_place = i.notice_place.min(5);
         let s = std::fs::read(dir.join("accesso")).ok().and_then(|b| reopen(&b)).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Store { dir, i: Mutex::new(i), s: Mutex::new(s) }
     }
@@ -145,12 +155,13 @@ mod tests {
     fn they_stay_and_sign_in_is_apart() {
         let dir = test_folder("dati");
         let d = Store::open(dir.clone());
-        d.change(|i| { i.addr = "https://posta.example.com/".into(); i.zoom = 500; i.interface = 10; i.preview_lines = 9 });
+        d.change(|i| { i.addr = "https://posta.example.com/".into(); i.zoom = 500; i.interface = 10; i.preview_lines = 9; i.notice_seconds = 0; i.notice_place = 40 });
         d.enter(Some("__Host-posta=segreto".into()));
         let k = d.stash_key();
         let d = Store::open(dir.clone());
         assert_eq!((d.load().zoom, d.load().url().unwrap().as_str().to_string()), (130, "https://posta.example.com/".into()));
         assert_eq!((d.load().interface, d.load().preview_lines, d.load().text_zoom(), d.load().pc_tint), (80, 5, 1.04, false));
+        assert_eq!((d.load().notice_seconds, d.load().notice_place, d.load().notice_style.as_str()), (2, 5, "sistema"));
         assert_eq!((d.sign_in().as_deref(), d.stash_key()), (Some("__Host-posta=segreto"), k));
         assert!(!std::fs::read_to_string(dir.join("impostazioni.json")).unwrap().contains("segreto"));
         d.expired("altro"); assert!(d.sign_in().is_some());

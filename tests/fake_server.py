@@ -19,6 +19,14 @@ for n in range(60):
                  'date': iso(ORA - n * 9000), 'arrived': int((ORA - n * 9000) * 1000), 'snippet': t, 'seen': n > 4 or n == 2, 'flagged': n in (2, 8), 'answered': n == 5, 'draft': False, 'hasAttachments': n % 6 == 2, 'size': 4000, 'category': 'newsletter' if n % 6 == 1 else 'person'})
 HTML = {1: '<table width="100%" style="background:#f3efe6"><tr><td align="center"><table width="560" style="background:#ffffff;font-family:sans-serif"><tr><td style="background:#1f5c43;color:#ffffff;padding:28px;font-size:26px;text-align:center">Bottega Verdi</td></tr><tr><td style="padding:28px;color:#333333;font-size:16px;line-height:1.5"><h2>Le novità di dicembre</h2>Tre idee per la tavola delle feste e la spedizione gratuita fino a domenica.<p><a href="https://bottega.example/" style="background:#1f5c43;color:#ffffff;padding:12px 24px;text-decoration:none">Guarda le idee</a></p></td></tr></table></td></tr></table>'}
 CHIESTE = []; SALVATI = {}
+# What the real server sends for new mail: "una", or several together with "items" one by one; "letta" when it's read elsewhere.
+AVVISI = []
+def avviso(come):
+    def uno(c, n, chi, o, t): return {'title': chi, 'body': f'{o}\n{t}', 'tag': f'{c}:{n}', 'url': f'/?open={c}.1.{n}', 'preview': True}
+    if come == 'letta': return {'type': 'clear', 'tags': ['casa:998']}
+    if come == 'una': return {**uno('lavoro', 1000, 'Ada Lovelace', 'Nota sul motore', 'Ti mando gli appunti con la correzione alla tabella: manca solo l’ultima riga, la guardiamo insieme domani mattina?'), 'account': 'prova@lavoro.example'}
+    l = [uno('casa', 999, 'Bottega Verdi', 'Le novità di dicembre', 'Tre idee per la tavola'), uno('casa', 998, 'Ida Neri', 'Preventivo', 'Ciao, ecco il preventivo.'), uno('casa', 997, 'Trasporti Rapidi', 'In consegna', 'Arriva oggi')]
+    return {'title': '3 nuovi messaggi in Casa', 'body': 'riassunto', 'tag': 'casa:batch', 'url': '/', 'account': 'prova@example.com', 'items': l}
 def agenda(n, nome, tinta, scrive): return {'id': n, 'name': nome, 'color': tinta, 'visible': True, 'writable': scrive}
 ALTRO = {
     '/api/calendars': [{'id': 's1', 'name': 'Prova', 'kind': 'caldav', 'host': 'cal.example.com', 'user': 'prova', 'calendars': [agenda('c1', 'Personale', '#0a64f0', True)]}, {'id': 's2', 'name': 'Eventi in città', 'kind': 'ics', 'host': 'citta.example', 'user': '', 'calendars': [agenda('c2', 'Eventi in città', '#bd4d08', False)]}],
@@ -104,9 +112,15 @@ class R(BaseHTTPRequestHandler):
         if p == '/api/notifications':
             self.send_response(200); self.send_header('content-type', 'text/event-stream'); self.send_header('connection', 'close'); self.end_headers()
             try:
-                self.wfile.write(b'event: pronto\ndata: 1\n\n'); self.wfile.flush()
-                while True: time.sleep(50); self.wfile.write(b':\n\n'); self.wfile.flush()
+                self.wfile.write(b'event: pronto\ndata: 1\n\n'); self.wfile.flush(); visti = len(AVVISI)
+                for giro in range(10 ** 9):
+                    time.sleep(0.2)
+                    for n, a in enumerate(AVVISI[visti:], visti + 2): self.wfile.write(f'event: avviso\ndata: {json.dumps({"id": n, "data": a})}\n\n'.encode())
+                    visti = len(AVVISI)
+                    if giro % 200 == 0: self.wfile.write(b':\n\n')
+                    self.wfile.flush()
             except OSError: return
+        if p == '/api/prova-avviso': AVVISI.append(avviso(v.get('how'))); return self.di({'ok': True})
         if p == '/api/avatar': return self.di({'error': 'no'}, 404)
         if p == '/auth/logout': return self.di({'ok': True}, set_cookie='posta=; Max-Age=0; Path=/')
         return self.di([] if met == 'GET' else {'ok': True})

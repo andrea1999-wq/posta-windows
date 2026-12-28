@@ -16,7 +16,7 @@ pub struct App {
     pub opened: RefCell<Option<Row>>, pub read: RefCell<Option<Value>>, /** Seen against the theme. */ other_way: Cell<bool>, checker: RefCell<HashMap<MailRef, Value>>,
     pub page: Page, photo: RefCell<HashMap<String, Option<Image>>>, gates: Arc<tokio::sync::Semaphore>,
     menu: RefCell<Option<Chosen>>, question: RefCell<Option<Run>>, notice: RefCell<Option<Run>>, notice_timer: Timer, search_timer: Timer, lookup: Cell<u64>,
-    folders_shown: Rc<VecModel<FolderEntry>>, groups: RefCell<Vec<(usize, &'static str)>>, notes: RefCell<Vec<header::Note>>, invoice: RefCell<Option<(usize, Value)>>, word: String, scale: Cell<f32>, pc_tint: Cell<Option<u32>>,
+    folders_shown: Rc<VecModel<FolderEntry>>, groups: RefCell<Vec<(usize, &'static str)>>, notes: RefCell<Vec<header::Note>>, invoice: RefCell<Option<(usize, Value)>>, word: String, pub scale: Cell<f32>, pc_tint: Cell<Option<u32>>,
     certificate: RefCell<Option<(String, String)>>, move_step: Cell<Option<Instant>>,
 }
 thread_local!(static APP: OnceCell<Rc<App>> = const { OnceCell::new() });
@@ -102,13 +102,9 @@ impl App {
     }
     /// Icons, spaces and texts together: on top of what the screen asks for.
     fn follow_scale(&self) {
-        use slint::{platform::WindowEvent, winit_030::WinitWindowAccessor};
+        use slint::winit_030::WinitWindowAccessor;
         let w = self.f.window();
-        let Some(k) = w.with_winit_window(|w| w.scale_factor() as f32).map(|k| k * self.scale.get()) else { return };
-        if (w.scale_factor() - k).abs() < 0.001 { return }
-        let size = w.size();
-        w.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: k });
-        w.dispatch_event(WindowEvent::Resized { size: size.to_logical(k) });
+        if let Some(k) = w.with_winit_window(|w| w.scale_factor() as f32) { scale_window(w, k * self.scale.get()) }
     }
     /// The colour of buttons and links, for this account everywhere: it takes the place of the one of Windows.
     pub fn choose_tint(self: &Rc<Self>, n: usize, then: impl FnOnce(&Rc<App>) + Send + 'static) {
@@ -121,7 +117,9 @@ impl App {
         self.f.set_tint_names(model(themes::TINTS.iter().map(|t| themes::tint_label(t.0).into()).collect::<Vec<SharedString>>()));
         self.f.set_tint(themes::TINTS.iter().position(|t| i.tint == t.0 && !i.pc_tint).map_or(-1, |n| n as i32));
     }
-    pub fn colors(&self) { self.draw_tints(); let i = self.store.load(); let t = self.theme(); self.pc_tint.set(i.pc_tint.then(themes::pc_accent).flatten()); t.apply(&self.f, self.pc_tint.get().map_or_else(|| t.accent(&i.tint), |c| t.accent_from(c))); self.bar(); self.draw_folders(); if self.opened.borrow().is_some() { self.draw_text() } }
+    pub fn colors(&self) { self.draw_tints(); let i = self.store.load(); self.pc_tint.set(i.pc_tint.then(themes::pc_accent).flatten()); self.dress(&self.f.global::<C>()); crate::popups::colors(self); self.bar(); self.draw_folders(); if self.opened.borrow().is_some() { self.draw_text() } }
+    /// Every window has colours of its own: they are all given the same ones.
+    pub fn dress(&self, c: &C<'_>) { let t = self.theme(); t.apply(c, self.pc_tint.get().map_or_else(|| t.accent(&self.store.load().tint), |c| t.accent_from(c))) }
     /// What the user chose in Posta, on any device, applies here too.
     fn follow(self: &Rc<Self>) {
         let (theme, tint, l) = { let p = self.p.borrow(); let s = |k: &str| p.preference(k).as_str().map(String::from); (s("theme").unwrap_or("system".into()), s("accent").unwrap_or("blue".into()), s("language")) };
@@ -1031,7 +1029,14 @@ impl App {
         });
     }
     /// At every turn of the window: the web view follows its place.
-    pub fn round(self: &Rc<Self>) { self.follow_scale(); let f = &self.f; let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible(), file::outside_page); crate::composer::follow(self) }
+    pub fn round(self: &Rc<Self>) { self.follow_scale(); let f = &self.f; let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible(), file::outside_page); crate::composer::follow(self); crate::popups::follow(self) }
+}
+pub fn scale_window(w: &slint::Window, k: f32) {
+    use slint::platform::WindowEvent;
+    if (w.scale_factor() - k).abs() < 0.001 { return }
+    let size = w.size();
+    w.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: k });
+    w.dispatch_event(WindowEvent::Resized { size: size.to_logical(k) });
 }
 /// Goes to the network's thread and back without being touched there.
 struct OnlyHere<T>(T);

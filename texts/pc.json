@@ -774,5 +774,181 @@
   "Avvio, aggiornamenti e uscita": [
     "Start, updates and sign out",
     "Start, Updates und Abmelden"
+  ],
+  "{0} nuove": [
+    "{0} new",
+    "{0} neue"
+  ],
+  "Segna come letto§avviso": [
+    "Mark as read",
+    "Gelesen"
+  ],
+  "Vai alla mail": [
+    "Go to the mail",
+    "Zur Mail"
+  ],
+  "Eliminare questa mail?": [
+    "Delete this mail?",
+    "Diese Mail löschen?"
+  ],
+  "Mostra le altre": [
+    "Show the other",
+    "Weitere anzeigen:"
+  ],
+  "Il tuo estratto conto": [
+    "Your bank statement",
+    "Dein Kontoauszug"
+  ],
+  "È disponibile l’estratto conto di dicembre. Lo trovi nella tua area riservata, insieme a quelli dei mesi scorsi.": [
+    "Your December statement is ready. You’ll find it in your private area, together with those of the past months.",
+    "Dein Kontoauszug für Dezember ist da. Du findest ihn in deinem geschützten Bereich, zusammen mit denen der letzten Monate."
+  ],
+  "Riunione di giovedì": [
+    "Thursday’s meeting",
+    "Besprechung am Donnerstag"
+  ],
+  "Ti va bene spostarla alle 15? La sala grande è libera fino a sera.": [
+    "Is it all right to move it to 3 pm? The big room is free until the evening.",
+    "Können wir sie auf 15 Uhr verschieben? Der große Raum ist bis abends frei."
+  ],
+  "Foto del viaggio": [
+    "Photos of the trip",
+    "Fotos von der Reise"
+  ],
+  "Ne ho scelte una ventina, dimmi quali vuoi stampare.": [
+    "I picked about twenty, tell me which ones you want printed.",
+    "Ich habe etwa zwanzig ausgesucht, sag mir, welche du drucken willst."
+  ],
+  "Preventivo": [
+    "Quote",
+    "Angebot"
+  ],
+  "Ciao, ti mando il preventivo di cui parlavamo ieri. Dagli un’occhiata quando puoi e fammi sapere se c’è qualcosa da cambiare.": [
+    "Hi, here’s the quote we talked about yesterday. Have a look when you can and let me know if anything needs changing.",
+    "Hallo, hier ist das Angebot, über das wir gestern gesprochen haben. Schau es dir an, wenn du kannst, und sag mir, ob etwas geändert werden soll."
+  ],
+  "Aspetto delle notifiche": [
+    "How notifications look",
+    "Aussehen der Benachrichtigungen"
+  ],
+  "Solo su questo computer. Ne compare sempre una sola per mail.": [
+    "Only on this computer. There’s always just one for each mail.",
+    "Nur auf diesem Computer. Pro Mail erscheint immer nur eine."
+  ],
+  "Del sistema": [
+    "The system’s",
+    "Vom System"
+  ],
+  "Completa": [
+    "Full",
+    "Vollständig"
+  ],
+  "Semplice": [
+    "Simple",
+    "Einfach"
+  ],
+  "Titolo, inizio della mail e i tasti Segna come letto, Rispondi ed Elimina.": [
+    "Subject, start of the mail and the buttons Mark as read, Reply and Delete.",
+    "Betreff, Anfang der Mail und die Tasten Gelesen, Antworten und Löschen."
+  ],
+  "Titolo, inizio della mail e un solo tasto, Vai alla mail.": [
+    "Subject, start of the mail and a single button, Go to the mail.",
+    "Betreff, Anfang der Mail und eine einzige Taste, Zur Mail."
+  ],
+  "Le solite notifiche di Windows o di Linux: come e dove si vedono lo decide il sistema.": [
+    "The usual notifications of Windows or Linux: the system decides how and where they show.",
+    "Die üblichen Benachrichtigungen von Windows oder Linux: wie und wo sie erscheinen, bestimmt das System."
+  ],
+  "Prova sullo schermo": [
+    "Try it on the screen",
+    "Auf dem Bildschirm testen"
+  ],
+  "Anteprima": [
+    "Preview",
+    "Vorschau"
+  ],
+  "Una mail sola": [
+    "A single mail",
+    "Eine einzelne Mail"
+  ],
+  "Più mail insieme, con una toccata": [
+    "Several mails together, with one touched",
+    "Mehrere Mails zusammen, eine davon angetippt"
+  ],
+  "Raggruppa per": [
+    "Group by",
+    "Gruppieren nach"
+  ],
+  "Nessun gruppo": [
+    "No groups",
+    "Keine Gruppen"
+  ],
+  "Righe per gruppo": [
+    "Lines in each group",
+    "Zeilen pro Gruppe"
+  ],
+  "Le altre si aprono con un tocco.": [
+    "The others open with a touch.",
+    "Die übrigen öffnen sich mit einem Klick."
+  ],
+  "Dove": [
+    "Where",
+    "Wo"
+  ],
+  "In alto a sinistra": [
+    "Top left",
+    "Oben links"
+  ],
+  "In alto al centro": [
+    "Top centre",
+    "Oben in der Mitte"
+  ],
+  "In alto a destra": [
+    "Top right",
+    "Oben rechts"
+  ],
+  "In basso a sinistra": [
+    "Bottom left",
+    "Unten links"
+  ],
+  "In basso al centro": [
+    "Bottom centre",
+    "Unten in der Mitte"
+  ],
+  "In basso a destra": [
+    "Bottom right",
+    "Unten rechts"
+  ],
+  "Quanto restano": [
+    "How long they stay",
+    "Wie lange sie bleiben"
+  ],
+  "Finché non le chiudi": [
+    "Until you close them",
+    "Bis du sie schließt"
+  ],
+  "Secondi": [
+    "Seconds",
+    "Sekunden"
+  ],
+  "Salvato: {0} secondi": [
+    "Saved: {0} seconds",
+    "Gespeichert: {0} Sekunden"
+  ],
+  "Scrivi un numero di secondi da 2 a 3600.": [
+    "Write a number of seconds from 2 to 3600.",
+    "Gib eine Anzahl Sekunden von 2 bis 3600 ein."
+  ],
+  "Con il mouse sopra il tempo si ferma.": [
+    "With the mouse over them the time stands still.",
+    "Mit der Maus darüber bleibt die Zeit stehen."
+  ],
+  "Aspetta quando c’è qualcosa a schermo intero": [
+    "Wait while something is full screen",
+    "Warten, wenn etwas im Vollbild läuft"
+  ],
+  "Durante giochi, film e presentazioni non compaiono: le vedi tutte appena finisci.": [
+    "During games, films and presentations they don’t show: you see them all as soon as you finish.",
+    "Bei Spielen, Filmen und Präsentationen erscheinen sie nicht: du siehst alle, sobald du fertig bist."
   ]
 }

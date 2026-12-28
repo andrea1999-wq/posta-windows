@@ -22,10 +22,11 @@ pub fn watch(a: &Rc<App>) {
     if closed(a) { a.lock_it() } else if front(a) { D.with_borrow_mut(|d| d.usage = Some(Instant::now())) }
 }
 #[cfg(windows)]
-pub fn window(a: &App) -> isize {
+pub fn window(a: &App) -> isize { use slint::ComponentHandle; handle(a.f.window()) }
+#[cfg(windows)]
+pub fn handle(w: &slint::Window) -> isize {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    use slint::ComponentHandle;
-    match a.f.window().window_handle().window_handle().map(|h| h.as_raw()) { Ok(RawWindowHandle::Win32(h)) => h.hwnd.get(), _ => 0 }
+    match w.window_handle().window_handle().map(|h| h.as_raw()) { Ok(RawWindowHandle::Win32(h)) => h.hwnd.get(), _ => 0 }
 }
 #[cfg(windows)]
 fn front(a: &App) -> bool { unsafe { windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow() }.0 as isize == window(a) }

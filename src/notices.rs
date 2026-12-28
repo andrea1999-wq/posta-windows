@@ -1,6 +1,6 @@
 //! The open line to the server: it says when something changes, so the list is always up to date, and brings the
 //! notifications of new mail. It uses the same sign-in as the window.
-use crate::{api::{Body, Error}, app::{App, then}, notifications};
+use crate::{api::{Body, Error}, app::{App, then}, popups};
 use futures_util::StreamExt;
 use std::{rc::Rc, sync::LazyLock, time::Duration};
 use tokio::{sync::Notify, time::{sleep, timeout}};
@@ -52,8 +52,8 @@ pub fn spin(a: &Rc<App>) {
                         // Written down before showing it: better to lose one in a crash than to repeat it forever.
                         if let Some(n) = v["id"].as_i64() { store.change(|c| c.latest = n) }
                         let d = &v["data"];
-                        if d["type"] == "clear" { for t in d["tags"].as_array().into_iter().flatten().filter_map(|t| t.as_str()) { notifications::remove(t) } }
-                        else if store.load().notices { notifications::show(d["title"].as_str().unwrap_or(&tr!("Nuova posta")), d["body"].as_str().unwrap_or(""), d["tag"].as_str().unwrap_or(""), d["url"].as_str().unwrap_or("/")) }
+                        if d["type"] == "clear" { for t in d["tags"].as_array().into_iter().flatten().filter_map(|t| t.as_str()) { popups::clear(t) } }
+                        else if store.load().notices { popups::arrive(d.clone()) }
                         then(|a| a.refresh());
                     }
                 }

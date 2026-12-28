@@ -40,6 +40,37 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 - Impostazioni in sezioni (`sections.rs`), con nomi, ordine e colori identici a sito e Android, più "Questo computer": si cambiano nelle tre repo insieme. Una scelta nuova va nella sezione che dice dove se ne vede l'effetto. Il menu sta accanto alla pagina, o sopra se è stretta; `sheet::slide` tiene la pagina lasciata finché scorre via.
 - Icona accanto all'orologio (`tray.rs`, `Tray` in `mail.slint`): menu col tasto destro, con "Disabilita notifiche" (spunta = spente, richiesta dall'utente). Le spunte sono legate con `<=>`: con `:` al primo clic Slint scioglie il legame e non seguono più le impostazioni.
 
+## Notifiche a schermo (strategia del 28/12/2026, da costruire)
+
+Chieste dall'utente accanto a quelle di sistema. Finito il lavoro, questa sezione diventa la descrizione di com'è fatto.
+
+**Scelte dell'utente**
+
+- Uno stile solo alla volta, mai due avvisi per la stessa mail: **Sistema** (quelle di oggi), **Completa** (mittente, oggetto, inizio del testo senza HTML; sotto Segna come letto, Rispondi, Elimina), **Semplice** (stesso riquadro, solo "Vai alla mail").
+- Elimina chiede conferma, dentro la notifica stessa. Rispondi porta davanti la finestra con la risposta pronta.
+- Raggruppate per casella, per mittente o per niente, a scelta; si parte da casella.
+- Più mail nello stesso gruppo: elenco compatto, una riga per mail con mittente e oggetto; i tasti compaiono sulla riga toccata.
+- Molto colore, preso da quello delle caselle: bordo, logo e velo del riquadro come nel menu. Per mittente o senza gruppi ogni riga porta il colore della sua casella.
+- Durata e posizione impostabili. Anteprima nelle impostazioni, con lo stile vero.
+
+**Proposte nostre, l'utente può cambiarle**
+
+- Durata in secondi a scelta libera (di partenza 8), o finché non si chiude; col mouse sopra il tempo si ferma. Posizione: alto o basso, a sinistra, al centro o a destra (di partenza basso a destra). Impostabili anche le righe per gruppo (di partenza 4, poi "altre N") e se aspettare quando c'è un programma a schermo intero o Non disturbare (di partenza sì).
+- Chi aggiorna resta su Sistema finché non sceglie.
+- Con Windows Hello e Posta bloccata i tasti non agiscono: si apre la finestra, che chiede lo sblocco.
+
+**Com'è da fare**
+
+- Il server non si tocca. Manda già il testo ripulito dall'HTML (fino a 500 caratteri, seconda riga di `body`), `account` (indirizzo della casella), `tag`, `url` e, se le mail arrivano insieme, `items` con una notifica per ognuna. Oggi `notices.rs` ignora `items` e mostra solo il riassunto: va letto, e se manca (server vecchio, più di 15 mail) resta il riassunto con solo "Vai alla mail".
+- `url` passa da `state::from_notification`, che dà casella, validità e numero: bastano per le azioni con `App::act`. Senza numero ("Con privacy", sicurezza, aggiornamenti) niente tasti sulla mail.
+- "Cosa mostrano" e "Solo per i messaggi di persone" le applica il server e valgono per tutti gli stili: con "Mittente e oggetto" il testo non arriva, e l'anteprima lo deve dire.
+- `src/popups.rs`: gruppi, durata, posizione, righe; logica senza finestra, così si prova. `ui/popup.slint`: il riquadro, un componente solo usato sia a schermo sia nell'anteprima, così l'anteprima non può mentire. `notifications.rs` resta la porta unica (`show`, `remove`) e smista secondo lo stile.
+- Finestra a schermo: senza cornice, sempre sopra, fuori dalla barra delle applicazioni e **senza mai prendere la tastiera** a chi sta scrivendo altrove (su Windows `WS_EX_NOACTIVATE`). Sta nell'area libera dello schermo, sopra la barra, e segue la scala. Nessuna WebView: solo testo, mai HTML.
+- `clear` dal server toglie la riga già letta altrove; vuoto il gruppo, si chiude il riquadro. Se un'azione fallisce la riga torna e dice perché.
+- Impostazioni nella sezione Notifiche, salvate in `store.rs` perché valgono per questo computer. Sotto le scelte: l'anteprima con una mail sola e con più mail di due caselle finte, uno schermo in miniatura con la posizione, e "Prova sullo schermo".
+
+**Ordine:** 1. `items` e gruppi, con le prove; 2. riquadro e finestra; 3. azioni e conferma; 4. impostazioni e anteprima; 5. testi in inglese e tedesco, avvisi in `tests/fake_server.py`, fotografie di ogni stile su Windows e Linux; 6. versione nuova. Fuoco della tastiera, schermo intero e più monitor li prova l'utente: le fotografie non li mostrano.
+
 ## Compilare e provare
 
 Mai sul Raspberry: fa tutto GitHub Actions.

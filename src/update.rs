@@ -1,7 +1,7 @@
 //! Updates from the GitHub releases: if they can't be reached, nothing happens.
 //! Only what is signed with our key and is newer gets installed, and never while the window is being used. The repository is public;
 //! another one can be chosen, and a token given if that one is private.
-use crate::{app::then, store::Store, notifications, net};
+use crate::{app::then, store::Store, popups, net};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use futures_util::StreamExt;
 use ring::signature::{ECDSA_P256_SHA256_ASN1, UnparsedPublicKey};
@@ -173,7 +173,7 @@ pub async fn sample(d: Arc<Store>) -> Result<String, String> {
     let a: Notice = verified(&b, k).and_then(|t| serde_json::from_slice(t).ok()).ok_or_else(|| tr!("Gli aggiornamenti di questa repo non sono firmati con la chiave di questa app."))?;
     Ok(tr!("Funziona: l'ultima versione è la {0}.", a.version))
 }
-fn say(t: &str) { notifications::show("Posta", t, "aggiornamento", "/") }
+fn say(t: &str) { popups::say(t) }
 
 #[cfg(test)]
 mod tests {

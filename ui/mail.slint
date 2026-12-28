@@ -2,8 +2,9 @@ import { C, T, I } from "theme.slint";
 import { Glyph, IconButton, Button, Field, Avatar, MenuEntry, Splitter, Dots } from "parts.slint";
 import { ListView, ScrollView, Palette } from "std-widgets.slint";
 import { Sheet, Action, Piece, TabCard, SectionTab, CalendarItem, Day, Lock, G } from "sheet.slint";
+import { Notices, NoticeCard, NoticeLine } from "popup.slint";
 import { Write, Ready, Suggestion, Chip } from "compose.slint";
-export { Suggestion, Action, Piece, TabCard, CalendarItem, Day, Lock, G, Ready, Chip }
+export { Suggestion, Action, Piece, TabCard, CalendarItem, Day, Lock, G, Ready, Chip, Notices, NoticeCard, NoticeLine }
 export { C, T, I }
 
 export struct FolderEntry { variant: string, id: string, mail-folder: string, glyph: string, label: string, number: int, chosen: bool, red: bool, indent: int, tint: color, opened: bool,
@@ -128,7 +129,7 @@ export component MainWindow inherits Window {
     clipboard-text := TextInput { width: 0; height: 0; visible: false; }
 
     // A page over the mail (src/sheet.rs).
-    in-out property <bool> sheet-open; in property <string> sheet-title; in property <bool> sheet-back; in property <bool> sheet-wide; in property <bool> sheet-busy; in property <int> sheet-round; in property <[TabCard]> sheet-cards; in property <[Piece]> sheet-above; in property <[Piece]> sheet-footer;
+    in-out property <bool> sheet-open; in property <string> sheet-title; in property <bool> sheet-back; in property <bool> sheet-wide; in property <bool> sheet-busy; in property <int> sheet-round; /** For the pictures: how far down. */ in property <int> sheet-scroll; in property <[TabCard]> sheet-cards; in property <[Piece]> sheet-above; in property <[Piece]> sheet-footer;
     in property <[SectionTab]> sheet-sections; in property <int> sheet-section; in property <[TabCard]> sheet-leaving; in property <int> sheet-left; in property <int> sheet-way;
     callback sheet-action(string, string, length, length); callback sheet-typed(string, string); callback sheet-close();
     // The message being written (src/composer.rs).
@@ -301,7 +302,7 @@ export component MainWindow inherits Window {
         a <=> s-a; cc <=> s-cc; ccn <=> s-ccn; a-chips: s-a-chips; cc-chips: s-cc-chips; ccn-chips: s-ccn-chips; subject-line <=> s-subject; rest <=> s-more; origin: s-from; heading: s-title; status: s-state; weight: s-weight; too-heavy: s-too-heavy; pixel: s-pixel; eye: s-eye; still: s-frozen; suggestions: s-suggestions; attachments: s-attachments;
         run(q, x, y) => { s-action(q, x, y); } written(q, t) => { s-typed(q, t); } contact(t) => { s-contact(t); } remove(n) => { s-remove(n); } }
     if screen == "posta" && sheet-open: Sheet { property <float> k: 0; init => { k = 1; } animate k { duration: 200ms; easing: ease-out; } opacity: k; x: menu-w + 7px + (1 - k) * 36px; width: root.width - menu-w - 7px; height: root.height;
-        heading: sheet-title; back: sheet-back; wide: sheet-wide; waiting: sheet-busy; cards: sheet-cards; above: sheet-above; footer: sheet-footer; run(a, b, x, y) => { sheet-action(a, b, x, y); } written(a, b) => { sheet-typed(a, b); } close => { sheet-close(); } round: sheet-round;
+        heading: sheet-title; back: sheet-back; wide: sheet-wide; waiting: sheet-busy; cards: sheet-cards; above: sheet-above; footer: sheet-footer; run(a, b, x, y) => { sheet-action(a, b, x, y); } written(a, b) => { sheet-typed(a, b); } close => { sheet-close(); } round: sheet-round; scroll: sheet-scroll;
         sections: sheet-sections; section: sheet-section; leaving: sheet-leaving; left: sheet-left; way: sheet-way; }
 
     // ---- above everything ----

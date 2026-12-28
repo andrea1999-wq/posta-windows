@@ -1,0 +1,95 @@
+// The notifications we draw ourselves (src/popups.rs). The same cards are on the screen and in the preview of the settings.
+import { C, T, I } from "theme.slint";
+import { Glyph } from "parts.slint";
+import { ScrollView } from "std-widgets.slint";
+
+/** `place`: the mailbox, where the card doesn't say it already. `mail`: it can be acted upon. */
+export struct NoticeLine { id: string, who: string, subject-line: string, body: string, place: string, tint: color, ink: color, lit: bool, asks: bool, waiting: bool, error: string, mail: bool }
+export struct NoticeCard { key: string, heading: string, hint: string, glyph: string, initials: string, tint: color, ink: color, full: bool, alone: bool, rest: int, lines: [NoticeLine] }
+
+component Act inherits Rectangle {
+    in property <string> caption; in property <string> glyph; in property <color> tint; in property <color> ink; in property <bool> solid; in property <bool> disabled;
+    callback run();
+    height: 32px; border-radius: 16px; background: solid ? tint : C.surface; border-width: solid ? 0px : 1px; border-color: tint.with-alpha(0.55); opacity: disabled ? 0.5 : 1;
+    accessible-role: button; accessible-label: caption; accessible-action-default => { run(); }
+    Rectangle { border-radius: 16px; background: t.pressed ? #00000030 : t.has-hover ? #00000016 : transparent; }
+    HorizontalLayout { alignment: center; padding-left: 10px; padding-right: 11px; spacing: 6px;
+        if glyph != "": VerticalLayout { alignment: center; Glyph { label: glyph; measure: 15px; tint: solid ? ink : tint.mix(C.caption, 0.7); } }
+        Text { text: caption; font-size: 12.5px; font-weight: 600; color: solid ? ink : C.caption; vertical-alignment: center; } }
+    t := TouchArea { enabled: !disabled; mouse-cursor: pointer; clicked => { run(); } }
+}
+
+component Line inherits Rectangle {
+    in property <NoticeLine> l; in property <bool> full; in property <bool> alone;
+    callback tap(string, string);
+    border-radius: 13px; background: alone ? transparent : l.lit ? l.tint.with-alpha(C.dark ? 0.26 : 0.16) : t.has-hover ? l.tint.with-alpha(0.10) : transparent;
+    accessible-role: button; accessible-label: l.who + ", " + l.subject-line; accessible-action-default => { tap(l.id, alone ? "apri" : "riga"); }
+    t := TouchArea { mouse-cursor: pointer; clicked => { tap(l.id, alone ? "apri" : "riga"); } }
+    VerticalLayout { padding: alone ? 4px : 8px; padding-left: alone ? 6px : 8px; spacing: 7px;
+        // Alone: sender, subject and text one below the other. With others: one line each.
+        if alone: VerticalLayout { spacing: 2px;
+            Text { text: l.who; font-size: 15px; font-weight: 700; color: C.caption; overflow: elide; }
+            if l.subject-line != "": Text { text: l.subject-line; font-size: 13.5px; font-weight: 600; color: C.caption; overflow: elide; } }
+        if !alone: HorizontalLayout { spacing: 9px;
+            VerticalLayout { alignment: center; Rectangle { width: 4px; height: 18px; border-radius: 2px; background: l.tint; } }
+            Text { text: l.who; font-size: 13.5px; font-weight: 700; color: C.caption; overflow: elide; max-width: 140px; vertical-alignment: center; }
+            Text { text: l.subject-line; font-size: 13.5px; color: C.text2; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+            if l.place != "": Rectangle { border-radius: 9px; background: l.tint; HorizontalLayout { padding-left: 8px; padding-right: 8px; Text { text: l.place; font-size: 11px; font-weight: 600; color: l.ink; overflow: elide; max-width: 90px; height: 18px; vertical-alignment: center; } } } }
+        if (alone || l.lit) && l.body != "": Rectangle { height: min(54px, words.preferred-height); clip: true;
+            words := Text { width: parent.width; height: self.preferred-height; y: 0; text: l.body; font-size: 13px; color: C.text2; wrap: word-wrap; } }
+        if l.error != "": Text { text: l.error; font-size: 12.5px; color: C.danger; wrap: word-wrap; }
+        if (alone || l.lit) && !l.asks: HorizontalLayout { spacing: 7px; padding-top: 2px;
+            if full && l.mail: Act { caption: T.t("Segna come letto§avviso"); glyph: "i_mark_read"; tint: l.tint; ink: l.ink; solid: true; disabled: l.waiting; run => { tap(l.id, "letto"); } }
+            if full && l.mail: Act { caption: T.t("Rispondi"); glyph: "i_reply"; tint: l.tint; ink: l.ink; disabled: l.waiting; run => { tap(l.id, "rispondi"); } }
+            if full && l.mail: Act { caption: T.t("Elimina"); glyph: "i_delete"; tint: C.danger; ink: white; disabled: l.waiting; run => { tap(l.id, "elimina"); } }
+            if !full || !l.mail: Act { caption: l.mail ? T.t("Vai alla mail") : T.t("Apri Posta"); glyph: "i_right"; tint: l.tint; ink: l.ink; solid: true; run => { tap(l.id, "apri"); } } }
+        if (alone || l.lit) && l.asks: HorizontalLayout { spacing: 7px; padding-top: 2px;
+            Text { text: T.t("Eliminare questa mail?"); font-size: 13px; font-weight: 600; color: C.danger; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Act { caption: T.t("Annulla"); tint: C.muted; ink: white; disabled: l.waiting; run => { tap(l.id, "no"); } }
+            Act { caption: T.t("Elimina"); glyph: "i_delete"; tint: C.danger; ink: C.dark ? black : white; solid: true; disabled: l.waiting; run => { tap(l.id, "sì"); } } }
+    }
+}
+
+export component NoticeBox inherits Rectangle {
+    in property <NoticeCard> c; callback tap(string, string);
+    border-radius: 18px; background: c.tint.mix(C.surface, C.dark ? 0.2 : 0.1); border-width: 1.5px; border-color: c.tint.with-alpha(0.75); clip: true;
+    VerticalLayout {
+        Rectangle { height: 38px; background: @linear-gradient(100deg, c.tint 0%, c.tint 45%, c.tint.mix(c.ink, 0.82) 100%);
+            HorizontalLayout { padding-left: 14px; padding-right: 7px; spacing: 10px;
+                if c.glyph != "": VerticalLayout { alignment: center; Glyph { label: c.glyph; measure: 18px; tint: c.ink; } }
+                if c.glyph == "": VerticalLayout { alignment: center; Rectangle { width: 24px; height: 24px; border-radius: 12px; background: c.ink; Text { text: c.initials; font-size: 10px; font-weight: 700; color: c.tint; } } }
+                Text { text: c.heading; font-size: 13.5px; font-weight: 700; color: c.ink; vertical-alignment: center; overflow: elide; max-width: 210px; }
+                Text { text: c.hint; font-size: 12px; color: c.ink; opacity: 0.85; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                VerticalLayout { alignment: center; Rectangle { width: 26px; height: 26px; border-radius: 13px; background: x.has-hover ? c.ink.with-alpha(0.25) : transparent; accessible-role: button; accessible-label: T.t("Chiudi"); accessible-action-default => { tap(c.key, "chiudi"); }
+                    Glyph { label: "i_close"; measure: 14px; tint: c.ink; } x := TouchArea { mouse-cursor: pointer; clicked => { tap(c.key, "chiudi"); } } } } } }
+        VerticalLayout { padding: c.alone ? 10px : 7px; spacing: 2px;
+            for l in c.lines: Line { l: l; full: c.full; alone: c.alone; tap(a, b) => { root.tap(a, b); } }
+            if c.rest > 0: Rectangle { height: 30px; border-radius: 13px; background: r.has-hover ? c.tint.with-alpha(0.14) : transparent; accessible-role: button; accessible-label: T.t("Mostra le altre") + " " + c.rest; accessible-action-default => { tap(c.key, "altre"); }
+                r := TouchArea { mouse-cursor: pointer; clicked => { tap(c.key, "altre"); } }
+                HorizontalLayout { alignment: center; spacing: 6px; Text { text: T.t("Mostra le altre") + " " + c.rest; font-size: 12.5px; font-weight: 600; color: c.tint.mix(C.caption, 0.55); vertical-alignment: center; } VerticalLayout { alignment: center; Glyph { label: "i_down"; measure: 14px; tint: c.tint.mix(C.caption, 0.55); } } } } } }
+}
+/** The screen in small: touched, it says where the notifications go. From the top left, in rows of three. */
+export component NoticePlace inherits Rectangle {
+    in property <int> now; in property <color> tint; in property <[string]> names; callback chosen(int);
+    width: 300px; height: 176px; border-radius: 14px; background: C.strong-border;
+    Rectangle { x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px; border-radius: 9px; clip: true; background: @linear-gradient(150deg, tint.with-alpha(0.38) 0%, C.surface2 85%);
+        Rectangle { y: parent.height - 14px; height: 14px; background: C.caption.with-alpha(0.16); }
+        for n[i] in names: Rectangle { x: 8px + mod(i, 3) * 92px; y: i < 3 ? 8px : parent.height - 66px; width: 84px; height: 44px; border-radius: 9px;
+            background: i == now ? C.surface : t.has-hover ? C.surface.with-alpha(0.6) : C.surface.with-alpha(0.25); border-width: i == now ? 2px : 1px; border-color: i == now ? tint : C.strong-border;
+            accessible-role: button; accessible-label: n; accessible-item-selected: i == now; accessible-action-default => { chosen(i); }
+            if i == now: Rectangle { x: 6px; y: 6px; width: parent.width - 12px; height: 9px; border-radius: 4.5px; background: tint; }
+            if i == now: Rectangle { x: 6px; y: 20px; width: 50px; height: 5px; border-radius: 2.5px; background: C.muted; }
+            if i == now: Rectangle { x: 6px; y: 30px; width: 36px; height: 5px; border-radius: 2.5px; background: C.strong-border; }
+            t := TouchArea { mouse-cursor: pointer; clicked => { chosen(i); } } } }
+}
+
+/** Small, above the rest, without ever taking the keyboard: how it's opened and where it goes is in src/popups.rs. */
+export component Notices inherits Window {
+    in property <[NoticeCard]> cards; callback tap(string, string);
+    out property <length> tall: col.preferred-height;
+    title: "Posta"; icon: @image-url("../icons/icon.png"); no-frame: true; always-on-top: true; background: C.bottom; default-font-size: 14px;
+    s := ScrollView { x: 0; y: 0; width: parent.width; height: parent.height; horizontal-scrollbar-policy: always-off; vertical-scrollbar-policy: col.preferred-height > root.height + 2px ? always-on : always-off;
+        viewport-width: 420px; viewport-height: col.preferred-height;
+        col := VerticalLayout { width: 420px; height: self.preferred-height; padding: 8px; spacing: 8px; alignment: start;
+            for c in cards: NoticeBox { c: c; tap(a, b) => { root.tap(a, b); } } } }
+}

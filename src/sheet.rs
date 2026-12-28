@@ -1,6 +1,6 @@
 //! A page of cards over the mail: settings, mailboxes, calendar and the rest are described here piece by piece and drawn by
 //! `ui/foglio.slint`. What is typed stays here by name, so a page can be drawn again without losing it.
-use crate::{Action, Piece, SectionTab, TabCard, PopupEntry, api::Outcome, app::{App, entry}};
+use crate::{Action, NoticeCard, Piece, SectionTab, TabCard, PopupEntry, api::Outcome, app::{App, entry}};
 use serde_json::Value;
 use slint::{Color, ModelRc, VecModel};
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
@@ -146,6 +146,13 @@ impl Card {
     pub fn tints(&mut self, l: Vec<Color>, now: Option<usize>, f: impl Fn(&Rc<App>, usize) + 'static) -> &mut Self {
         let id = self.id(Rc::new(move |a, k, _| if let Ok(n) = k.parse() { f(a, n) }));
         self.put(Piece { variant: "tinte".into(), id: id.into(), entries: model(crate::themes::TINTS.iter().map(|t| crate::themes::tint_label(t.0).into()).collect()), chosen_one: now.map_or(-1, |n| n as i32), tints: model(l), ..Default::default() })
+    }
+    /// The notifications as they'd come up on the screen.
+    pub fn notices(&mut self, l: Vec<NoticeCard>) -> &mut Self { self.put(Piece { variant: "avvisi".into(), notices: model(l), ..Default::default() }) }
+    /// Where on the screen: six places, from the top left.
+    pub fn place(&mut self, names: Vec<String>, now: usize, tint: Color, f: impl Fn(&Rc<App>, usize) + 'static) -> &mut Self {
+        let id = self.id(Rc::new(move |a, k, _| if let Ok(n) = k.parse() { f(a, n) }));
+        self.put(Piece { variant: "posto".into(), id: id.into(), chosen_one: now as i32, tint, entries: model(names.into_iter().map(Into::into).collect()), ..Default::default() })
     }
     /// The month or the week; what is touched there arrives as "giorno", "evento", "ora", "nuovo" and its value.
     pub fn grid(&mut self, variant: &str, f: impl Fn(&Rc<App>, &str, &str) + 'static) -> &mut Self {

@@ -29,6 +29,7 @@ mod sections;
 mod settings;
 mod notifications;
 mod page;
+mod popups;
 #[cfg(debug_assertions)]
 mod walkthrough;
 mod net;
@@ -70,6 +71,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ico = dir.join("posta.png");
     let _ = std::fs::write(&ico, include_bytes!("../icons/icon.png"));
     notifications::prepare(&ico);
+    popups::prepare()?;
     let a = app::App::new(store.clone())?;
     tray::prepare(&a);
     // Closed, it stays next to the clock; one leaves from the menu there.

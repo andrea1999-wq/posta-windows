@@ -33,6 +33,13 @@ fn click(a: &Rc<App>, what_is: &str) {
     let (x, y, w, h) = (f.get_mail_x(), f.get_mail_y(), f.get_mail_w(), f.get_mail_h());
     let (x, y) = match what_is { "indietro" => (x + 32.0, y + 32.0), "altro" => (x + w - 36.0, y + 32.0), "voce" => (x + w - 150.0, y + 80.0), "pixel" => (x + w - 89.0, y + 134.0), "scudo" => (x + w - 181.0, y + 134.0), "sfondo" => (x + w - 135.0, y + 134.0), "nomi" => (x + 100.0, y + 128.0), "rispondi" => (x + w - 60.0, y + h - 37.0), "allegato" => (x + 90.0, y + 180.0), _ => (x + w / 4.0, y + h * 0.75) };
     // Under the text being written: the clock, after the button that sends.
+    // A button of the notification, drawn by its own window: at its bottom, on the left.
+    if what_is == "avviso" {
+        println!("fuoco prima: {:?}", f.window().with_winit_window(|w| w.has_focus()));
+        let Some((x, y, w, h)) = crate::popups::where_is() else { return println!("nessun avviso sullo schermo") };
+        let _ = std::fs::write(std::path::PathBuf::from(std::env::var("POSTA_PC_SEGNI").unwrap_or(".".into())).join("mouse"), format!("{} {}", x + w as i32 / 6, y + h as i32 - 36));
+        return
+    }
     let (x, y) = if what_is == "orologio" { (f.get_editor_x() + 142.0, f.window().size().height as f32 / f.window().scale_factor() - 32.0) } else { (x, y) };
     let k = f.window().scale_factor();
     let Some(Ok(p)) = f.window().with_winit_window(|w| w.inner_position()) else { return };
@@ -67,6 +74,11 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "contatto" => crate::composer::contact(a, arg),
         "componi" => crate::composer::tap(a, arg, 700.0, 300.0),
         "scegli" => crate::composer::pick(arg),
+        // The notifications: "avvisi completa casella 5", "avviso riga", then what the server makes up at "posta-nuova".
+        "avvisi" => { let mut w = arg.split(' ').map(String::from); a.store.change(|i| { i.notice_style = w.next().unwrap_or_default(); if let Some(g) = w.next() { i.notice_groups = g } if let Some(n) = w.next().and_then(|n| n.parse().ok()) { i.notice_place = n } i.notice_waits = false; i.notice_seconds = 60 }); crate::popups::changed(a); crate::more::open(a, "impostazioni avvisi") }
+        "avviso" => match arg { "prova" => crate::popups::try_out(a), "fuoco" => { use slint::{ComponentHandle, winit_030::WinitWindowAccessor}; println!("fuoco dopo: {:?}, avviso {:?}", f.window().with_winit_window(|w| w.has_focus()), crate::popups::where_is()) } w => match crate::popups::first() { Some(t) => crate::popups::tap(a, &t, w), None => println!("nessun avviso") } },
+        "posta-nuova" => a.submit("POST", "api/prova-avviso".into(), serde_json::json!({"how": arg}), |_, _| {}),
+        "scorri" => f.set_sheet_scroll(arg.parse().unwrap_or(0)),
         "editore" => println!("editore: {} lettere", crate::composer::try_out()),
         "altro" => crate::more::open(a, arg),
         x => crate::more::try_out(a, x, arg),

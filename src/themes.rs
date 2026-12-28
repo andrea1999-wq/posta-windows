@@ -1,6 +1,6 @@
 //! The same themes and colours of the site (webui/web/src/styles.css), and the names of the pictures.
-use crate::{C, MainWindow, document};
-use slint::{Color, ComponentHandle, Image};
+use crate::{C, document};
+use slint::{Color, Image};
 use std::{cell::RefCell, collections::HashMap};
 include!(concat!(env!("OUT_DIR"), "/icone.rs"));
 
@@ -37,8 +37,7 @@ impl Theme {
     pub fn accent(&self, tint: &str) -> (u32, u32) { match TINTS.iter().skip(1).find(|t| t.0 == tint) { Some(t) => (if self.dark { t.2 } else { t.1 }, t.1), None => (self.tints[8], self.tints[9]) } }
     /// From any colour: made as light or as dark as it takes to be read.
     pub fn accent_from(&self, c: u32) -> (u32, u32) { (legible(c, self.tints[1]), legible(c, 0xffffff)) }
-    pub fn apply(&self, f: &MainWindow, (acc, full): (u32, u32)) {
-        let c = f.global::<C>();
+    pub fn apply(&self, c: &C<'_>, (acc, full): (u32, u32)) {
         c.set_dark(self.dark);
         c.set_bottom(self.color(0)); c.set_surface(self.color(1)); c.set_surface2(self.color(2)); c.set_border(self.color(3)); c.set_strong_border(self.color(4));
         c.set_caption(self.color(5)); c.set_text2(self.color(6)); c.set_muted(self.color(7));
@@ -58,6 +57,8 @@ fn contrast(a: u32, b: u32) -> f64 {
     let (a, b) = (light(a), light(b));
     a.max(b) / a.min(b)
 }
+/// White or black, whichever is read better on that colour.
+pub fn ink(on: Color) -> Color { let c = (on.red() as u32) << 16 | (on.green() as u32) << 8 | on.blue() as u32; if contrast(c, 0xffffff) >= 3.0 { rgb(0xffffff) } else { rgb(0x10131a) } }
 /// The same hue, moved towards white or black until it can be read on `on`.
 fn legible(c: u32, on: u32) -> u32 {
     let goal = if contrast(on, 0xffffff) > contrast(on, 0) { 255.0 } else { 0.0 };
@@ -112,6 +113,8 @@ mod tests {
         assert_eq!(theme("light", false).accent_from(0x0a5fe0), (0x0a5fe0, 0x0a5fe0));
         assert!((contrast(0, 0xffffff) - 21.0).abs() < 0.01);
     }
+    #[test]
+    fn written_on_any_mailbox() { assert_eq!((ink(rgb(0x0a64f0)), ink(rgb(0xffd54a)), ink(rgb(0xc2570c))), (rgb(0xffffff), rgb(0x10131a), rgb(0xffffff))) }
     #[test]
     fn every_icon_draws() { for f in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/ui/icons")).unwrap() { let n = f.unwrap().path().file_stem().unwrap().to_str().unwrap().to_string(); assert!(Image::load_from_svg_data(svg(&n).unwrap()).is_ok(), "{n}") } }
 }
