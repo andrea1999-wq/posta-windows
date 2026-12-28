@@ -51,10 +51,19 @@ slint::include_modules!();
 #[repr(C)]
 struct ErrorX { variant: std::ffi::c_int, display: *mut std::ffi::c_void, what_is: std::ffi::c_ulong, number: std::ffi::c_ulong, code: u8, request: u8, smaller: u8 }
 
+/// GTK_IM_MODULE without the input methods that only work under Wayland. None: nothing is left, GTK chooses by itself.
+#[cfg(target_os = "linux")]
+fn input_methods(m: &str) -> Option<String> {
+    let l: Vec<_> = m.split(':').filter(|x| !x.is_empty() && !x.starts_with("wayland")).collect();
+    (!l.is_empty()).then(|| l.join(":"))
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The web view needs X11: under Wayland both go through XWayland.
     #[cfg(target_os = "linux")]
     { unsafe { std::env::set_var("GDK_BACKEND", "x11"); std::env::remove_var("WAYLAND_DISPLAY");
+        // Chosen for the whole session, the Wayland input method would be loaded here too, and GTK on X11 crashes at the first web view.
+        if let Ok(m) = std::env::var("GTK_IM_MODULE") { match input_methods(&m) { Some(m) => std::env::set_var("GTK_IM_MODULE", m), None => std::env::remove_var("GTK_IM_MODULE") } }
         // The page is only text and pictures: without the graphics card it's just as fast, and it never comes out blank.
         for v in ["WEBKIT_DISABLE_COMPOSITING_MODE", "WEBKIT_DISABLE_DMABUF_RENDERER"] { if std::env::var_os(v).is_none() { std::env::set_var(v, "1") } } }
       gtk::init()?;
@@ -102,4 +111,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     slint::run_event_loop_until_quit()?;
     // Whatever is still going on must not keep the program open.
     std::process::exit(0)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    #[test]
+    fn the_wayland_input_method_is_left_out() {
+        for (m, left) in [("wayland", None), ("", None), ("waylandgtk", None), ("wayland:ibus", Some("ibus")), ("fcitx:xim", Some("fcitx:xim"))] { assert_eq!(super::input_methods(m).as_deref(), left, "{m}") }
+    }
 }
