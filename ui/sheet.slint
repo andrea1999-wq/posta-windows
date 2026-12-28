@@ -109,17 +109,17 @@ component OnePiece inherits VerticalLayout {
 }
 
 component SectionIcon inherits Rectangle {
-    in property <SectionTab> tab; in property <length> big; width: big; height: big; border-radius: big / 3; background: tab.tint;
-    Glyph { label: tab.glyph; measure: big * 0.57; tint: white; }
+    in property <SectionTab> item; in property <length> big; width: big; height: big; border-radius: big / 3; background: item.tint;
+    Glyph { label: item.glyph; measure: big * 0.57; tint: white; }
 }
 component SectionButton inherits Rectangle {
-    in property <SectionTab> tab; in property <bool> lit; /** Only the picture. */ in property <bool> short; callback run();
-    height: 44px; border-radius: 16px; background: lit ? tab.tint.with-alpha(C.dark ? 0.34 : 0.18) : t.has-hover ? C.above : transparent; animate background { duration: 160ms; }
-    accessible-role: tab; accessible-label: tab.caption; accessible-item-selected: lit; accessible-action-default => { run(); }
+    in property <SectionTab> item; in property <bool> lit; /** Only the picture. */ in property <bool> short; callback run();
+    height: 44px; border-radius: 16px; background: lit ? item.tint.with-alpha(C.dark ? 0.34 : 0.18) : t.has-hover ? C.above : transparent; animate background { duration: 160ms; }
+    accessible-role: tab; accessible-label: item.caption; accessible-item-selected: lit; accessible-action-default => { run(); }
     t := TouchArea { mouse-cursor: pointer; clicked => { run(); } }
     HorizontalLayout { padding-left: 7px; padding-right: short ? 7px : 14px; spacing: 11px;
-        VerticalLayout { alignment: center; SectionIcon { tab: tab; big: 30px; } }
-        if !short: Text { text: tab.caption; font-size: 14.5px; font-weight: 600; color: lit ? C.caption : C.text2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } }
+        VerticalLayout { alignment: center; SectionIcon { item: item; big: 30px; } }
+        if !short: Text { text: item.caption; font-size: 14.5px; font-weight: 600; color: lit ? C.caption : C.text2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } }
 }
 /** The cards of a page one below the other, in the middle; in the settings, first which section this is. */
 component Column inherits VerticalLayout {
@@ -129,7 +129,7 @@ component Column inherits VerticalLayout {
     padding-left: max(18px, (self.width - (wide ? 1200px : 760px)) / 2); padding-right: self.padding-left;
     if parted: Rectangle { border-radius: 22px; background: head.tint.mix(C.surface, C.dark ? 0.3 : 0.15);
         HorizontalLayout { padding: 14px; padding-left: 18px; spacing: 14px;
-            VerticalLayout { alignment: center; SectionIcon { tab: head; big: 42px; } }
+            VerticalLayout { alignment: center; SectionIcon { item: head; big: 42px; } }
             VerticalLayout { alignment: center; spacing: 2px; horizontal-stretch: 1; Text { text: head.caption; font-size: 18px; font-weight: 700; color: C.caption; } Text { text: head.hint; font-size: 13.5px; color: C.text2; wrap: word-wrap; min-width: 80px; } } } }
     for c in cards: Rectangle { border-radius: 22px; background: C.surface; VerticalLayout { padding: 18px; spacing: 10px; for p in c.pieces: OnePiece { p: p; tint: parted ? head.tint.mix(C.caption, 0.62) : C.caption; run(a, b, x, y) => { root.run(a, b, x, y); } written(a, b) => { root.written(a, b); } } } }
 }
@@ -157,11 +157,11 @@ export component Sheet inherits Rectangle {
         Rectangle { height: 2px; clip: true; if waiting: Rectangle { width: 30%; x: (parent.width + self.width) * mod(animation-tick() / 1.1s, 1) - self.width; background: C.accent; } }
         if parted && narrow: Flickable { height: 54px; content-width: max(self.width, strip.preferred-width); content-height: 54px;
             strip := HorizontalLayout { padding-left: 16px; padding-right: 16px; padding-bottom: 10px; spacing: 6px; alignment: start;
-                for x[i] in sections: SectionButton { tab: x; lit: i == section; short: i != section; run => { root.run("sezione", i, 0, 0); } } } }
+                for x[i] in sections: SectionButton { item: x; lit: i == section; short: i != section; run => { root.run("sezione", i, 0, 0); } } } }
         HorizontalLayout { vertical-stretch: 1;
             if parted && !narrow: menu := ScrollView { width: 226px; horizontal-stretch: 0; horizontal-scrollbar-policy: always-off;
                 VerticalLayout { width: menu.visible-width; alignment: start; padding-left: 14px; padding-right: 4px; padding-top: 4px; padding-bottom: 16px; spacing: 3px;
-                    for x[i] in sections: VerticalLayout { padding-top: x.gap ? 13px : 0px; SectionButton { tab: x; lit: i == section; run => { root.run("sezione", i, 0, 0); } } } } }
+                    for x[i] in sections: VerticalLayout { padding-top: x.gap ? 13px : 0px; SectionButton { item: x; lit: i == section; run => { root.run("sezione", i, 0, 0); } } } } }
             Rectangle { clip: true; horizontal-stretch: 1;
                 s := ScrollView { x: moving ? way * (1 - k) * parent.width : 0px; y: 0; width: parent.width; height: parent.height; horizontal-scrollbar-policy: always-off;
                     Column { width: s.visible-width; cards: root.cards; wide: root.wide; parted: root.parted; head: root.sections[root.section]; run(a, b, x, y) => { root.run(a, b, x, y); } written(a, b) => { root.written(a, b); } } }
