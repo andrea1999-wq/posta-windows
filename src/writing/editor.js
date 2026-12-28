@@ -9,7 +9,8 @@
   const firma = () => corpo().querySelector('[data-firma]');
   // Where the cursor is and how the text there looks, for the bar. Elsewhere, as in a question, the bar stays as it was.
   const scelta = () => { const l = F.look(); if (!l) return; F.remember(); const t = JSON.stringify(l); if (t !== visto) { visto = t; di('aspetto', l); } };
-  const torna = () => F.restore();
+  // The browser says a selection has moved a moment later: a command right after it takes the new one all the same.
+  const torna = () => { if (F.look()) F.remember(); F.restore(); };
   // Above the signature, or above the message quoted, or at the end.
   const sopra = (x) => {
     const c = firma() ?? corpo().querySelector('blockquote[type=cite]')?.previousElementSibling ?? null;
