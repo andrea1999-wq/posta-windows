@@ -36,6 +36,8 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 - Quello che gira su altri fili torna alla finestra con `App::run` o `then`; le chiusure devono essere `Send`, quindi niente `Rc`.
 - Dati in `it.posta.pc` (`POSTA_PC_DATI` per provarne un'altra). Si scrive in locale solo cifrato.
 
+- Icona accanto all'orologio (`tray.rs`, `Tray` in `mail.slint`): menu col tasto destro, con "Disabilita notifiche" (spunta = spente, richiesta dall'utente). Le spunte sono legate con `<=>`: con `:` al primo clic Slint scioglie il legame e non seguono più le impostazioni.
+
 ## Compilare e provare
 
 Mai sul Raspberry: fa tutto GitHub Actions.

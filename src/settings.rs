@@ -205,6 +205,8 @@ fn signatures(a: &App, c: &mut Card) {
 
 // ---- notifications and this computer ----
 
+/// Changed from the icon next to the clock: the page, if open, follows.
+pub fn notices_changed(a: &Rc<App>) { if crate::sheet::here("impostazioni/avvisi") { notices_tab(a) } }
 fn notices_tab(a: &Rc<App>) {
     let mut c = card(a, "avvisi");
     let lit = a.store.load().notices;

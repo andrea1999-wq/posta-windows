@@ -69,7 +69,8 @@ component MailRow inherits Rectangle {
 /** Next to the clock. The texts come from the program: this one has its own copy of the globals. */
 export component Tray inherits SystemTrayIcon {
     in property <string> t-open; in property <string> t-write; in property <string> t-notices; in property <string> t-startup; in property <string> t-hello; in property <string> t-update; in property <string> t-leave;
-    in property <bool> notices; in property <bool> startup; in property <bool> hello; in property <bool> with-hello;
+    // Two-way: a click changes the tick by itself, and one way only it would stop following the settings.
+    in-out property <bool> silent; in-out property <bool> startup; in-out property <bool> hello; in property <bool> with-hello;
     in property <image> glyph; in property <string> suggestion;
     callback run(string);
     title: "Posta"; icon: glyph; tooltip: suggestion;
@@ -78,9 +79,9 @@ export component Tray inherits SystemTrayIcon {
         MenuItem { title: t-open; activated => { run("apri"); } }
         MenuItem { title: t-write; activated => { run("scrivi"); } }
         MenuSeparator { }
-        MenuItem { title: t-notices; checkable: true; checked: notices; activated => { run("avvisi"); } }
-        MenuItem { title: t-startup; checkable: true; checked: startup; activated => { run("avvio"); } }
-        if with-hello: MenuItem { title: t-hello; checkable: true; checked: hello; activated => { run("hello"); } }
+        MenuItem { title: t-notices; checkable: true; checked <=> silent; activated => { run("avvisi"); } }
+        MenuItem { title: t-startup; checkable: true; checked <=> startup; activated => { run("avvio"); } }
+        if with-hello: MenuItem { title: t-hello; checkable: true; checked <=> hello; activated => { run("hello"); } }
         MenuItem { title: t-update; activated => { run("aggiorna"); } }
         MenuSeparator { }
         MenuItem { title: t-leave; activated => { run("esci"); } }

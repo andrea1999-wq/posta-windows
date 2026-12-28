@@ -9,26 +9,29 @@ fn glyph(new: bool) -> Image { Image::load_from_data(if new { include_bytes!("..
 pub fn prepare(a: &Rc<App>) {
     let v = match Tray::new() { Ok(v) => v, Err(e) => return eprintln!("icona vicino all'orologio: {e}") };
     v.set_glyph(glyph(false)); v.set_suggestion("Posta".into());
-    v.on_run(|q| crate::app::then(move |a| match q.as_str() {
+    v.on_run(|q| crate::app::then(move |a| run(a, &q)));
+    V.set(Some(v));
+    update(a);
+    V.with_borrow(|v| if let Some(v) = v { let _ = v.show(); });
+}
+pub fn run(a: &Rc<App>, what: &str) {
+    match what {
         "apri" => a.front(),
         "scrivi" => { a.front(); if a.f.get_screen() == "posta" { crate::composer::newer(a) } }
-        "avvisi" => { a.store.change(|i| i.notices = !i.notices); update(a) }
+        "avvisi" => { a.store.change(|i| i.notices = !i.notices); update(a); crate::settings::notices_changed(a) }
         "avvio" => { if let Err(e) = startup::change(!startup::with_computer()) { a.of(&e.to_string()) } update(a) }
         "hello" => { a.front(); lock::change(a, !a.store.load().lock) }
         "aggiorna" => crate::update::search_now(),
         _ => { let _ = slint::quit_event_loop(); }
-    }));
-    V.set(Some(v));
-    update(a);
-    V.with_borrow(|v| if let Some(v) = v { let _ = v.show(); });
+    }
 }
 /// Texts in today's language, and ticks as things are.
 pub fn update(a: &App) {
     let i = a.store.load();
     V.with_borrow(|v| { let Some(v) = v else { return };
-        v.set_t_open(tr!("Apri Posta").into()); v.set_t_write(tr!("Scrivi").into()); v.set_t_notices(tr!("Avvisi di posta nuova").into()); v.set_t_startup(tr!("Avvia insieme al PC").into()); v.set_t_hello(tr!("Chiedi Windows Hello per aprire").into());
+        v.set_t_open(tr!("Apri Posta").into()); v.set_t_write(tr!("Scrivi").into()); v.set_t_notices(tr!("Disabilita notifiche").into()); v.set_t_startup(tr!("Avvia insieme al PC").into()); v.set_t_hello(tr!("Chiedi Windows Hello per aprire").into());
         v.set_t_update(tr!("Cerca aggiornamenti ({0})", env!("CARGO_PKG_VERSION")).into()); v.set_t_leave(tr!("Esci").into());
-        v.set_notices(i.notices); v.set_startup(startup::with_computer()); v.set_hello(i.lock); v.set_with_hello(cfg!(windows)); });
+        v.set_silent(!i.notices); v.set_startup(startup::with_computer()); v.set_hello(i.lock); v.set_with_hello(cfg!(windows)); });
 }
 pub fn number(n: i64) {
     thread_local!(static BEFORE: std::cell::Cell<i64> = const { std::cell::Cell::new(-1) });

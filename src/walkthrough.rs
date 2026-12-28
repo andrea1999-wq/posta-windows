@@ -49,6 +49,8 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "ricerca" => { f.invoke_focus_search(); f.set_search(arg.into()); f.invoke_searching(arg.into()) }
         "cerca" => f.invoke_search_now(arg.into()),
         "tutto" => f.invoke_close_search(),
+        // What the menu of the icon next to the clock does.
+        "orologio" => crate::tray::run(a, arg),
         // The mouse, really: on what the page draws, with `xdotool` in `screenshots.sh`.
         "clicca" => click(a, arg),
         "testata" => a.try_header(arg),
