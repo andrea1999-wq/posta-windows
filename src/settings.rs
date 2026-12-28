@@ -290,9 +290,8 @@ fn computer(a: &Rc<App>) {
     c.chosen(tr!("Quando accendi il PC"), startup::Start::ALL.iter().map(|(s, k)| (k.to_string(), match s { startup::Start::No => tr!("Non si apre"), startup::Start::Hidden => tr!("Accanto all’orologio"), startup::Start::Large => tr!("Finestra ingrandita") })).collect(), start.key(), |a, k| { if let Err(e) = startup::change(startup::Start::from_key(k)) { a.of(&e.to_string()) } tray::update(a); computer(a) });
     c.caption(match start { startup::Start::No => tr!("Finché non la apri tu non avvisa della posta nuova."), startup::Start::Hidden => tr!("Resta un’icona accanto all’orologio, e avvisa della posta nuova."), startup::Start::Large => tr!("Si apre da sola, grande quanto lo schermo.") });
     c.chosen(tr!("Quando la apri tu"), vec![("normale".into(), tr!("Finestra normale")), ("grande".into(), tr!("Finestra ingrandita"))], if i.open_large { "grande" } else { "normale" }, |a, k| { a.store.change(|i| i.open_large = k == "grande"); computer(a) });
-    c.tab(); c.heading(tr!("Disegno della finestra"));
-    c.chosen(tr!("La disegna"), vec![(store::SOFTWARE.into(), tr!("Il processore")), (store::CARD.into(), tr!("La scheda grafica"))], if i.renderer == store::CARD { store::CARD } else { store::SOFTWARE }, |a, k| { a.store.change(|i| i.renderer = k.into()); computer(a) });
-    c.caption(tr!("Col processore Posta usa circa 130 MB di memoria in meno. Se lo scorrimento va a scatti, prova la scheda grafica. Vale dalla prossima volta che apri Posta."));
+    // Only the menu, without explanations: chosen by the user. It applies from the next start.
+    c.tab(); c.chosen(tr!("Disegno della finestra"), vec![(store::SOFTWARE.into(), tr!("Il processore")), (store::CARD.into(), tr!("La scheda grafica"))], if i.renderer == store::CARD { store::CARD } else { store::SOFTWARE }, |a, k| { a.store.change(|i| i.renderer = k.into()); computer(a) });
     c.tab();
     if cfg!(windows) { c.yes(tr!("Chiedi Windows Hello per aprire"), tr!("Impronta, volto o PIN all’avvio e dopo cinque minuti senza usarla."), i.lock, |a, yes| { lock::change(a, yes); computer(a) }); }
     c.tab(); c.heading(tr!("Server")).caption(tr!("Per usare un altro server esci e scrivi il suo indirizzo."));

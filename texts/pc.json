@@ -1019,10 +1019,6 @@
     "Drawing the window",
     "Fensterdarstellung"
   ],
-  "La disegna": [
-    "Drawn by",
-    "Gezeichnet von"
-  ],
   "Il processore": [
     "The processor",
     "Dem Prozessor"
@@ -1030,9 +1026,5 @@
   "La scheda grafica": [
     "The graphics card",
     "Der Grafikkarte"
-  ],
-  "Col processore Posta usa circa 130 MB di memoria in meno. Se lo scorrimento va a scatti, prova la scheda grafica. Vale dalla prossima volta che apri Posta.": [
-    "With the processor Posta uses about 130 MB less memory. If scrolling stutters, try the graphics card. It applies from the next time you open Posta.",
-    "Mit dem Prozessor braucht Posta etwa 130 MB weniger Speicher. Wenn das Scrollen ruckelt, probiere die Grafikkarte. Gilt ab dem nächsten Öffnen von Posta."
   ]
 }
