@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- What software centres and appimagetool read about Posta PC: in the AppImage and in the packages. The id is the name of the
-     .desktop file: appimagetool looks for posta-pc.appdata.xml, and appstreamcli wants the file named after the id. -->
+<!-- What software centres and appimagetool read about Posta PC: in the AppImage and in the packages. Id, .desktop and this file all
+     it.posta.pc: appimagetool looks for it under the name of the .desktop, appstreamcli wants it named after the id, in reverse DNS. -->
 <component type="desktop-application">
-  <id>posta-pc</id>
+  <id>it.posta.pc</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-only</project_license>
   <name>Posta PC</name>
@@ -14,7 +14,7 @@
     <p xml:lang="it">Posta PC legge e scrive la posta del tuo server Posta: tutte le caselle in un elenco, le notifiche accanto all'orologio, il calendario, e le mail tenute cifrate sul computer così si aprono subito.</p>
     <p xml:lang="de">Posta PC liest und schreibt die Mails deines eigenen Posta-Servers: alle Postfächer in einer Liste, Benachrichtigungen neben der Uhr, der Kalender und verschlüsselt auf dem Computer gespeicherte Mails, die sofort aufgehen.</p>
   </description>
-  <launchable type="desktop-id">posta-pc.desktop</launchable>
+  <launchable type="desktop-id">it.posta.pc.desktop</launchable>
   <url type="homepage">https://github.com/vinciraia99/posta-windows-and-linux</url>
   <url type="bugtracker">https://github.com/vinciraia99/posta-windows-and-linux/issues</url>
   <developer_name>vinciraia99</developer_name>
