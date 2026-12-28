@@ -1,0 +1,49 @@
+//! The sections of the settings: the same names, order and colours as the web page (`SEZIONI` in SettingsDialog.tsx) and the
+//! Android app. "Questo computer" is only here, and "avvisi" is what the others call "notifiche".
+use crate::SectionTab;
+use slint::Color;
+
+pub struct Section { pub id: &'static str, pub glyph: &'static str, pub hue: u32, /** A gap in the menu before it. */ pub gap: bool }
+const fn one(id: &'static str, glyph: &'static str, hue: u32, gap: bool) -> Section { Section { id, glyph, hue, gap } }
+pub const ALL: [Section; 10] = [
+    one("aspetto", "i_palette", 0x8b5cf6, false), one("elenco", "i_list", 0x2563eb, false),
+    one("lettura", "i_read", 0x0e7f9c, true), one("scrittura", "i_write", 0xc2570c, false), one("filtri", "i_filter", 0x15803d, false),
+    one("avvisi", "i_bell", 0xdc2626, true), one("computer", "i_computer", 0x475569, false), one("sicurezza", "i_shield", 0x4f46e5, false),
+    one("assistenti", "i_assistant", 0xbe185d, true), one("accessi", "i_key", 0xa16207, false),
+];
+pub fn label(k: &str) -> String {
+    match k {
+        "aspetto" => tr!("Aspetto"), "elenco" => tr!("Elenco"), "lettura" => tr!("Lettura"), "scrittura" => tr!("Scrittura"), "filtri" => tr!("Filtri"),
+        "avvisi" => tr!("Notifiche"), "computer" => tr!("Questo computer"), "sicurezza" => tr!("Sicurezza"), "assistenti" => tr!("Assistenti"), _ => tr!("Accessi"),
+    }
+}
+pub fn about(k: &str) -> String {
+    match k {
+        "aspetto" => tr!("Tema, colore, dimensioni e lingua"), "elenco" => tr!("Come si vedono i messaggi e il menu"), "lettura" => tr!("Immagini, pixel e allegati di ciò che ricevi"),
+        "scrittura" => tr!("Firma, invio e file grandi"), "filtri" => tr!("Gruppi, categorie, contrassegni e spam"), "avvisi" => tr!("Quando avvisarti e che cosa mostrare"),
+        "computer" => tr!("Avvio, aggiornamenti e uscita"), "sicurezza" => tr!("Password, verifica in due passaggi e passkey"), "assistenti" => tr!("Chi può usare la tua posta al posto tuo"),
+        _ => tr!("Google e Microsoft, per tutto il server"),
+    }
+}
+/// "posta" was the name of a section up to 1.16.
+pub fn find(k: &str) -> &'static Section { ALL.iter().find(|x| x.id == k).unwrap_or(&ALL[if k == "posta" { 2 } else { 0 }]) }
+/// Which way the page moves: 1 it comes in from the right, -1 from the left, 0 still.
+pub fn way(from: &str, to: &str) -> i32 {
+    let at = |k: &str| ALL.iter().position(|x| x.id == k);
+    match (at(from), at(to)) { (Some(a), Some(b)) => (b as i32 - a as i32).signum(), _ => 0 }
+}
+pub fn tab(x: &Section) -> SectionTab {
+    SectionTab { id: x.id.into(), glyph: x.glyph.into(), caption: label(x.id).into(), hint: about(x.id).into(), tint: Color::from_argb_encoded(0xff00_0000 | x.hue), gap: x.gap }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn names_and_colours() {
+        for x in &ALL { assert!(!label(x.id).is_empty() && !about(x.id).is_empty()); assert_eq!(ALL.iter().filter(|y| y.hue == x.hue).count(), 1, "{}", x.id) }
+        assert_eq!((find("filtri").id, find("posta").id, find("").id), ("filtri", "lettura", "aspetto"));
+    }
+    #[test]
+    fn towards_the_chosen_one() { assert_eq!((way("aspetto", "filtri"), way("accessi", "elenco"), way("filtri", "filtri"), way("", "elenco")), (1, -1, 0, 0)) }
+}

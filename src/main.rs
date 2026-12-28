@@ -25,6 +25,7 @@ mod file;
 mod filters;
 mod sheet;
 mod providers;
+mod sections;
 mod settings;
 mod notifications;
 mod page;

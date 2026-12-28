@@ -14,6 +14,7 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 
 | Qui | Copia da |
 |---|---|
+| `sections.rs` | `SEZIONI` in `webui/web/src/components/SettingsDialog.tsx` |
 | `themes.rs` | `webui/web/src/themes.ts` |
 | `providers.rs`, `mailboxes.rs` | `webui/web/src/accountForm.ts`, `AccountsDialog.tsx` |
 | `filters.rs` | `server/src/query.rs`, `webui/web/src/filters.ts`: si cambiano insieme, nelle tre lingue |
@@ -36,6 +37,7 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 - Quello che gira su altri fili torna alla finestra con `App::run` o `then`; le chiusure devono essere `Send`, quindi niente `Rc`.
 - Dati in `it.posta.pc` (`POSTA_PC_DATI` per provarne un'altra). Si scrive in locale solo cifrato.
 
+- Impostazioni in sezioni (`sections.rs`), con nomi, ordine e colori identici a sito e Android, più "Questo computer": si cambiano nelle tre repo insieme. Una scelta nuova va nella sezione che dice dove se ne vede l'effetto. Il menu sta accanto alla pagina, o sopra se è stretta; `sheet::slide` tiene la pagina lasciata finché scorre via.
 - Icona accanto all'orologio (`tray.rs`, `Tray` in `mail.slint`): menu col tasto destro, con "Disabilita notifiche" (spunta = spente, richiesta dall'utente). Le spunte sono legate con `<=>`: con `:` al primo clic Slint scioglie il legame e non seguono più le impostazioni.
 
 ## Compilare e provare

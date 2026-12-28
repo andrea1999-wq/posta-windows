@@ -1,3 +1,5 @@
+**1.17.0** / Impostazioni rifatte: dieci sezioni, ognuna con il suo colore, in un menu accanto alla pagina; passando da una all'altra la pagina scorre di lato. Le stesse sezioni sono sul sito e su Android. / Settings redone: ten sections, each with its own colour, in a menu beside the page; going from one to another the page slides sideways. The web page and Android have the same sections.
+
 **1.16.1** / Se lo scudo è arancione o rosso, l'avviso con i motivi si apre da solo insieme alla mail. / When the shield is orange or red, the warning with the reasons opens by itself with the message.
 Menu dell'icona accanto all'orologio (tasto destro): "Disabilita notifiche", con la spunta quando sono spente, sempre allineata alle impostazioni. / Menu of the icon next to the clock (right click): "Disable notifications", ticked when they are off, always in step with the settings.
 

@@ -1,7 +1,7 @@
 import { C, T, I } from "theme.slint";
 import { Glyph, IconButton, Button, Field, Avatar, MenuEntry, Splitter, Dots } from "parts.slint";
 import { ListView, ScrollView, Palette } from "std-widgets.slint";
-import { Sheet, Action, Piece, TabCard, CalendarItem, Day, Lock, G } from "sheet.slint";
+import { Sheet, Action, Piece, TabCard, SectionTab, CalendarItem, Day, Lock, G } from "sheet.slint";
 import { Write, Ready, Suggestion, Chip } from "compose.slint";
 export { Suggestion, Action, Piece, TabCard, CalendarItem, Day, Lock, G, Ready, Chip }
 export { C, T, I }
@@ -129,6 +129,7 @@ export component MainWindow inherits Window {
 
     // A page over the mail (src/sheet.rs).
     in-out property <bool> sheet-open; in property <string> sheet-title; in property <bool> sheet-back; in property <bool> sheet-wide; in property <bool> sheet-busy; in property <int> sheet-round; in property <[TabCard]> sheet-cards; in property <[Piece]> sheet-above; in property <[Piece]> sheet-footer;
+    in property <[SectionTab]> sheet-sections; in property <int> sheet-section; in property <[TabCard]> sheet-leaving; in property <int> sheet-left; in property <int> sheet-way;
     callback sheet-action(string, string, length, length); callback sheet-typed(string, string); callback sheet-close();
     // The message being written (src/composer.rs).
     in-out property <bool> composing; in-out property <string> s-a; in-out property <string> s-cc; in-out property <string> s-ccn; in property <[Chip]> s-a-chips; in property <[Chip]> s-cc-chips; in property <[Chip]> s-ccn-chips; /** A menu (1) or a question (2) is drawn over the text, inside its page. */ in property <int> s-veil; in-out property <string> s-subject; in-out property <bool> s-more; in property <string> s-from; in property <string> s-title; in property <string> s-state; in property <string> s-weight; in property <bool> s-too-heavy; in property <int> s-pixel; in property <bool> s-eye; in property <bool> s-frozen; in property <bool> s-ready; in property <[Suggestion]> s-suggestions; in property <[Ready]> s-attachments;
@@ -300,7 +301,8 @@ export component MainWindow inherits Window {
         a <=> s-a; cc <=> s-cc; ccn <=> s-ccn; a-chips: s-a-chips; cc-chips: s-cc-chips; ccn-chips: s-ccn-chips; subject-line <=> s-subject; rest <=> s-more; origin: s-from; heading: s-title; status: s-state; weight: s-weight; too-heavy: s-too-heavy; pixel: s-pixel; eye: s-eye; still: s-frozen; suggestions: s-suggestions; attachments: s-attachments;
         run(q, x, y) => { s-action(q, x, y); } written(q, t) => { s-typed(q, t); } contact(t) => { s-contact(t); } remove(n) => { s-remove(n); } }
     if screen == "posta" && sheet-open: Sheet { property <float> k: 0; init => { k = 1; } animate k { duration: 200ms; easing: ease-out; } opacity: k; x: menu-w + 7px + (1 - k) * 36px; width: root.width - menu-w - 7px; height: root.height;
-        heading: sheet-title; back: sheet-back; wide: sheet-wide; waiting: sheet-busy; cards: sheet-cards; above: sheet-above; footer: sheet-footer; run(a, b, x, y) => { sheet-action(a, b, x, y); } written(a, b) => { sheet-typed(a, b); } close => { sheet-close(); } round: sheet-round; }
+        heading: sheet-title; back: sheet-back; wide: sheet-wide; waiting: sheet-busy; cards: sheet-cards; above: sheet-above; footer: sheet-footer; run(a, b, x, y) => { sheet-action(a, b, x, y); } written(a, b) => { sheet-typed(a, b); } close => { sheet-close(); } round: sheet-round;
+        sections: sheet-sections; section: sheet-section; leaving: sheet-leaving; left: sheet-left; way: sheet-way; }
 
     // ---- above everything ----
     // The menu itself is in the page of the text (`posta.pannello` in src/editor.js): here a click outside closes it.

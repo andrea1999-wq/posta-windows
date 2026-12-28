@@ -1,6 +1,6 @@
 //! A page of cards over the mail: settings, mailboxes, calendar and the rest are described here piece by piece and drawn by
 //! `ui/foglio.slint`. What is typed stays here by name, so a page can be drawn again without losing it.
-use crate::{Action, Piece, TabCard, PopupEntry, api::Outcome, app::{App, entry}};
+use crate::{Action, Piece, SectionTab, TabCard, PopupEntry, api::Outcome, app::{App, entry}};
 use serde_json::Value;
 use slint::{Color, ModelRc, VecModel};
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
@@ -63,7 +63,7 @@ impl Entry {
 
 fn model<T: Clone + 'static>(l: Vec<T>) -> ModelRc<T> { ModelRc::new(VecModel::from(l)) }
 #[derive(Default)]
-pub struct Card { heading: String, wide: bool, waiting: bool, back: Option<Rc<dyn Fn(&Rc<App>)>>, cards: Vec<Vec<Piece>>, above: Vec<Piece>, footer: Vec<Piece>, run: HashMap<String, Doing>, fields: Vec<(String, String)>, how_many: usize }
+pub struct Card { heading: String, wide: bool, waiting: bool, back: Option<Rc<dyn Fn(&Rc<App>)>>, cards: Vec<Vec<Piece>>, above: Vec<Piece>, footer: Vec<Piece>, sections: Vec<SectionTab>, section: usize, run: HashMap<String, Doing>, fields: Vec<(String, String)>, how_many: usize }
 impl Card {
     pub fn new(heading: impl Into<String>) -> Self { Card { heading: heading.into(), ..Default::default() } }
     pub fn wide_one(mut self) -> Self { self.wide = true; self }
@@ -138,6 +138,11 @@ impl Card {
         let id = self.id(Rc::new(move |a, k, _| if let Ok(n) = k.parse() { f(a, n) }));
         self.put(Piece { variant: "schede".into(), id: id.into(), chosen_one: now as i32, entries: model(entries.into_iter().map(Into::into).collect()), ..Default::default() })
     }
+    /// The menu of the settings: the sections, and the one this page is.
+    pub fn sections(&mut self, l: Vec<SectionTab>, now: usize, f: impl Fn(&Rc<App>, usize) + 'static) -> &mut Self {
+        self.run.insert("sezione".into(), Rc::new(move |a, k, _| if let Ok(n) = k.parse() { f(a, n) }));
+        self.sections = l; self.section = now; self
+    }
     pub fn tints(&mut self, l: Vec<Color>, now: Option<usize>, f: impl Fn(&Rc<App>, usize) + 'static) -> &mut Self {
         let id = self.id(Rc::new(move |a, k, _| if let Ok(n) = k.parse() { f(a, n) }));
         self.put(Piece { variant: "tinte".into(), id: id.into(), entries: model(crate::themes::TINTS.iter().map(|t| crate::themes::tint_label(t.0).into()).collect()), chosen_one: now.map_or(-1, |n| n as i32), tints: model(l), ..Default::default() })
@@ -151,12 +156,13 @@ impl Card {
     /// `nome`: with the same name it's the same page drawn again; with another one, what was typed goes away.
     pub fn show(self, a: &Rc<App>, label: &str) {
         S.with_borrow_mut(|s| {
-            if s.label != label { let old = (label.split('/').next() == s.label.split('/').next()).then(|| std::mem::take(&mut s.store)); *s = State { label: label.into(), round: s.round + 1, store: old.unwrap_or_default(), ..Default::default() } }
+            if s.label != label { a.f.set_sheet_way(0); let old = (label.split('/').next() == s.label.split('/').next()).then(|| std::mem::take(&mut s.store)); *s = State { label: label.into(), round: s.round + 1, store: old.unwrap_or_default(), ..Default::default() } }
             for (k, now) in self.fields { s.written.entry(k).or_insert(now); }
             s.run = self.run; s.close = self.back.clone();
         });
         let f = &a.f;
         f.set_sheet_title(self.heading.into()); f.set_sheet_wide(self.wide); f.set_sheet_busy(self.waiting || busy()); f.set_sheet_back(self.back.is_some());
+        f.set_sheet_sections(model(self.sections)); f.set_sheet_section(self.section as i32);
         f.set_sheet_above(model(self.above)); f.set_sheet_footer(model(self.footer));
         f.set_sheet_cards(model(self.cards.into_iter().filter(|s| !s.is_empty()).map(|s| TabCard { pieces: model(s) }).collect()));
         f.set_sheet_round(this_one().1); f.set_sheet_open(true);
@@ -165,7 +171,9 @@ impl Card {
 /// The page on the screen, "" if there is none.
 pub fn label(a: &App) -> String { if a.f.get_sheet_open() { S.with_borrow(|s| s.label.clone()) } else { String::new() } }
 /// Starts a page: before the first drawing nothing of the one before must be left.
-pub fn open(a: &Rc<App>, label: &str) { S.with_borrow_mut(|s| { let round = s.round + 1; *s = State { label: label.into(), round, ..Default::default() } }); a.f.set_menu_is_open(false) }
+pub fn open(a: &Rc<App>, label: &str) { S.with_borrow_mut(|s| { let round = s.round + 1; *s = State { label: label.into(), round, ..Default::default() } }); a.f.set_menu_is_open(false); a.f.set_sheet_way(0) }
+/// As `open`, but what is on the screen slides away while the new page comes in: 1 from the right, -1 from the left.
+pub fn slide(a: &Rc<App>, label: &str, way: i32) { open(a, label); a.f.set_sheet_leaving(a.f.get_sheet_cards()); a.f.set_sheet_left(a.f.get_sheet_section()); a.f.set_sheet_way(way) }
 
 // ---- what the window says ----
 /// `id` alone, or "id/azione" when the piece has more than one.

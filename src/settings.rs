@@ -1,18 +1,19 @@
 //! The settings. Those of Posta live on the server and apply everywhere; those under "Questo computer" stay here.
-use crate::{update, app::App, startup, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, themes, tray};
+use crate::{update, app::App, sections, startup, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, themes, tray};
 use serde_json::{Value, json};
 use slint::Color;
 use std::rc::Rc;
 
-/// The last one is the server manager's only.
-const TABS: [&str; 7] = ["aspetto", "posta", "avvisi", "computer", "sicurezza", "assistenti", "accessi"];
-fn label(k: &str) -> String { match k { "aspetto" => tr!("Aspetto"), "posta" => tr!("Posta"), "avvisi" => tr!("Notifiche"), "computer" => tr!("Questo computer"), "sicurezza" => tr!("Sicurezza"), "assistenti" => tr!("Assistenti"), _ => tr!("Accessi") } }
 pub fn open(a: &Rc<App>, which: &str) {
-    let k = TABS.iter().find(|k| **k == which).copied().unwrap_or("aspetto");
-    sheet::open(a, &format!("impostazioni/{k}"));
+    let k = sections::find(which).id;
+    let before = sheet::label(a);
+    sheet::slide(a, &format!("impostazioni/{k}"), before.strip_prefix("impostazioni/").map_or(0, |b| sections::way(b, k)));
+    let ask = |l: &[(&str, &'static str)], redraw: fn(&Rc<App>)| for (via, k) in l { sheet::ask(a, via, k, redraw) };
     match k {
-        "aspetto" => look(a), "avvisi" => notices_tab(a), "computer" => computer(a),
-        "posta" => { mail(a); for (via, k) in [("api/spam", "spam"), ("api/topics", "argomenti"), ("api/star-rules", "regole"), ("api/drives", "dischi"), ("api/pixel-allowed", "permessi"), ("api/image-domains", "domini")] { sheet::ask(a, via, k, mail) } }
+        "aspetto" => look(a), "elenco" => list_look(a), "avvisi" => notices_tab(a), "computer" => computer(a),
+        "lettura" => { reading(a); ask(&[("api/pixel-allowed", "permessi"), ("api/image-domains", "domini")], reading) }
+        "scrittura" => { writing(a); ask(&[("api/drives", "dischi")], writing) }
+        "filtri" => { filters(a); ask(&[("api/spam", "spam"), ("api/topics", "argomenti"), ("api/star-rules", "regole")], filters) }
         "sicurezza" => { security(a); sic::ask(a) }
         "assistenti" => { assistants(a); sic::ask_assistants(a) }
         _ => { sign_ins(a); sic::ask_sign_ins(a) }
@@ -21,9 +22,10 @@ pub fn open(a: &Rc<App>, which: &str) {
 fn pref(a: &App, k: &str) -> Value { a.p.borrow().preference(k).clone() }
 fn card(a: &App, k: &'static str) -> Card {
     let manager = a.p.borrow().io["manager"] == true;
-    let l: Vec<&str> = TABS.into_iter().filter(|k| *k != "accessi" || manager).collect();
+    let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| x.id != "accessi" || manager).collect();
     let mut c = Card::new(tr!("Impostazioni"));
-    c.tab(); c.cards(l.iter().map(|k| label(k)).collect(), l.iter().position(|x| *x == k).unwrap_or(0), move |a, i| if let Some(k) = l.get(i) { open(a, k) });
+    let ids: Vec<&'static str> = l.iter().map(|x| x.id).collect();
+    c.sections(l.iter().map(|x| sections::tab(x)).collect(), ids.iter().position(|x| *x == k).unwrap_or(0), move |a, i| if let Some(q) = ids.get(i) && *q != k { open(a, q) });
     c
 }
 fn show(c: Card, a: &Rc<App>, k: &str) { c.show(a, &format!("impostazioni/{k}")) }
@@ -37,7 +39,7 @@ fn between(a: &App, c: &mut Card, t: String, k: &'static str, entries: Vec<(Valu
 
 fn percent() -> Vec<(String, String)> { (80..=130).step_by(5).map(|x| (x.to_string(), format!("{x}%"))).collect() }
 /// Something of this computer only: kept, and shown at once.
-fn arrange(a: &Rc<App>, f: impl FnOnce(&mut crate::store::Settings)) { a.store.change(f); a.arrange(); a.colors(); look(a) }
+fn arrange(a: &Rc<App>, f: impl FnOnce(&mut crate::store::Settings)) { a.store.change(f); a.arrange(); a.colors(); if sheet::here("impostazioni/elenco") { list_look(a) } else { look(a) } }
 fn look(a: &Rc<App>) {
     let mut c = card(a, "aspetto");
     c.tab();
@@ -47,21 +49,25 @@ fn look(a: &Rc<App>) {
     c.tints(themes::TINTS.iter().map(|t| themes::rgb(t.1)).collect::<Vec<Color>>(), themes::TINTS.iter().position(|t| now == t.0 && !i.pc_tint), |a, n| a.choose_tint(n, look));
     if cfg!(windows) { c.yes(tr!("Usa il colore di Windows"), tr!("Al posto di quello scelto qui sopra, e lo segue quando lo cambi. Solo su questo computer."), i.pc_tint, |a, yes| { a.store.change(|i| i.pc_tint = yes); a.colors(); look(a) }); }
     between(a, &mut c, tr!("Lingua"), "language", vec![(Value::Null, tr!("Come il dispositivo")), ("it".into(), "Italiano".into()), ("en".into(), "English".into()), ("de".into(), "Deutsch".into())], look);
-    c.tab(); c.heading(tr!("Disposizione"));
+    c.tab(); c.heading(tr!("Dimensioni"));
     c.chosen(tr!("Dimensione dell’interfaccia"), percent(), &i.interface.to_string(), |a, k| arrange(a, |i| i.interface = k.parse().unwrap_or(100)));
     c.caption(tr!("Rimpicciolisce o ingrandisce tutto insieme: icone, spazi e testo. Solo su questo dispositivo."));
     c.chosen(tr!("Dimensione del testo delle mail"), percent(), &i.zoom.to_string(), |a, k| arrange(a, |i| i.zoom = k.parse().unwrap_or(100)));
+    show(c, a, "aspetto");
+}
+fn list_look(a: &Rc<App>) {
+    let (mut c, i) = (card(a, "elenco"), a.store.load());
+    c.tab();
     c.chosen(tr!("Righe di anteprima nell'elenco"), (0..=5).map(|n| (n.to_string(), if n == 0 { tr!("Nessuna") } else { n.to_string() })).collect(), &i.preview_lines.to_string(), |a, k| arrange(a, |i| i.preview_lines = k.parse().unwrap_or(1)));
+    yes(a, &mut c, tr!("Foto dei mittenti"), tr!("Il server le cerca su Gravatar, Libravatar, DuckDuckGo o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali."), "contactPhotos", list_look);
+    between(a, &mut c, tr!("Messaggi per pagina"), "pageSize", [25, 50, 100].iter().map(|n| ((*n).into(), n.to_string())).collect(), list_look);
+    c.tab(); c.heading(tr!("Disposizione"));
     c.chosen(tr!("Colonne"), vec![("3".into(), tr!("Tre colonne")), ("2".into(), tr!("Due colonne"))], if i.two_columns { "2" } else { "3" }, |a, k| arrange(a, |i| i.two_columns = k == "2"));
     c.caption(tr!("Con due colonne la mail aperta prende il posto dell'elenco: chiudendola torni lì. In una finestra stretta succede da sé."));
     c.chosen(tr!("Voci comuni del menu"), vec![("0".into(), tr!("Sopra le caselle")), ("1".into(), tr!("Sotto le caselle"))], if i.menu_below { "1" } else { "0" }, |a, k| arrange(a, |i| i.menu_below = k == "1"));
     c.caption(tr!("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo."));
     c.icon_button("tasto2", "", tr!("Rimetti le larghezze di serie"), |a| arrange(a, |i| { i.menu_width = 240.0; i.list_width = 400.0 }));
-    c.tab();
-    yes(a, &mut c, tr!("Posta smart"), tr!("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto."), "smartInbox", look);
-    yes(a, &mut c, tr!("Foto dei mittenti"), tr!("Il server le cerca su Gravatar, Libravatar, DuckDuckGo o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali."), "contactPhotos", look);
-    between(a, &mut c, tr!("Messaggi per pagina"), "pageSize", [25, 50, 100].iter().map(|n| ((*n).into(), n.to_string())).collect(), look);
-    show(c, a, "aspetto");
+    show(c, a, "elenco");
 }
 
 // ---- mail ----
@@ -74,46 +80,68 @@ fn descrivi(r: &Value) -> String {
     list(&r["conditions"]).iter().map(|c| format!("{}: “{}”", p.iter().find(|x| x.0 == s(c, "in")).map_or("", |x| x.1.as_str()), s(c, "words"))).collect::<Vec<_>>().join(&if r["all"] == true { tr!(" e ") } else { tr!(" oppure ") })
 }
 fn rule(place: &str, words: &str) -> Value { json!({"all": true, "conditions": [{"in": place, "words": words.trim()}]}) }
-fn mail(a: &Rc<App>) {
-    let mut c = card(a, "posta");
+fn reading(a: &Rc<App>) {
+    let (mut c, i) = (card(a, "lettura"), a.store.load());
     c.mistakes(); c.tab();
-    yes(a, &mut c, tr!("Segna come letti i messaggi aperti"), String::new(), "markReadOnOpen", mail);
-    let now = pref(a, "undoSendSeconds").as_i64().unwrap_or(10);
-    let mut l = vec![0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600, now]; l.sort(); l.dedup();
-    between(a, &mut c, tr!("Dopo “Invia” aspetta"), "undoSendSeconds", l.into_iter().map(|n| (n.into(), waiting(n))).collect(), mail);
-    c.caption(tr!("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta."));
-    yes(a, &mut c, tr!("“Invia” chiede del pixel di lettura"), tr!("Se è spento il messaggio parte subito, senza pixel. Per metterlo c’è l’occhio in basso, accanto ad “Allega file”."), "askTracking", mail);
+    yes(a, &mut c, tr!("Segna come letti i messaggi aperti"), String::new(), "markReadOnOpen", reading);
     c.tab();
-    yes(a, &mut c, tr!("Mostra sempre le immagini"), tr!("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso."), "alwaysShowImages", mail);
-    yes(a, &mut c, tr!("Blocca i pixel di tracciamento degli altri"), tr!("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini."), "blockTrackers", mail);
+    yes(a, &mut c, tr!("Mostra sempre le immagini"), tr!("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso."), "alwaysShowImages", reading);
+    yes(a, &mut c, tr!("Blocca i pixel di tracciamento degli altri"), tr!("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini."), "blockTrackers", reading);
     if pref(a, "blockTrackers") == true { removable_list(&mut c, tr!("Possono sapere quando apri i loro messaggi"), "permessi", "api/pixel-allowed"); }
     if pref(a, "alwaysShowImages") != true {
         c.tab(); c.heading(tr!("Mostra sempre le immagini di"));
         let l = list(&datum("domini").unwrap_or_default());
         if l.is_empty() && datum("domini").is_some() { c.caption(tr!("Nessuno: le immagini restano bloccate finché non le chiedi tu.")); }
-        for d in &l { let (t, k) = (s(d, "display").to_string(), s(d, "domain").to_string()); c.entry(Entry::of(&t).with("i_close", tr!("Togli {0}", t), move |a| sheet::submit(a, "DELETE", format!("api/image-domains/{}", crate::api::q(&k)), Value::Null, mail, |_, v| put("domini", v)))); }
-        let add = |a: &Rc<App>| { let d = v("dominio").trim().to_string(); if !d.is_empty() { sheet::submit(a, "POST", "api/image-domains".into(), json!({"domain": d}), mail, |_, v| { put("domini", v); remove("dominio") }) } };
+        for d in &l { let (t, k) = (s(d, "display").to_string(), s(d, "domain").to_string()); c.entry(Entry::of(&t).with("i_close", tr!("Togli {0}", t), move |a| sheet::submit(a, "DELETE", format!("api/image-domains/{}", crate::api::q(&k)), Value::Null, reading, |_, v| put("domini", v)))); }
+        let add = |a: &Rc<App>| { let d = v("dominio").trim().to_string(); if !d.is_empty() { sheet::submit(a, "POST", "api/image-domains".into(), json!({"domain": d}), reading, |_, v| { put("domini", v); remove("dominio") }) } };
         c.field_submit("dominio", "", "example.com", "", add).icon_button("tasto2", "i_plus", tr!("Aggiungi"), add).caption(tr!("Vale anche per i sottodomini, mai per i messaggi che falliscono il controllo del mittente (DMARC)."));
     }
-    spam(a, &mut c); topics(&mut c); stars(&mut c); drives(&mut c); signatures(a, &mut c);
-    show(c, a, "posta");
+    c.tab(); c.heading(tr!("Salva gli allegati in")).caption(i.folder.clone().unwrap_or_else(crate::file::downloads).display().to_string());
+    c.icon_button("tasto2", "i_folder", tr!("Scegli la cartella…"), |a| a.run(async { Ok(rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())) }, |a, r| if let Ok(Some(d)) = r { a.store.change(|i| i.folder = Some(d)); if sheet::here("impostazioni/lettura") { reading(a) } }));
+    if i.folder.is_some() { c.icon_button("tasto2", "", tr!("Torna a Download"), |a| { a.store.change(|i| i.folder = None); reading(a) }); }
+    c.caption(tr!("Solo su questo computer. “Scarica tutti” ci crea una cartella con l’oggetto della mail."));
+    c.tab(); c.heading(tr!("Apri da soli, appena scaricati"));
+    c.yes("PDF", "", i.open_pdf, |a, yes| { a.store.change(|i| i.open_pdf = yes); reading(a) });
+    c.yes(tr!("Word, Excel, PowerPoint, Visio e simili"), "", i.open_office, |a, yes| { a.store.change(|i| i.open_office = yes); reading(a) });
+    c.yes(tr!("Programmi e app"), tr!("Un allegato può essere pericoloso: lascia spento se non sei sicuro."), i.open_programs, |a, yes| { a.store.change(|i| i.open_programs = yes); reading(a) });
+    c.yes(tr!("Archivi (.zip, .rar e simili)"), "", i.open_archives, |a, yes| { a.store.change(|i| i.open_archives = yes); reading(a) });
+    c.caption(tr!("Si aprono con il programma predefinito. Dallo spam non si apre mai niente da solo."));
+    show(c, a, "lettura");
+}
+fn writing(a: &Rc<App>) {
+    let mut c = card(a, "scrittura");
+    c.mistakes(); signatures(a, &mut c); c.tab();
+    let now = pref(a, "undoSendSeconds").as_i64().unwrap_or(10);
+    let mut l = vec![0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600, now]; l.sort(); l.dedup();
+    between(a, &mut c, tr!("Dopo “Invia” aspetta"), "undoSendSeconds", l.into_iter().map(|n| (n.into(), waiting(n))).collect(), writing);
+    c.caption(tr!("Finché non parte puoi fermare il messaggio con “Annulla” o da “In uscita”. Parte anche se chiudi Posta."));
+    yes(a, &mut c, tr!("“Invia” chiede del pixel di lettura"), tr!("Se è spento il messaggio parte subito, senza pixel. Per metterlo c’è l’occhio in basso, accanto ad “Allega file”."), "askTracking", writing);
+    drives(&mut c);
+    show(c, a, "scrittura");
+}
+fn filters(a: &Rc<App>) {
+    let mut c = card(a, "filtri");
+    c.mistakes(); c.tab();
+    yes(a, &mut c, tr!("Posta smart"), tr!("Divide la posta nuova in Persone, Notifiche e Newsletter. Il gruppo di un mittente si corregge dal messaggio aperto."), "smartInbox", filters);
+    spam(a, &mut c); topics(&mut c); stars(&mut c);
+    show(c, a, "filtri");
 }
 fn removable_list(c: &mut Card, heading: String, k: &'static str, via: &'static str) {
     let l = list(&datum(k).unwrap_or_default());
     if l.is_empty() { return }
     c.tab(); c.heading(heading);
-    for x in l { let t = x.as_str().unwrap_or("").to_string(); c.entry(Entry::of(&t).with("i_close", tr!("Togli {0}", t), move |a| sheet::submit(a, "DELETE", format!("{via}/{}", crate::api::q(&t)), Value::Null, mail, move |_, v| put(k, v)))); }
+    for x in l { let t = x.as_str().unwrap_or("").to_string(); c.entry(Entry::of(&t).with("i_close", tr!("Togli {0}", t), move |a| sheet::submit(a, "DELETE", format!("{via}/{}", crate::api::q(&t)), Value::Null, reading, move |_, v| put(k, v)))); }
 }
 fn spam(a: &App, c: &mut Card) {
     if pref(a, "spamFilter").is_null() { return }
     c.tab();
-    yes(a, c, tr!("Avvisami se un messaggio sembra spam"), tr!("Impara da ciò che segni con “È spam” e “Non è spam”. Il messaggio resta in arrivo: decidi tu."), "spamFilter", mail);
+    yes(a, c, tr!("Avvisami se un messaggio sembra spam"), tr!("Impara da ciò che segni con “È spam” e “Non è spam”. Il messaggio resta in arrivo: decidi tu."), "spamFilter", filters);
     let Some(j) = datum("spam").filter(|_| pref(a, "spamFilter") == true) else { return };
     c.caption(std::iter::once(tr!("Messaggi imparati: {0} di spam, {1} buoni. Per riconoscere le parole ne servono almeno 10 e 10.", n(&j, "spam"), n(&j, "ham"))).chain(list(&j["errors"]).iter().map(|e| s(e, "error").to_string())).collect::<Vec<_>>().join(" "));
-    c.icon_button("tasto2", "", if sheet::busy() { tr!("Un momento…") } else { tr!("Impara dalla posta che ho già") }, |a| sheet::submit(a, "POST", "api/spam/learn".into(), Value::Null, mail, |a, v| { put("spam", v); a.refresh() }));
-    if n(&j, "spam") + n(&j, "ham") > 0 { c.icon_button("tasto2", "", tr!("Dimentica tutto"), |a| a.ask(&tr!("Dimentica tutto"), &tr!("Dimenticare tutto quello che il filtro ha imparato?"), &tr!("Dimentica tutto"), true, |a| sheet::submit(a, "DELETE", "api/spam".into(), Value::Null, mail, |a, v| { put("spam", v); a.refresh() }))); }
+    c.icon_button("tasto2", "", if sheet::busy() { tr!("Un momento…") } else { tr!("Impara dalla posta che ho già") }, |a| sheet::submit(a, "POST", "api/spam/learn".into(), Value::Null, filters, |a, v| { put("spam", v); a.refresh() }));
+    if n(&j, "spam") + n(&j, "ham") > 0 { c.icon_button("tasto2", "", tr!("Dimentica tutto"), |a| a.ask(&tr!("Dimentica tutto"), &tr!("Dimenticare tutto quello che il filtro ha imparato?"), &tr!("Dimentica tutto"), true, |a| sheet::submit(a, "DELETE", "api/spam".into(), Value::Null, filters, |a, v| { put("spam", v); a.refresh() }))); }
 }
-fn topics_request(a: &Rc<App>, method: &'static str, via: String, body: Value) { sheet::submit(a, method, format!("api/topics{via}"), body, mail, |a, v| { put("argomenti", v); for k in ["categoria", "nome categoria", "dove categoria", "parole categoria"] { remove(k) } remove("regole categoria"); a.folders(); a.refresh() }) }
+fn topics_request(a: &Rc<App>, method: &'static str, via: String, body: Value) { sheet::submit(a, method, format!("api/topics{via}"), body, filters, |a, v| { put("argomenti", v); for k in ["categoria", "nome categoria", "dove categoria", "parole categoria"] { remove(k) } remove("regole categoria"); a.folders(); a.refresh() }) }
 fn topics(c: &mut Card) {
     let Some(j) = datum("argomenti").filter(|j| j["available"] == true) else { return };
     let lit = j["on"] == true;
@@ -127,10 +155,10 @@ fn topics(c: &mut Card) {
         let (i1, i2, i3) = (crate::api::q(&id), id.clone(), crate::api::q(&id));
         let rules = t["rules"].clone(); let n2 = label.clone();
         c.entry(r.with(if hidden { "i_eye_off" } else { "i_eye" }, if hidden { tr!("Mostra nel menu") } else { tr!("Nascondi dal menu") }, move |a| topics_request(a, "PUT", format!("/{i1}/menu"), json!({"on": hidden})))
-            .with("i_write", tr!("Modifica"), move |a| { write_down("categoria", &i2); write_down("nome categoria", &n2); put("regole categoria", if rules.is_array() { rules.clone() } else { json!([]) }); remove("parole categoria"); mail(a) })
+            .with("i_write", tr!("Modifica"), move |a| { write_down("categoria", &i2); write_down("nome categoria", &n2); put("regole categoria", if rules.is_array() { rules.clone() } else { json!([]) }); remove("parole categoria"); filters(a) })
             .with("i_delete", tr!("Elimina"), move |a| { let id = i3.clone(); a.ask(&tr!("Eliminare la categoria “{0}”?", label), &tr!("Le mail non si toccano: restano nelle loro cartelle."), &tr!("Elimina"), true, move |a| topics_request(a, "DELETE", format!("/{id}"), Value::Null)) }));
     }
-    if v("categoria") == "nuova" { category_form(c, String::new()) } else { c.icon_button("tasto2", "i_plus", tr!("Aggiungi una categoria"), |a| { write_down("categoria", "nuova"); write_down("nome categoria", ""); put("regole categoria", json!([])); remove("parole categoria"); mail(a) }); }
+    if v("categoria") == "nuova" { category_form(c, String::new()) } else { c.icon_button("tasto2", "i_plus", tr!("Aggiungi una categoria"), |a| { write_down("categoria", "nuova"); write_down("nome categoria", ""); put("regole categoria", json!([])); remove("parole categoria"); filters(a) }); }
     if n(&j, "removed") > 0 { c.icon_button("tasto2", "", tr!("Rimetti quelle di serie"), |a| topics_request(a, "POST", "/defaults".into(), Value::Null)); }
     let l = list(&j["suggestions"]);
     if !l.is_empty() { c.caption(tr!("Scrivono spesso e non sono in nessuna categoria:")); }
@@ -139,33 +167,33 @@ fn topics(c: &mut Card) {
 /// Name and rules of a category, new (empty id) or already there.
 fn category_form(c: &mut Card, id: String) {
     c.field("nome categoria", tr!("Nome della categoria"), "", "");
-    for (i, r) in list(&datum("regole categoria").unwrap_or_default()).iter().enumerate() { c.entry(Entry::of(descrivi(r)).with("i_close", tr!("Togli questa regola"), move |a| { let mut l = list(&datum("regole categoria").unwrap_or_default()); if i < l.len() { l.remove(i); } put("regole categoria", l.into()); mail(a) })); }
+    for (i, r) in list(&datum("regole categoria").unwrap_or_default()).iter().enumerate() { c.entry(Entry::of(descrivi(r)).with("i_close", tr!("Togli questa regola"), move |a| { let mut l = list(&datum("regole categoria").unwrap_or_default()); if i < l.len() { l.remove(i); } put("regole categoria", l.into()); filters(a) })); }
     let place = if c_e("dove categoria") { v("dove categoria") } else { "any".into() };
-    c.caption(tr!("Regola precisa, se vuoi: le mail con queste parole vanno sempre qui.")).chosen(tr!("Dove cercare"), spots(), &place, |a, k| { write_down("dove categoria", k); mail(a) }).field("parole categoria", tr!("Parola o frase"), "", "");
+    c.caption(tr!("Regola precisa, se vuoi: le mail con queste parole vanno sempre qui.")).chosen(tr!("Dove cercare"), spots(), &place, |a, k| { write_down("dove categoria", k); filters(a) }).field("parole categoria", tr!("Parola o frase"), "", "");
     // What is still being typed counts too.
     let all_ones = move || { let mut l = list(&datum("regole categoria").unwrap_or_default()); if v("parole categoria").trim().chars().count() >= 2 { l.push(rule(&place, &v("parole categoria"))) } l };
-    { let all_ones = all_ones.clone(); c.icon_button("tasto2", "i_plus", tr!("Un’altra regola"), move |a| { put("regole categoria", all_ones().into()); remove("parole categoria"); mail(a) }); }
+    { let all_ones = all_ones.clone(); c.icon_button("tasto2", "i_plus", tr!("Un’altra regola"), move |a| { put("regole categoria", all_ones().into()); remove("parole categoria"); filters(a) }); }
     c.icon_button("tasto", "", tr!("Salva"), move |a| { let label = v("nome categoria").trim().to_string(); if label.is_empty() { return a.of(&tr!("Dai un nome alla categoria.")) } let (m, via) = if id.is_empty() { ("POST", String::new()) } else { ("PUT", format!("/{}", crate::api::q(&id))) }; topics_request(a, m, via, json!({"name": label, "rules": all_ones()})) });
-    c.icon_button("tasto2", "", tr!("Annulla"), |a| { remove("categoria"); mail(a) });
+    c.icon_button("tasto2", "", tr!("Annulla"), |a| { remove("categoria"); filters(a) });
 }
 fn word_count() -> usize { v("quante parole").parse().unwrap_or(1) }
 fn stars(c: &mut Card) {
     let Some(j) = datum("regole") else { return };
     c.tab(); c.heading(tr!("Contrassegna da sola le mail con queste parole"));
-    for r in list(&j) { let id = crate::api::q(s(&r, "id")); c.entry(Entry::of(descrivi(&r)).glyph("i_star").with("i_close", tr!("Togli questa regola"), move |a| sheet::submit(a, "DELETE", format!("api/star-rules/{id}"), Value::Null, mail, |_, v| put("regole", v)))); }
+    for r in list(&j) { let id = crate::api::q(s(&r, "id")); c.entry(Entry::of(descrivi(&r)).glyph("i_star").with("i_close", tr!("Togli questa regola"), move |a| sheet::submit(a, "DELETE", format!("api/star-rules/{id}"), Value::Null, filters, |_, v| put("regole", v)))); }
     let count = word_count();
     for i in 0..count {
         let k = format!("dove {i}"); let place = if c_e(&k) { v(&k) } else { "any".into() };
-        c.chosen(tr!("Dove cercare"), spots(), &place, move |a, x| { write_down(&k, x); mail(a) });
+        c.chosen(tr!("Dove cercare"), spots(), &place, move |a, x| { write_down(&k, x); filters(a) });
         c.field(&format!("parola {i}"), "", if place == "from" { "@example.com".into() } else { tr!("Parola o frase") }, "");
     }
-    if count > 1 { c.cards(vec![tr!("Ci sono tutte"), tr!("Ne basta una")], c_e("ne basta una") as usize, |a, i| { if i == 1 { write_down("ne basta una", "1") } else { remove("ne basta una") } mail(a) }); }
-    c.yes(tr!("Vale anche per le ultime 500 mail di ogni casella"), "", c_e("anche prima"), |a, yes| { if yes { write_down("anche prima", "1") } else { remove("anche prima") } mail(a) });
-    if count < 10 { c.icon_button("tasto2", "i_plus", tr!("Un’altra parola"), |a| { write_down("quante parole", (word_count() + 1).to_string()); mail(a) }); }
+    if count > 1 { c.cards(vec![tr!("Ci sono tutte"), tr!("Ne basta una")], c_e("ne basta una") as usize, |a, i| { if i == 1 { write_down("ne basta una", "1") } else { remove("ne basta una") } filters(a) }); }
+    c.yes(tr!("Vale anche per le ultime 500 mail di ogni casella"), "", c_e("anche prima"), |a, yes| { if yes { write_down("anche prima", "1") } else { remove("anche prima") } filters(a) });
+    if count < 10 { c.icon_button("tasto2", "i_plus", tr!("Un’altra parola"), |a| { write_down("quante parole", (word_count() + 1).to_string()); filters(a) }); }
     c.icon_button("tasto", "", tr!("Salva la regola"), |a| {
         let l: Vec<(String, String)> = (0..word_count()).map(|i| (if c_e(&format!("dove {i}")) { v(&format!("dove {i}")) } else { "any".into() }, v(&format!("parola {i}")).trim().to_string())).filter(|x| !x.1.is_empty()).collect();
         if l.is_empty() || l.iter().any(|x| x.1.chars().count() < 2) { return a.of(&tr!("Scrivi almeno due lettere.")) }
-        sheet::submit(a, "POST", "api/star-rules".into(), json!({"all": !c_e("ne basta una"), "existing": c_e("anche prima"), "conditions": l.iter().map(|(d, t)| json!({"in": d, "words": t})).collect::<Vec<_>>()}), mail, |a, r| {
+        sheet::submit(a, "POST", "api/star-rules".into(), json!({"all": !c_e("ne basta una"), "existing": c_e("anche prima"), "conditions": l.iter().map(|(d, t)| json!({"in": d, "words": t})).collect::<Vec<_>>()}), filters, |a, r| {
             for i in 0..word_count() { remove(&format!("dove {i}")); remove(&format!("parola {i}")) } remove("quante parole");
             let silent = list(&r["unreachable"]).iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>().join(", ");
             let mut t = if n(&r, "starred") > 0 { tr!("Regola salvata. Mail contrassegnate adesso: {0}.", n(&r, "starred")) } else { tr!("Regola salvata: vale per le mail che arrivano da ora.") };
@@ -180,10 +208,10 @@ fn drives(c: &mut Card) {
     let (mine, rest) = (list(&j["drives"]), list(&j["available"]));
     if mine.is_empty() && rest.is_empty() { return }
     c.tab(); c.heading(tr!("File troppo grandi per una mail"));
-    for x in mine { let (id, label) = (crate::api::q(s(&x, "id")), crate::uploads::drive(s(&x, "kind")).to_string()); c.entry(Entry::of(format!("{label} · {}", s(&x, "email"))).with("", tr!("Scollega"), move |a| { let id = id.clone(); a.ask(&tr!("Scollegare {0}?", label), &tr!("I file già caricati e i loro link restano."), &tr!("Scollega"), true, move |a| sheet::submit(a, "DELETE", format!("api/drives/{id}"), Value::Null, mail, |_, v| put("dischi", v))) })); }
+    for x in mine { let (id, label) = (crate::api::q(s(&x, "id")), crate::uploads::drive(s(&x, "kind")).to_string()); c.entry(Entry::of(format!("{label} · {}", s(&x, "email"))).with("", tr!("Scollega"), move |a| { let id = id.clone(); a.ask(&tr!("Scollegare {0}?", label), &tr!("I file già caricati e i loro link restano."), &tr!("Scollega"), true, move |a| sheet::submit(a, "DELETE", format!("api/drives/{id}"), Value::Null, writing, |_, v| put("dischi", v))) })); }
     for who in ["google", "microsoft"] { if rest.iter().any(|x| x == who) {
-        if v("disco") == who { site_sign_in::push(c, who, site_sign_in::What::File, json!({"email": "", "displayName": "", "color": ""}), mail, |a, t| { remove("disco"); if let Some(t) = t { a.of(&t) } mail(a); sheet::ask(a, "api/drives", "dischi", mail) }); }
-        else { c.icon_button("tasto2", if who == "google" { "i_google" } else { "i_microsoft" }, tr!("Collega {0}", crate::uploads::drive(who)), move |a| { remove("aspetto"); write_down("disco", who); mail(a) }); }
+        if v("disco") == who { site_sign_in::push(c, who, site_sign_in::What::File, json!({"email": "", "displayName": "", "color": ""}), writing, |a, t| { remove("disco"); if let Some(t) = t { a.of(&t) } writing(a); sheet::ask(a, "api/drives", "dischi", writing) }); }
+        else { c.icon_button("tasto2", if who == "google" { "i_google" } else { "i_microsoft" }, tr!("Collega {0}", crate::uploads::drive(who)), move |a| { remove("aspetto"); write_down("disco", who); writing(a) }); }
     } }
     c.caption(tr!("Vanno nel tuo spazio e nella mail resta un link di sola lettura. Posta te lo chiede ogni volta, prima di caricare."));
 }
@@ -192,13 +220,13 @@ fn signatures(a: &App, c: &mut Card) {
     let its = pref(a, "signatures");
     let id = v("firma di");
     c.tab(); c.heading(tr!("Firma"));
-    if mailboxes.len() > 1 { let l = std::iter::once((String::new(), tr!("Tutte le caselle"))).chain(mailboxes.iter().map(|(k, n)| (k.clone(), if its[k].is_string() { format!("{n} {}", tr!("(diversa)")) } else { n.clone() }))).collect(); c.chosen(tr!("Casella della firma"), l, &id, |a, k| { write_down("firma di", k); remove("firma"); mail(a) }); }
+    if mailboxes.len() > 1 { let l = std::iter::once((String::new(), tr!("Tutte le caselle"))).chain(mailboxes.iter().map(|(k, n)| (k.clone(), if its[k].is_string() { format!("{n} {}", tr!("(diversa)")) } else { n.clone() }))).collect(); c.chosen(tr!("Casella della firma"), l, &id, |a, k| { write_down("firma di", k); remove("firma"); writing(a) }); }
     let own_one = its[&id].is_string();
-    if !id.is_empty() { let (k, all_ones, shared) = (id.clone(), its.clone(), pref(a, "signature")); c.yes(tr!("Firma diversa per questa casella"), "", own_one, move |a, yes| { let mut t = if all_ones.is_object() { all_ones.clone() } else { json!({}) }; if yes { t[&k] = shared.clone() } else if let Some(o) = t.as_object_mut() { o.remove(&k); } remove("firma"); a.set_preference("signatures", t, mail) }); if !own_one { return } }
+    if !id.is_empty() { let (k, all_ones, shared) = (id.clone(), its.clone(), pref(a, "signature")); c.yes(tr!("Firma diversa per questa casella"), "", own_one, move |a, yes| { let mut t = if all_ones.is_object() { all_ones.clone() } else { json!({}) }; if yes { t[&k] = shared.clone() } else if let Some(o) = t.as_object_mut() { o.remove(&k); } remove("firma"); a.set_preference("signatures", t, writing) }); if !own_one { return } }
     let now = if id.is_empty() { pref(a, "signature") } else { its[&id].clone() };
     c.area("firma", "", now.as_str().unwrap_or("")).icon_button("tasto2", "", tr!("Salva"), move |a| {
         let t: Value = v("firma").into();
-        let after = |a: &Rc<App>| { a.of(&tr!("Firma salvata")); mail(a) };
+        let after = |a: &Rc<App>| { a.of(&tr!("Firma salvata")); writing(a) };
         if id.is_empty() { a.set_preference("signature", t, after) } else { let mut l = its.clone(); l[&id] = t; a.set_preference("signatures", l, after) }
     });
 }
@@ -219,16 +247,6 @@ fn computer(a: &Rc<App>) {
     let mut c = card(a, "computer");
     c.tab(); c.yes(tr!("Avvia insieme al PC"), tr!("Si apre nascosta, accanto all’orologio, e avvisa della posta nuova."), startup::with_computer(), |a, yes| { if let Err(e) = startup::change(yes) { a.of(&e.to_string()) } tray::update(a); computer(a) });
     if cfg!(windows) { c.yes(tr!("Chiedi Windows Hello per aprire"), tr!("Impronta, volto o PIN all’avvio e dopo cinque minuti senza usarla."), i.lock, |a, yes| { lock::change(a, yes); computer(a) }); }
-    c.tab(); c.heading(tr!("Salva gli allegati in")).caption(i.folder.clone().unwrap_or_else(crate::file::downloads).display().to_string());
-    c.icon_button("tasto2", "i_folder", tr!("Scegli la cartella…"), |a| a.run(async { Ok(rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())) }, |a, r| if let Ok(Some(d)) = r { a.store.change(|i| i.folder = Some(d)); if sheet::here("impostazioni/computer") { computer(a) } }));
-    if i.folder.is_some() { c.icon_button("tasto2", "", tr!("Torna a Download"), |a| { a.store.change(|i| i.folder = None); computer(a) }); }
-    c.caption(tr!("Solo su questo computer. “Scarica tutti” ci crea una cartella con l’oggetto della mail."));
-    c.tab(); c.heading(tr!("Apri da soli, appena scaricati"));
-    c.yes("PDF", "", i.open_pdf, |a, yes| { a.store.change(|i| i.open_pdf = yes); computer(a) });
-    c.yes(tr!("Word, Excel, PowerPoint, Visio e simili"), "", i.open_office, |a, yes| { a.store.change(|i| i.open_office = yes); computer(a) });
-    c.yes(tr!("Programmi e app"), tr!("Un allegato può essere pericoloso: lascia spento se non sei sicuro."), i.open_programs, |a, yes| { a.store.change(|i| i.open_programs = yes); computer(a) });
-    c.yes(tr!("Archivi (.zip, .rar e simili)"), "", i.open_archives, |a, yes| { a.store.change(|i| i.open_archives = yes); computer(a) });
-    c.caption(tr!("Si aprono con il programma predefinito. Dallo spam non si apre mai niente da solo."));
     c.tab(); c.heading(format!("Posta {}", env!("CARGO_PKG_VERSION")));
     c.icon_button("tasto2", "i_refresh", tr!("Cerca aggiornamenti"), |a| { a.of(&tr!("Cerco…")); update::search_now() });
     if c_e("da dove") {
@@ -263,6 +281,4 @@ mod tests {
         assert_eq!(rule("from", " x "), json!({"all": true, "conditions": [{"in": "from", "words": "x"}]}));
         assert_eq!((waiting(0), waiting(30), waiting(60), waiting(120)), (tr!("Non aspettare: parte subito"), "30 secondi".into(), "1 minuto".into(), "2 minuti".into()));
     }
-    #[test]
-    fn tabs_with_name() { for k in TABS { assert!(!label(k).is_empty()) } }
 }

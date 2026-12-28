@@ -766,5 +766,13 @@
   "Si aprono con il programma predefinito. Dallo spam non si apre mai niente da solo.": [
     "They open with the default program. Nothing ever opens by itself from spam.",
     "Sie öffnen sich mit dem Standardprogramm. Aus dem Spam öffnet sich nie etwas von selbst."
+  ],
+  "Dimensioni": [
+    "Sizes",
+    "Größen"
+  ],
+  "Avvio, aggiornamenti e uscita": [
+    "Start, updates and sign out",
+    "Start, Updates und Abmelden"
   ]
 }
