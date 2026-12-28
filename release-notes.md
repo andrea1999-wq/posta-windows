@@ -1,3 +1,5 @@
+**1.21.2** / Posta consuma meno: chiede al server le risposte compresse, accanto all'orologio aggiorna solo i numeri delle cartelle e il resto quando la riapri, dopo cinque minuti nascosta libera la memoria della pagina della mail, e non riscrive sul disco quello che non è cambiato. / Posta uses less: it asks the server for compressed answers, next to the clock it refreshes only the numbers of the folders and the rest when you open it again, after five minutes hidden it frees the memory of the message page, and it doesn't write again to disk what hasn't changed.
+
 **1.21.1** / Linux: con due dita sul touchpad si ingrandisce solo la mail; prima si ingrandivano anche la testata e i tasti. / Linux: two fingers on the touchpad enlarge only the message; before, its header and buttons grew too.
 Il tasto che nasconde l'elenco sta solo sopra l'elenco; nella mail compare quando l'elenco è nascosto, per riportarlo. / The button that hides the list is only above the list; in the message it appears when the list is hidden, to bring it back.
 

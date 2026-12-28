@@ -81,4 +81,27 @@ mod tests {
         for (s, a) in [("posta.example.com", "https://posta.example.com/"), (" https://10.0.0.1:8443/x?y#z ", "https://10.0.0.1:8443/"), ("http://localhost:8090", "http://localhost:8090/")] { assert_eq!(addr(s).unwrap().as_str(), a) }
         for s in ["", "http://posta.example.com", "file:///etc/passwd", "javascript:alert(1)", "https://a:b@x.it", "http://localhost.x.it", "https://"] { assert!(addr(s).is_err(), "{s}") }
     }
+    /// The server compresses what it sends, but only to who asks: lists and messages travel a few times lighter.
+    #[tokio::test]
+    async fn asks_and_reads_compressed() {
+        use flate2::{Compression, write::GzEncoder};
+        use std::io::{Read, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let (mut asked, mut b) = (vec![], [0u8; 4096]);
+            while !asked.windows(4).any(|w| w == b"\r\n\r\n") { let n = c.read(&mut b).unwrap(); if n == 0 { break } asked.extend_from_slice(&b[..n]) }
+            let mut z = GzEncoder::new(vec![], Compression::default());
+            z.write_all(b"{\"ok\":true}").unwrap();
+            let z = z.finish().unwrap();
+            c.write_all(format!("HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-encoding: gzip\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", z.len()).as_bytes()).unwrap();
+            c.write_all(&z).unwrap();
+            String::from_utf8_lossy(&asked).to_lowercase()
+        });
+        let (http, _) = client(None).unwrap();
+        let t = http.get(format!("http://127.0.0.1:{port}/api/folders")).send().await.unwrap().text().await.unwrap();
+        assert_eq!(t, "{\"ok\":true}");
+        assert!(server.join().unwrap().lines().any(|r| r.starts_with("accept-encoding:") && r.contains("gzip")));
+    }
 }

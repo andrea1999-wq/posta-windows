@@ -33,7 +33,7 @@ enum End { SignedOut, Dropped }
 
 pub fn spin(a: &Rc<App>) {
     let (api, store) = (a.api.clone(), a.store.clone());
-    a.rt.spawn(async move { loop { sleep(EVERY).await; then(|a| a.refresh()) } });
+    a.rt.spawn(async move { loop { sleep(EVERY).await; then(|a| a.refresh_later()) } });
     a.rt.spawn(async move {
         let mut waiting = 2;
         loop {
@@ -54,7 +54,7 @@ pub fn spin(a: &Rc<App>) {
                         let d = &v["data"];
                         if d["type"] == "clear" { for t in d["tags"].as_array().into_iter().flatten().filter_map(|t| t.as_str()) { popups::clear(t) } }
                         else if store.load().notices { popups::arrive(d.clone()) }
-                        then(|a| a.refresh());
+                        then(|a| a.refresh_later());
                     }
                 }
                 End::Dropped

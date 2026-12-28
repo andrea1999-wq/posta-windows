@@ -99,20 +99,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     a.rt.spawn(update::spin(store));
     #[cfg(debug_assertions)]
     walkthrough::walk(&a);
-    let (round, guard) = (Timer::default(), Timer::default());
-    let b = Rc::downgrade(&a);
-    round.start(TimerMode::Repeated, Duration::from_millis(16), move || {
+    let (round, guard) = (Rc::new(Timer::default()), Timer::default());
+    let (b, r) = (Rc::downgrade(&a), Rc::downgrade(&round));
+    // Every frame while the window is seen; with it away and nothing to show, four times a second, so the computer can rest.
+    round.start(TimerMode::Repeated, FAST, move || {
         #[cfg(target_os = "linux")]
         while gtk::events_pending() { gtk::main_iteration_do(false); }
-        if let Some(a) = b.upgrade() { a.round() }
+        let Some(a) = b.upgrade() else { return };
+        a.round();
+        if let Some(r) = r.upgrade() { let every = pace(a.still()); if r.interval() != every { r.set_interval(every) } }
     });
     let b = Rc::downgrade(&a);
-    guard.start(TimerMode::Repeated, Duration::from_secs(5), move || if let Some(a) = b.upgrade() { lock::watch(&a); update::BUSY.store(a.busy(), std::sync::atomic::Ordering::Relaxed) });
+    guard.start(TimerMode::Repeated, Duration::from_secs(5), move || if let Some(a) = b.upgrade() { lock::watch(&a); a.watch_away(); update::BUSY.store(a.busy(), std::sync::atomic::Ordering::Relaxed) });
     slint::run_event_loop_until_quit()?;
     // Whatever is still going on must not keep the program open.
     std::process::exit(0)
 }
 
+const FAST: Duration = Duration::from_millis(16);
+const SLOW: Duration = Duration::from_millis(250);
+fn pace(still: bool) -> Duration { if still { SLOW } else { FAST } }
+
+#[cfg(test)]
+mod pace_tests {
+    #[test]
+    fn slow_only_when_still() { assert_eq!((super::pace(true), super::pace(false)), (super::SLOW, super::FAST)) }
+}
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     #[test]

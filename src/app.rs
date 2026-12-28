@@ -18,6 +18,8 @@ pub struct App {
     menu: RefCell<Option<Chosen>>, question: RefCell<Option<Run>>, notice: RefCell<Option<Run>>, notice_timer: Timer, search_timer: Timer, lookup: Cell<u64>,
     folders_shown: Rc<VecModel<FolderEntry>>, groups: RefCell<Vec<(usize, &'static str)>>, notes: RefCell<Vec<header::Note>>, invoice: RefCell<Option<(usize, Value)>>, word: String, pub scale: Cell<f32>, pc_tint: Cell<Option<u32>>,
     certificate: RefCell<Option<(String, String)>>, move_step: Cell<Option<Instant>>,
+    /** The senders' pictures as they came, for the header of the message: not decrypted from the disk at every opening. */ photo_bytes: RefCell<HashMap<String, Vec<u8>>>,
+    /** The list wasn't loaded again while the window was away. */ missed: Cell<bool>, /** Since when nobody sees the window. */ away_since: Cell<Option<Instant>>, refresh_timer: Timer,
 }
 thread_local!(static APP: OnceCell<Rc<App>> = const { OnceCell::new() });
 // Whether the message left halfway has already been looked for, since the last sign-in.
@@ -34,6 +36,9 @@ fn addresses(d: &Value) -> Vec<(String, Vec<(String, String)>)> {
 }
 pub fn model<T: Clone + 'static>(l: Vec<T>) -> ModelRc<T> { ModelRc::new(VecModel::from(l)) }
 const NOTHING: Color = Color::from_argb_encoded(0);
+/// After this long with the window away the web view of the message is closed.
+const AWAY: Duration = Duration::from_secs(5 * 60);
+const PHOTOS_KEPT: usize = 400;
 
 impl App {
     pub fn new(store: Arc<Store>) -> Result<Rc<App>, Box<dyn std::error::Error>> {
@@ -54,7 +59,7 @@ impl App {
         f.window().set_size(slint::LogicalSize::new(i.window.0 as f32, i.window.1 as f32));
         f.global::<I>().on_of(|n| themes::glyph(&n));
         f.global::<T>().on_translate(|k, _| language::compose(&k, &[]).into());
-        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), invoice: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), other_way: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None) });
+        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), invoice: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), other_way: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None), photo_bytes: Default::default(), missed: Cell::new(false), away_since: Cell::new(None), refresh_timer: Timer::default() });
         APP.with(|x| { let _ = x.set(a.clone()); });
         a.arrange();
         a.colors();
@@ -153,7 +158,7 @@ impl App {
         self.empty_out();
         self.f.set_screen("accesso".into());
     }
-    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.photo.borrow_mut().clear(); self.model.set_vec(vec![]); self.folders_shown.set_vec(vec![]); }
+    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.photo.borrow_mut().clear(); self.photo_bytes.borrow_mut().clear(); self.model.set_vec(vec![]); self.folders_shown.set_vec(vec![]); }
     fn io(self: &Rc<Self>) {
         let api = self.api.clone();
         let s = self.stash.clone();
@@ -344,8 +349,21 @@ impl App {
                 let Ok(b) = api.byte(&format!("api/avatar?email={}{}", q(&addr), version.map(|v| format!("&v={}", q(&v))).unwrap_or_default())).await else { return };
                 s.write_down(&label, &b, g); b
             } };
-            then(move |a| { let Ok(i) = Image::load_from_data(&b, None) else { return }; a.photo.borrow_mut().insert(k, Some(i.clone())); a.put_photo(&addr.to_lowercase(), i) });
+            then(move |a| { let Ok(i) = Image::load_from_data(&b, None) else { return }; a.keep_photo(&k, b); a.photo.borrow_mut().insert(k, Some(i.clone())); a.put_photo(&addr.to_lowercase(), i) });
         });
+    }
+    fn keep_photo(&self, k: &str, b: Vec<u8>) {
+        let mut l = self.photo_bytes.borrow_mut();
+        // Small, but not without end: past a few hundred senders it starts again.
+        if l.len() >= PHOTOS_KEPT { l.clear() }
+        l.insert(k.into(), b);
+    }
+    /// From memory, or else from the disk, and then kept.
+    fn photo_bytes(&self, k: &str) -> Option<Vec<u8>> {
+        if let Some(b) = self.photo_bytes.borrow().get(k) { return Some(b.clone()) }
+        let b = self.stash.load(&format!("foto {k}"), 30 * stash::DAY)?;
+        self.keep_photo(k, b.clone());
+        Some(b)
     }
     /// Only the rows of that sender are drawn again.
     fn put_photo(&self, addr: &str, i: Image) {
@@ -619,7 +637,7 @@ impl App {
             backdrop: d["html"].is_string().then(|| if self.theme().dark == self.other_way.get() { ("i_moon", tr!("Messaggio su sfondo scuro")) } else { ("i_sun", tr!("Messaggio su sfondo bianco")) }),
             shield: Some(self.shield(self.current().and_then(|m| self.checker.borrow().get(&m).cloned()).as_ref())), addresses: addresses(d), when: d["date"].as_str().and_then(dates::instant).map(dates::whole_one).unwrap_or_default(),
             people: r.thread.iter().zip(self.f.get_thread().iter()).map(|(m, x)| { let f = m.from.first().cloned().unwrap_or_default();
-                header::Person { who: x.who.into(), to: x.a.into(), date: dates::instant(&m.date).map_or_else(|| x.data.to_string(), |t| dates::short(t, now)), preview: m.snippet.clone(), initials: x.initials.into(), tint: x.tint, photo: if with_photo && f.photo.as_deref() != Some("") { self.stash.load(&format!("foto {} {}", f.address.to_lowercase(), f.photo.as_deref().unwrap_or("")), 30 * stash::DAY) } else { None } } }).collect(),
+                header::Person { who: x.who.into(), to: x.a.into(), date: dates::instant(&m.date).map_or_else(|| x.data.to_string(), |t| dates::short(t, now)), preview: m.snippet.clone(), initials: x.initials.into(), tint: x.tint, photo: if with_photo && f.photo.as_deref() != Some("") { self.photo_bytes(&format!("{} {}", f.address.to_lowercase(), f.photo.as_deref().unwrap_or(""))) } else { None } } }).collect(),
             attachments: d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(position, a)| header::Attachment { position, label: a["filename"].as_str().unwrap_or("").into(), weight: file::weight(a["size"].as_i64().unwrap_or(0)), glyph: file::glyph(a["mimeType"].as_str().unwrap_or("")).into(), invoice: a["invoice"] == true }).collect(),
             menu: self.message_entries(r, true).into_iter().map(|e| header::Entry { id: e.id.into(), glyph: e.glyph.into(), label: e.label.into(), red: e.red }).collect(),
             tints: self.tints(), zoom: self.scale.get(),
@@ -1001,6 +1019,8 @@ impl App {
         thread_local!(static VIEW: Cell<bool> = const { Cell::new(false) });
         let before = !VIEW.replace(true);
         let _ = self.f.show();
+        if self.missed.get() { self.refresh() }
+        if self.page.gone() { self.draw_text() }
         // Windows may have changed its colour meanwhile.
         if self.pc_tint.get().is_some_and(|c| themes::pc_accent().is_some_and(|n| n != c)) { self.colors() } else { self.bar() }
         if large { self.f.window().set_maximized(true) }
@@ -1021,7 +1041,32 @@ impl App {
     pub fn writes(&self) -> bool { crate::composer::is_open() }
     pub fn busy(&self) -> bool { self.writes() || self.f.window().is_visible() && !self.f.window().is_minimized() }
     /// Something may have changed on the server.
-    pub fn refresh(self: &Rc<Self>) { if self.f.get_screen() == "posta" && self.store.sign_in().is_some() { self.load(false, false); self.folders() } }
+    pub fn refresh(self: &Rc<Self>) { if self.f.get_screen() == "posta" && self.store.sign_in().is_some() { self.missed.set(false); self.load(false, false); self.folders() } }
+    /// From the server's line and from the check every two minutes. With the window away only the numbers of the folders are
+    /// asked for, for the one next to the clock, and the rest when it comes back; a burst of news makes one refresh a second.
+    pub fn refresh_later(self: &Rc<Self>) {
+        if self.f.get_screen() != "posta" || self.store.sign_in().is_none() { return }
+        if !self.busy() { self.missed.set(true); return self.folder_numbers() }
+        if self.refresh_timer.running() { return }
+        self.refresh_timer.start(TimerMode::SingleShot, Duration::from_secs(1), || with(|a| if a.busy() { a.refresh() } else { a.refresh_later() }));
+    }
+    fn folder_numbers(self: &Rc<Self>) {
+        let (api, s) = (self.api.clone(), self.stash.clone());
+        self.run(async move { let g = s.round(); let f = api.load("api/folders").await?; s.write_down("cartelle", f.to_string().as_bytes(), g); Ok(f) }, |a, r| if let Ok(f) = r { a.put_folders(&f) });
+    }
+    /// Every few seconds. Back on the screen: what was missed. Away for a while: the web view of the message goes, and with it
+    /// its processes and their memory; it's made again with the next look.
+    pub fn watch_away(self: &Rc<Self>) {
+        if self.busy() {
+            self.away_since.set(None);
+            if self.missed.get() { self.refresh() }
+            if self.page.gone() { self.draw_text() }
+            return
+        }
+        let since = self.away_since.get().unwrap_or_else(Instant::now);
+        self.away_since.set(Some(since));
+        if since.elapsed() >= AWAY { self.page.let_go() }
+    }
     /// A notification was touched: "/?open=account.validity.uid", in some folder.
     pub fn open_notice(self: &Rc<Self>, u: &str) {
         self.front();
@@ -1041,6 +1086,8 @@ impl App {
         });
     }
     /// At every turn of the window: the web view follows its place.
+    /// Whether the window can go slowly: nobody sees it and nothing on it moves.
+    pub fn still(&self) -> bool { !self.busy() && crate::popups::quiet_now() }
     pub fn round(self: &Rc<Self>) { self.follow_scale(); let f = &self.f; let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible(), file::outside_page); crate::composer::follow(self); crate::popups::follow(self) }
 }
 pub fn scale_window(w: &slint::Window, k: f32) {

@@ -8,7 +8,7 @@ pub type Spot = (f32, f32, f32, f32);
 /// On Linux GTK lays the page out again on its own when it appears, a few turns later and at the wrong size: for a while it's told again.
 pub const HITS: u8 = if cfg!(target_os = "linux") { 12 } else { 0 };
 #[derive(Default)]
-pub struct Page { view: RefCell<Option<WebView>>, place: Cell<Spot>, yes: Cell<bool>, hits: Cell<u8>, html: RefCell<Option<String>> }
+pub struct Page { view: RefCell<Option<WebView>>, place: Cell<Spot>, yes: Cell<bool>, hits: Cell<u8>, html: RefCell<Option<String>>, /** Closed to free its memory: drawn again when seen. */ gone: Cell<bool> }
 pub fn spot(p: Spot) -> Rect { Rect { position: PhysicalPosition::new(p.0.round() as i32, p.1.round() as i32).into(), size: PhysicalSize::new(p.2.round().max(1.0) as u32, p.3.round().max(1.0) as u32).into() } }
 pub fn move_to(v: &WebView, p: Spot) {
     #[cfg(target_os = "linux")]
@@ -91,7 +91,13 @@ fn attachment_link(u: &str) -> Option<String> {
 }
 
 impl Page {
-    pub fn show(&self, html: String) { *self.html.borrow_mut() = Some(html) }
+    pub fn show(&self, html: String) { self.gone.set(false); *self.html.borrow_mut() = Some(html) }
+    /// The web view goes, with its processes: WebView2 alone takes some hundreds of MB. The next message makes it again.
+    pub fn let_go(&self) {
+        let Ok(mut v) = self.view.try_borrow_mut() else { return };
+        if v.take().is_some() { self.gone.set(true); *self.html.borrow_mut() = None }
+    }
+    pub fn gone(&self) -> bool { self.gone.get() }
     /// Called at every turn: it follows the space left for it in the window. Made only when the first message is opened.
     pub fn follow<C: ComponentHandle>(&self, f: &C, place: Spot, is_visible: bool, outside: fn(String)) {
         let mut v = self.view.borrow_mut();

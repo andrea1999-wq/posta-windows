@@ -180,6 +180,8 @@ pub fn colors(a: &App) { if let Some(w) = S.with_borrow(|s| s.window.as_ref().ma
 fn hide() { let w = S.with_borrow_mut(|s| { s.spot = None; s.at_once = false; s.window.take() }); if let Some(w) = w { let _ = w.hide(); } OVER.set(false) }
 
 /// At every turn of the window: opens it, keeps it in its corner, and closes it in time.
+/// No notification waiting or on the screen.
+pub fn quiet_now() -> bool { S.with_borrow(|s| s.q.items.is_empty() && s.window.is_none()) }
 pub fn follow(a: &Rc<App>) {
     let now = Instant::now();
     let (empty, shown) = S.with_borrow(|s| (s.q.items.is_empty(), s.window.is_some()));
