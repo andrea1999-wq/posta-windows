@@ -57,6 +57,7 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 
 **Com'è fatto**
 
+- Anteprima del testo (1.21.4): il server manda l'inizio del testo con la mail citata; `own_words` in `popups.rs` la taglia a "Il … ha scritto:" e simili (con una data dentro), alle intestazioni di Outlook e alle righe con `>`, per tutti e due gli stili. Se resta vuota si tiene il testo intero.
 - Porta unica `popups::arrive`: legge quello che manda il server e smista tra `notifications.rs` (sistema) e la nostra finestra. Con più mail insieme il server manda `items`, una per una: valgono quelle, e il riassunto solo se mancano (server vecchio, più di 15 mail). Il server non è stato toccato: il testo arriva già senza HTML.
 - `Queue` in `src/popups.rs` decide gruppi, righe e schede senza finestre, con le prove. `ui/popup.slint`: `NoticeBox` è lo stesso componente sullo schermo e nell'anteprima, che usa le caselle vere e segue "Cosa mostrano".
 - Senza `mail` (riassunti, sicurezza, aggiornamenti) niente azioni, solo "Apri Posta". Se un'azione fallisce la riga resta e dice perché.

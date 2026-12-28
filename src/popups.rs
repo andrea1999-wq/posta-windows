@@ -3,7 +3,7 @@
 use crate::{C, I, NoticeCard, NoticeLine, Notices, T, app::{App, model, then}, conversations::{MailRef, Message, Row}, language, lock, notifications, state::{self, Mailbox}, store::Settings, themes};
 use serde_json::{Value, json};
 use slint::{ComponentHandle, PhysicalPosition, PhysicalSize};
-use std::{cell::{Cell, RefCell}, collections::{HashMap, HashSet}, rc::Rc, time::{Duration, Instant}};
+use std::{cell::{Cell, RefCell}, collections::{HashMap, HashSet}, rc::Rc, sync::LazyLock, time::{Duration, Instant}};
 
 pub const SYSTEM: &str = "sistema";
 pub const FULL: &str = "completa";
@@ -25,8 +25,21 @@ impl Item {
         let mail = state::from_notification(&url).and_then(|m| { let (account_id, uid_validity, uid) = m.which?; Some(MailRef { account_id, folder: m.mail_folder, uid, uid_validity }) });
         let (subject, body) = match (&mail, body.split_once('\n')) { (Some(_), Some((a, b))) => (a.to_string(), b.to_string()), (None, Some(_)) => (String::new(), body), _ => (body, String::new()) };
         let who = Some(s("title")).filter(|t| !t.is_empty()).unwrap_or_else(|| tr!("Nuova posta"));
-        Item { tag: Some(s("tag")).filter(|t| !t.is_empty()).unwrap_or_else(|| url.clone()), who, subject: subject.trim().into(), body: body.trim().into(), url, account: account.into(), mail, sample: false }
+        let body = if mail.is_some() { own_words(&body) } else { body.trim().into() };
+        Item { tag: Some(s("tag")).filter(|t| !t.is_empty()).unwrap_or_else(|| url.clone()), who, subject: subject.trim().into(), body, url, account: account.into(), mail, sample: false }
     }
+}
+/// Where the message quoted in a reply begins: "Il … ha scritto:" and the like with a date in it, Outlook's headers, the lines with ">".
+static QUOTED: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(concat!(
+    r"(?is)(?:^|\s)(?:il|on|am|le|el|op)\s.{0,250}?\d.{0,250}?(?:ha scritto|wrote|a écrit|escribió|schreef|schrieb[^:\n]{0,150})\s*:",
+    r"|(?im)-{2,}\s*(?:original message|messaggio originale|ursprüngliche nachricht)\s*-{2,}",
+    r"|(?is)(?:^|\s)(?:da|from|von):\s.{0,250}?\s(?:inviato|sent|gesendet):",
+    r"|(?m)^\s*>")).expect("regola delle citazioni"));
+/// Only what was written in this message: in a reply the server's text goes on with the one quoted, which says nothing new.
+fn own_words(t: &str) -> String {
+    let own = QUOTED.find(t).map_or(t, |m| &t[..m.start()]).trim();
+    // All quote: better that than nothing.
+    if own.is_empty() { t.trim() } else { own }.into()
 }
 /// What the server sent: when several messages come together it also gives them one by one, and only then the summary isn't needed.
 fn single(d: &Value) -> Vec<Value> { match d["items"].as_array() { Some(l) if !l.is_empty() => l.clone(), _ => vec![d.clone()] } }
@@ -310,6 +323,24 @@ pub fn where_is() -> Option<(i32, i32, u32, u32)> { S.with_borrow(|s| s.spot) }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_what_was_written() {
+        for (t, own) in [
+            ("Ok Il lun 28 dic 2026, 19:19 Vincenzo Raia <v@example.com> ha scritto:", "Ok"),
+            ("Va bene, ci sentiamo.\nIl giorno mer 3 gen 2026 alle ore 10:02 Ida Neri\n<ida@example.org> ha scritto:\n> Ci sei?", "Va bene, ci sentiamo."),
+            ("Sure! On Mon, Dec 28, 2026 at 7:19 PM Ida <ida@example.org> wrote: > hi", "Sure!"),
+            ("Ja. Am Mo., 28. Dez. 2026 um 19:19 Uhr schrieb Ida <ida@example.org>:", "Ja."),
+            ("Ricevuto -----Messaggio originale----- Da: Ida", "Ricevuto"),
+            ("Grazie Da: Ida Neri <ida@example.org> Inviato: lunedì 28 dicembre 2026 19:19 A: me", "Grazie"),
+            ("sì\n> la tua domanda", "sì"),
+            // Nothing quoted, or nothing else: as it is.
+            ("Il pacco è in consegna oggi tra le 14 e le 18.", "Il pacco è in consegna oggi tra le 14 e le 18."),
+            ("Il libro che ha scritto: bello", "Il libro che ha scritto: bello"),
+            ("On Mon, Dec 28, 2026 Ida wrote: hi", "On Mon, Dec 28, 2026 Ida wrote: hi"),
+        ] { assert_eq!(own_words(t), own, "{t}") }
+        let v = json!({"title": "Vincenzo", "body": "Re: Ok\nOk Il lun 28 dic 2026, 19:19 Vincenzo <v@example.com> ha scritto:", "tag": "Casa:1", "url": "/?open=Casa.7.1"});
+        assert_eq!((read(&v)[0].subject.as_str(), read(&v)[0].body.as_str()), ("Re: Ok", "Ok"));
+    }
     use slint::Model;
     fn mailboxes() -> Vec<Mailbox> { boxes(&[]) }
     fn look(by: &str) -> Look { Look { full: true, by: by.into(), rows: 2, place: 5, lasts: None, wait: true } }
