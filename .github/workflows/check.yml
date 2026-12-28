@@ -23,5 +23,5 @@ jobs:
           makensis -V2 -WX -DVERSION=1.0.0 -DOUTPUT=/tmp/prova.exe -DPROGRAM=/tmp/vuoto.exe -DWEBVIEW=/tmp/vuoto.exe prova.nsi
       - run: rustup update stable --no-self-update && cargo check --tests
       - uses: actions/cache/save@v4
-        if: always()
+        if: success()
         with: { path: "~/.cargo/registry\ntarget", key: "c-${{ matrix.os }}-${{ github.run_id }}" }
