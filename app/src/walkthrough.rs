@@ -62,7 +62,13 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "orologio" => crate::tray::run(a, arg),
         // The mouse, really: on what the page draws, with `xdotool` in `screenshots.sh`.
         "clicca" => click(a, arg),
-        "testata" => a.try_header(arg),
+        // Two fingers on the touchpad, which xdotool cannot do.
+        "pizzico" => a.page.try_pinch(),
+        "testata" => { a.try_header(arg);
+            // Hidden, the list must leave all its room to the message; back, take it again.
+            if arg == "colonne" { use slint::ComponentHandle; let f = f.as_weak(); slint::Timer::single_shot(Duration::from_millis(600), move || if let Some(f) = f.upgrade() {
+                println!("elenco nascosto: {}, largo {}, mail larga {}", f.get_list_hidden(), f.get_list_w(), f.get_mail_w());
+                if !f.get_can_hide() || f.get_list_hidden() != (f.get_list_w() == 0.0) { eprintln!("il tasto non nasconde l'elenco"); std::process::exit(1) } }) } }
         "misura" => { let (k, v) = arg.split_once(' ').unwrap_or((arg, "")); let n: u32 = v.parse().unwrap_or(0); a.store.change(|i| match k { "interfaccia" => i.interface = n, "righe" => i.preview_lines = n, "colonne" => i.two_columns = n == 2, _ => i.menu_below = n == 1 }); a.arrange(); a.colors(); a.draw() }
         "tavolozza" => f.set_tints_open(arg != "chiudi"),
         "tinta" => f.invoke_tint_chosen(arg.parse().unwrap_or(0)),

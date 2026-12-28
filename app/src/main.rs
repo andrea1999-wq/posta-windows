@@ -84,6 +84,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(windows)]
     unsafe { std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", dir.join("pagine")) }
     let store = Arc::new(store::Store::open_from(dir.clone(), older.as_deref()));
+    // Before any window: who draws it, as chosen in "Questo computer". SLINT_BACKEND, if given, wins, to try the other one.
+    if std::env::var_os("SLINT_BACKEND").is_none() { unsafe { std::env::set_var("SLINT_BACKEND", store.load().backend()) } }
+    // The letters of the site. Slint would take the plain "Segoe UI": on Windows 11 the browser uses the variable one, with every weight.
+    // The plain one and the symbols stay behind it, for what it lacks. On Windows 10 it isn't there, and nothing changes.
+    #[cfg(windows)]
+    {
+        let fonts = std::path::PathBuf::from(std::env::var_os("WINDIR").unwrap_or("C:\\Windows".into())).join("Fonts");
+        let variable = fonts.join("SegUIVar.ttf");
+        if variable.is_file() && std::env::var_os("SLINT_DEFAULT_FONT").is_none() && let Ok(others) = std::env::join_paths(["segoeui.ttf", "seguisym.ttf"].map(|f| fonts.join(f))) {
+            unsafe { std::env::set_var("SLINT_DEFAULT_FONT", variable); std::env::set_var("SLINT_FONT_PATH", others) }
+            themes::DENSER.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
     if startup::already_open(&dir) { return Ok(()) }
     store.leave_older();
     file::discard_old();
@@ -108,20 +121,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     a.rt.spawn(update::spin(store));
     #[cfg(debug_assertions)]
     walkthrough::walk(&a);
-    let (round, guard) = (Timer::default(), Timer::default());
-    let b = Rc::downgrade(&a);
-    round.start(TimerMode::Repeated, Duration::from_millis(16), move || {
+    let (round, guard) = (Rc::new(Timer::default()), Timer::default());
+    let (b, r) = (Rc::downgrade(&a), Rc::downgrade(&round));
+    // Every frame while the window is seen; with it away and nothing to show, four times a second, so the computer can rest.
+    round.start(TimerMode::Repeated, FAST, move || {
         #[cfg(target_os = "linux")]
         while gtk::events_pending() { gtk::main_iteration_do(false); }
-        if let Some(a) = b.upgrade() { a.round() }
+        let Some(a) = b.upgrade() else { return };
+        a.round();
+        if let Some(r) = r.upgrade() { let every = pace(a.still()); if r.interval() != every { r.set_interval(every) } }
     });
     let b = Rc::downgrade(&a);
-    guard.start(TimerMode::Repeated, Duration::from_secs(5), move || if let Some(a) = b.upgrade() { lock::watch(&a); update::BUSY.store(a.busy(), std::sync::atomic::Ordering::Relaxed) });
+    guard.start(TimerMode::Repeated, Duration::from_secs(5), move || if let Some(a) = b.upgrade() { lock::watch(&a); a.watch_away(); update::BUSY.store(a.busy(), std::sync::atomic::Ordering::Relaxed) });
     slint::run_event_loop_until_quit()?;
     // Whatever is still going on must not keep the program open.
     std::process::exit(0)
 }
 
+const FAST: Duration = Duration::from_millis(16);
+const SLOW: Duration = Duration::from_millis(250);
+fn pace(still: bool) -> Duration { if still { SLOW } else { FAST } }
+
+#[cfg(test)]
+mod pace_tests {
+    #[test]
+    fn slow_only_when_still() { assert_eq!((super::pace(true), super::pace(false)), (super::SLOW, super::FAST)) }
+}
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     #[test]

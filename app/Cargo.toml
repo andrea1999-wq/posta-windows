@@ -1,6 +1,6 @@
 [package]
 name = "posta-app"
-version = "0.38.2"
+version = "0.39.0"
 edition = "2024"
 license = "AGPL-3.0-only"
 description = "Posta per PC"
@@ -22,7 +22,7 @@ futures-util = "0.3"
 iana-time-zone = "0.1"
 qrcodegen = "1.8"
 regex = "1"
-reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "multipart"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "multipart", "gzip"] }
 rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "tokio"] }
 ring = "0.17"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }

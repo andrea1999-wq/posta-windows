@@ -69,7 +69,7 @@ export component Write inherits Rectangle {
     TouchArea { }
     VerticalLayout {
         HorizontalLayout { height: 56px; padding-left: 22px; padding-right: 12px; spacing: 6px;
-            Text { text: heading; font-size: 19px; font-weight: 700; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Text { text: heading; font-size: 18px; font-weight: C.bold; letter-spacing: -0.18px; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
             Text { text: status; font-size: 13px; color: C.muted; vertical-alignment: center; }
             VerticalLayout { alignment: center; IconButton { glyph: "i_drafts"; hint: T.t("Salva bozza"); disabled: still; run => { root.run("bozza", 0, 0); } } }
             VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Chiudi"); run => { root.run("chiudi", 0, 0); } } } }
@@ -81,7 +81,7 @@ export component Write inherits Rectangle {
             Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; } }
         People { name: "a"; label: T.t("A"); still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: a-chips; caption <=> a; written => { root.pick = 0; root.written("a", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("a"); }
             if !rest: VerticalLayout { alignment: start; padding-top: 8px; Rectangle { height: 28px; border-radius: 14px; background: ct.has-hover ? C.veil : transparent; accessible-role: button; accessible-label: T.t("Cc/Ccn"); accessible-action-default => { rest = true; root.take-focus("cc"); }
-                HorizontalLayout { padding-left: 10px; padding-right: 10px; Text { text: T.t("Cc/Ccn"); font-size: 14px; font-weight: 600; color: C.accent; vertical-alignment: center; } }
+                HorizontalLayout { padding-left: 10px; padding-right: 10px; Text { text: T.t("Cc/Ccn"); font-size: 14px; font-weight: C.semi; color: C.accent; vertical-alignment: center; } }
                 ct := TouchArea { mouse-cursor: pointer; clicked => { rest = true; root.take-focus("cc"); } } } } }
         if rest: People { name: "cc"; label: "Cc"; still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: cc-chips; caption <=> cc; written => { root.pick = 0; root.written("cc", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("cc"); } }
         if rest: People { name: "ccn"; label: T.t("Ccn"); still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: ccn-chips; caption <=> ccn; written => { root.pick = 0; root.written("ccn", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("ccn"); } }

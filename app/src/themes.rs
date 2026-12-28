@@ -31,6 +31,9 @@ pub fn tint_label(id: &str) -> String { match id { "blue" => tr!("Blu"), "teal" 
 pub fn label(id: &str) -> String { match id { "system" => tr!("Come il sistema"), "light" => tr!("Chiaro"), "white" => tr!("Bianco"), "sepia" => tr!("Seppia"), "dark" => tr!("Scuro"), "gray" => tr!("Grigio scuro"), "amoled" => "AMOLED".into(), "darcula" => "Darcula".into(), "dracula" => "Dracula".into(), "nord" => "Nord".into(), x => x.into() } }
 
 pub fn theme(id: &str, pc_dark: bool) -> &'static Theme { THEMES.iter().find(|t| t.id == id).unwrap_or(&THEMES[if pc_dark { 3 } else { 0 }]) }
+/// The browser draws letters with stronger strokes than Slint does. With the variable font of Windows 11, which has every weight in
+/// between, a little more of it gives the same look; measured on the same words next to Edge. Elsewhere the weights stay as they are.
+pub static DENSER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 impl Theme {
     fn color(&self, n: usize) -> Color { rgb(self.tints[n]) }
     /// Text and icons, then the background of buttons: the chosen colour, or the theme's own.
@@ -39,6 +42,7 @@ impl Theme {
     pub fn accent_from(&self, c: u32) -> (u32, u32) { (legible(c, self.tints[1]), legible(c, 0xffffff)) }
     pub fn apply(&self, c: &C<'_>, (acc, full): (u32, u32)) {
         c.set_dark(self.dark);
+        if DENSER.load(std::sync::atomic::Ordering::Relaxed) { c.set_plain(if self.dark { 480 } else { 450 }); c.set_semi(if self.dark { 680 } else { 660 }); c.set_strong(700) }
         c.set_bottom(self.color(0)); c.set_surface(self.color(1)); c.set_surface2(self.color(2)); c.set_border(self.color(3)); c.set_strong_border(self.color(4));
         c.set_caption(self.color(5)); c.set_text2(self.color(6)); c.set_muted(self.color(7));
         c.set_accent(rgb(acc)); c.set_full(rgb(full)); c.set_active(rgb(acc).with_alpha(if self.dark { 0.18 } else { 0.11 }));

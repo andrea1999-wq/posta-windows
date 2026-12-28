@@ -1,5 +1,5 @@
 //! The settings. Those of Posta live on the server and apply everywhere; those under "Questo computer" stay here.
-use crate::{update, popups, app::App, sections, startup, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, themes, tray, users as people};
+use crate::{update, popups, app::App, sections, startup, store, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, themes, tray, users as people};
 use serde_json::{Value, json};
 use slint::Color;
 use std::rc::Rc;
@@ -68,7 +68,7 @@ fn list_look(a: &Rc<App>) {
     yes(a, &mut c, tr!("Foto dei mittenti"), tr!("Il server le cerca su Gravatar, Libravatar, DuckDuckGo o sul sito del mittente: quei servizi vedono di chi si chiede la foto, mai il tuo indirizzo IP. Spenta, si vedono le iniziali."), "contactPhotos", list_look);
     between(a, &mut c, tr!("Messaggi per pagina"), "pageSize", [25, 50, 100].iter().map(|n| ((*n).into(), n.to_string())).collect(), list_look);
     c.tab(); c.heading(tr!("Disposizione"));
-    c.chosen(tr!("Colonne"), vec![("3".into(), tr!("Tre colonne")), ("2".into(), tr!("Due colonne"))], if i.two_columns { "2" } else { "3" }, |a, k| arrange(a, |i| i.two_columns = k == "2"));
+    c.chosen(tr!("Colonne"), vec![("3".into(), tr!("Tre colonne")), ("2".into(), tr!("Due colonne"))], if i.two_columns { "2" } else { "3" }, |a, k| { a.hide_list(false); arrange(a, |i| i.two_columns = k == "2") });
     c.caption(tr!("Con due colonne la mail aperta prende il posto dell'elenco."));
     c.chosen(tr!("Voci comuni del menu"), vec![("0".into(), tr!("Sopra le caselle")), ("1".into(), tr!("Sotto le caselle"))], if i.menu_below { "1" } else { "0" }, |a, k| arrange(a, |i| i.menu_below = k == "1"));
     c.caption(tr!("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo."));
@@ -297,6 +297,8 @@ fn computer(a: &Rc<App>) {
     c.chosen(tr!("Quando accendi il PC"), startup::Start::ALL.iter().map(|(s, k)| (k.to_string(), match s { startup::Start::No => tr!("Non si apre"), startup::Start::Hidden => tr!("Accanto all’orologio"), startup::Start::Large => tr!("Finestra ingrandita") })).collect(), start.key(), |a, k| { if let Err(e) = startup::change(startup::Start::from_key(k)) { a.of(&e.to_string()) } tray::update(a); computer(a) });
     c.caption(match start { startup::Start::No => tr!("Finché non la apri tu non avvisa della posta nuova."), startup::Start::Hidden => tr!("Resta un’icona accanto all’orologio, e avvisa della posta nuova."), startup::Start::Large => tr!("Si apre da sola, grande quanto lo schermo.") });
     c.chosen(tr!("Quando la apri tu"), vec![("normale".into(), tr!("Finestra normale")), ("grande".into(), tr!("Finestra ingrandita"))], if i.open_large { "grande" } else { "normale" }, |a, k| { a.store.change(|i| i.open_large = k == "grande"); computer(a) });
+    c.tab(); c.chosen(tr!("Disegno della finestra"), vec![(store::CARD.into(), tr!("La scheda grafica")), (store::SOFTWARE.into(), tr!("Il processore"))], if i.renderer == store::SOFTWARE { store::SOFTWARE } else { store::CARD }, |a, k| { a.store.change(|i| i.renderer = k.into()); computer(a) });
+    c.caption(tr!("Con il processore Posta usa meno memoria, ma le scritte vengono meno curate. Vale dal prossimo avvio."));
     c.tab();
     if cfg!(windows) { c.yes(tr!("Chiedi Windows Hello per aprire"), tr!("Impronta, volto o PIN all’avvio e dopo cinque minuti senza usarla."), i.lock, |a, yes| { lock::change(a, yes); computer(a) }); }
     c.tab(); c.heading(tr!("Server")).caption(tr!("Per usare un altro server esci e scrivi il suo indirizzo."));

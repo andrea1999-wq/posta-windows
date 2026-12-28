@@ -1015,6 +1015,30 @@
     "The version you have and how to update it",
     "Deine Version und wie du sie aktualisierst"
   ],
+  "Mostra l'elenco accanto al messaggio": [
+    "Show the list next to the message",
+    "Liste neben der Nachricht anzeigen"
+  ],
+  "Nascondi l'elenco accanto al messaggio": [
+    "Hide the list next to the message",
+    "Liste neben der Nachricht ausblenden"
+  ],
+  "Disegno della finestra": [
+    "Drawing the window",
+    "Fensterdarstellung"
+  ],
+  "Il processore": [
+    "The processor",
+    "Der Prozessor"
+  ],
+  "La scheda grafica": [
+    "The graphics card",
+    "Die Grafikkarte"
+  ],
+  "Con il processore Posta usa meno memoria, ma le scritte vengono meno curate. Vale dal prossimo avvio.": [
+    "With the processor Posta uses less memory, but the letters look less refined. It applies from the next start.",
+    "Mit dem Prozessor braucht Posta weniger Speicher, aber die Schrift wirkt weniger fein. Es gilt ab dem nächsten Start."
+  ],
   "Acceso, manca Google Drive": [
     "On, Google Drive missing",
     "An, Google Drive fehlt"

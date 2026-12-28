@@ -176,6 +176,7 @@ fn limits(c: &mut Card, now: &Value, everyone: Option<&Value>, via: String) {
 }
 
 /// Only for the pictures: "u2", "u3 limits", "invito", "link".
+#[cfg(debug_assertions)]
 pub fn try_out(a: &Rc<App>, arg: &str) {
     shut(); remove("link");
     match arg.split_once(' ').unwrap_or((arg, "")) {

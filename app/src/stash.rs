@@ -2,22 +2,24 @@
 //! and without asking the server again. Encrypted (`Dati::chiave_scorta`), within a fixed amount of room; signing out empties it.
 use flate2::{Compression, read::DeflateDecoder, write::DeflateEncoder};
 use ring::{aead::{AES_256_GCM, Aad, LessSafeKey, Nonce, UnboundKey}, hmac, rand::{SecureRandom, SystemRandom}};
-use std::{io::{Read, Write}, path::PathBuf, sync::atomic::{AtomicU64, Ordering}, time::{Duration, SystemTime, UNIX_EPOCH}};
+use std::{collections::HashMap, hash::{DefaultHasher, Hash, Hasher}, io::{Read, Write}, path::PathBuf, sync::{Mutex, atomic::{AtomicU64, Ordering}}, time::{Duration, SystemTime, UNIX_EPOCH}};
 
 pub const DAY: u64 = 86_400_000;
 const MAXIMUM: u64 = 150 << 20;
 const CHOICE: usize = 6 << 20;
 /// Between one count of the folder and the next.
 const CONTA: u64 = 4 << 20;
+/// The same content again isn't written, unless the copy on disk is older than this: it must not expire while still right.
+const SAME_FOR: u64 = DAY;
 
-pub struct Stash { dir: PathBuf, maximum: u64, key: LessSafeKey, names: hmac::Key, round: AtomicU64, written_all: AtomicU64 }
+pub struct Stash { dir: PathBuf, maximum: u64, key: LessSafeKey, names: hmac::Key, round: AtomicU64, written_all: AtomicU64, /** What was last written under each name, and when. */ written: Mutex<HashMap<String, (u64, u64)>> }
 pub fn right_now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
 
 impl Stash {
     pub fn new(dir: PathBuf, k: [u8; 32]) -> Self { Self::with_room(dir, k, MAXIMUM) }
     pub fn with_room(dir: PathBuf, k: [u8; 32], maximum: u64) -> Self {
         crate::store::reserved(&dir);
-        Stash { dir, maximum, key: LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &k).expect("32 byte")), names: hmac::Key::new(hmac::HMAC_SHA256, &k), round: AtomicU64::new(0), written_all: AtomicU64::new(CONTA) }
+        Stash { dir, maximum, key: LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &k).expect("32 byte")), names: hmac::Key::new(hmac::HMAC_SHA256, &k), round: AtomicU64::new(0), written_all: AtomicU64::new(CONTA), written: Mutex::default() }
     }
     /// Grows whenever everything is thrown away: what was being read before must not come back.
     pub fn round(&self) -> u64 { self.round.load(Ordering::SeqCst) }
@@ -53,11 +55,15 @@ impl Stash {
     }
     /// `da`: `giro()` when it was asked for.
     pub fn write_down(&self, what_is: &str, light: &[u8], origin: u64) {
+        // The lists and the mailboxes come back every couple of minutes, nearly always the same: no compressing, encrypting and writing for nothing.
+        let (now, mark) = (right_now(), { let mut h = DefaultHasher::new(); light.hash(&mut h); h.finish() });
+        if self.written.lock().unwrap().get(what_is).is_some_and(|&(m, t)| m == mark && now.saturating_sub(t) < SAME_FOR) && self.file(what_is).exists() { return }
         let Some(b) = self.close(what_is, light, right_now()).filter(|b| b.len() <= CHOICE) else { return };
         if origin != self.round() { return }
         crate::store::write_down(&self.file(what_is), &b);
         // Emptied in the meantime: this one was old.
         if origin != self.round() { let _ = std::fs::remove_file(self.file(what_is)); return }
+        self.written.lock().unwrap().insert(what_is.into(), (mark, now));
         if self.written_all.fetch_add(b.len() as u64, Ordering::Relaxed) + b.len() as u64 > CONTA { self.written_all.store(0, Ordering::Relaxed); self.thin_out(self.maximum) }
     }
     fn thin_out(&self, maximum: u64) {
@@ -69,6 +75,7 @@ impl Stash {
     pub fn weight(&self) -> u64 { std::fs::read_dir(&self.dir).into_iter().flatten().flatten().filter_map(|f| f.metadata().ok()).map(|m| m.len()).sum() }
     pub fn empty_out(&self) {
         self.round.fetch_add(1, Ordering::SeqCst);
+        self.written.lock().unwrap().clear();
         for f in std::fs::read_dir(&self.dir).into_iter().flatten().flatten() { let _ = std::fs::remove_file(f.path()); }
     }
 }
@@ -99,6 +106,30 @@ mod tests {
         s.write_down("m uno", b"vecchio", before);
         assert!(s.load("m uno", DAY).is_none());
         assert!(Stash::new(d.clone(), [8; 32]).load("m uno", DAY).is_none());
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test]
+    fn the_same_again_isnt_written() {
+        let d = crate::store::test_folder("uguale");
+        let s = Stash::new(d.clone(), [7; 32]);
+        s.write_down("elenco", b"uno", s.round());
+        let first = std::fs::read(s.file("elenco")).unwrap();
+        s.write_down("elenco", b"uno", s.round());
+        assert_eq!(std::fs::read(s.file("elenco")).unwrap(), first, "riscritta uguale");
+        s.write_down("elenco", b"due", s.round());
+        assert_eq!(s.load("elenco", DAY).unwrap(), b"due");
+        // Gone from the disk: written again even if the same.
+        std::fs::remove_file(s.file("elenco")).unwrap();
+        s.write_down("elenco", b"due", s.round());
+        assert_eq!(s.load("elenco", DAY).unwrap(), b"due");
+        // Old: written again, so that it doesn't expire.
+        s.written.lock().unwrap().insert("elenco".into(), ({ let mut h = DefaultHasher::new(); b"due".hash(&mut h); h.finish() }, right_now() - SAME_FOR - 1));
+        let before = std::fs::read(s.file("elenco")).unwrap();
+        s.write_down("elenco", b"due", s.round());
+        assert_ne!(std::fs::read(s.file("elenco")).unwrap(), before);
+        s.empty_out();
+        s.write_down("elenco", b"due", s.round());
+        assert_eq!(s.load("elenco", DAY).unwrap(), b"due");
         std::fs::remove_dir_all(d).unwrap();
     }
     #[test]

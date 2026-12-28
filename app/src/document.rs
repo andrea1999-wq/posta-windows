@@ -28,7 +28,7 @@ fn build(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: f32, he
     let t = Tints { bottom: c.bottom.clone(), caption: c.caption.clone() };
     let body = if fit { dark::html(html, &t) } else { html.into() };
     let his = if fit { dark::css(css, &t) } else if dark { css.into() } else { without_dark(css) };
-    let base = format!("body{{margin:0;padding:20px 24px;font:15px/1.55 system-ui,'Segoe UI',Roboto,sans-serif;word-wrap:break-word;overflow-wrap:anywhere}}img{{max-width:100%;height:auto}}img:not([src]){{display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}}pre{{white-space:pre-wrap}}blockquote{{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid {}}}table{{max-width:100%}}th,td{{overflow-wrap:break-word}}", c.border);
+    let base = format!("body{{margin:0;padding:20px 24px;font:15px/1.55 'Segoe UI Variable Text',system-ui,'Segoe UI',Roboto,sans-serif;word-wrap:break-word;overflow-wrap:anywhere}}img{{max-width:100%;height:auto}}img:not([src]){{display:inline-block;min-width:1px;min-height:1px;background:rgba(128,128,128,.12)}}pre{{white-space:pre-wrap}}blockquote{{margin:.5em 0 .5em .25em;padding-left:.9em;border-left:3px solid {}}}table{{max-width:100%}}th,td{{overflow-wrap:break-word}}", c.border);
     // On a light sheet our colours come first: a message with its own background keeps it, or its white text would vanish.
     let before = if !dark { "html,body{background:#fff;color:#1d1f23;color-scheme:light}a{color:#1a5fd0}".into() }
         else if fit { format!("a{{color:{}}}img[src^=\"data:image/png\"],img[src^=\"data:image/gif\"],img[src^=\"data:image/webp\"],img[src^=\"data:image/svg\"]{{filter:drop-shadow(0 0 .6px rgba(255,255,255,.75))}}", c.link) }
@@ -38,7 +38,9 @@ fn build(html: &str, css: &str, way: Way, drawn: bool, c: &Colors, zoom: f32, he
         else { format!("html,body{{background:{};color:{};color-scheme:dark}}body *{{color:inherit!important;background-color:transparent!important;border-color:{}!important}}a,a *{{color:{}!important}}", c.bottom, c.caption, c.border, c.link) };
     let body = match header {
         // The room at the end is for the buttons that float over it.
-        Some(h) => { after += "html,body{margin:0!important;padding:0!important;transform:none!important;filter:none!important;perspective:none!important}"; format!("{h}<div style=\"position:relative!important;z-index:0!important;contain:layout!important;overflow-x:auto!important\"><div data-zoom=\"{zoom}\" style=\"box-sizing:border-box!important;margin:0 auto!important;padding:18px 24px 84px!important;touch-action:pan-x pan-y!important;zoom:{zoom}\">{body}</div></div>") }
+        // The header is in the same page: a message that gives the body a width of its own (PrestaShop's do, by the size of the
+        // window: 478px between 501 and 768) would narrow and cut the header too. More precise than theirs, and after them.
+        Some(h) => { after += "html,body{margin:0!important;padding:0!important;transform:none!important;filter:none!important;perspective:none!important}:root:root,:root:root>body{width:auto!important;min-width:0!important;max-width:none!important}"; format!("{h}<div style=\"position:relative!important;z-index:0!important;contain:layout!important;overflow-x:auto!important\"><div data-zoom=\"{zoom}\" style=\"box-sizing:border-box!important;margin:0 auto!important;padding:18px 24px 84px!important;touch-action:pan-x pan-y!important;zoom:{zoom}\">{body}</div></div>") }
         None => body,
     };
     if zoom != 1.0 && header.is_none() { after += &format!("body{{zoom:{zoom}}}") }
@@ -74,6 +76,15 @@ mod tests {
         let d = reading("<p>x</p>", "body{padding:9px}", Way::Light, true, &c(), 1.2, "<posta-header></posta-header>");
         let (h, m) = (d.find("<posta-header>").unwrap(), d.find("<p>x</p>").unwrap());
         assert!(h < m && d[h..m].contains("contain:layout!important;overflow-x:auto!important") && d[h..m].contains("zoom:1.2") && !d.contains("body{zoom"));
+    }
+    /// As PrestaShop's messages: the width of the body by the size of the window would narrow the header too.
+    #[test]
+    fn the_message_does_not_narrow_the_page() {
+        let theirs = "@media only screen and (min-width:501px) and (max-width:768px){body{width:478px!important;margin:auto!important}}html body{min-width:600px!important}";
+        let d = reading("<p>x</p>", theirs, Way::Light, true, &c(), 1.0, "<posta-header></posta-header>");
+        let (them, ours) = (d.find("width:478px").unwrap(), d.find(":root:root>body{width:auto!important").unwrap());
+        assert!(them < ours && d[ours..].contains("min-width:0!important;max-width:none!important"), "ours after theirs, and stronger than html body");
+        assert!(!document("<p>x</p>", theirs, Way::Light, true, &c(), 1.0).contains(":root:root"), "the editor has no header");
     }
     #[test]
     fn plain_text() { assert_eq!(from_text("vedi https://example.com/a?b=1&c. <b>"), "<pre style=\"font:inherit;margin:0\">vedi <a href=\"https://example.com/a?b=1&amp;c\">https://example.com/a?b=1&amp;c</a>. &lt;b&gt;</pre>") }

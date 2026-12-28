@@ -179,6 +179,8 @@ fn draw(a: &Rc<App>, again: bool) {
 pub fn colors(a: &App) { if let Some(w) = S.with_borrow(|s| s.window.as_ref().map(|w| w.clone_strong())) { a.dress(&w.global::<C>()) } }
 fn hide() { let w = S.with_borrow_mut(|s| { s.spot = None; s.at_once = false; s.window.take() }); if let Some(w) = w { let _ = w.hide(); } OVER.set(false) }
 
+/// No notification waiting or on the screen.
+pub fn quiet_now() -> bool { S.with_borrow(|s| s.q.items.is_empty() && s.window.is_none()) }
 /// At every turn of the window: opens it, keeps it in its corner, and closes it in time.
 pub fn follow(a: &Rc<App>) {
     let now = Instant::now();

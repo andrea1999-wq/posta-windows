@@ -40,7 +40,7 @@ export component Button inherits Rectangle {
     r := HorizontalLayout {
         padding-left: 18px; padding-right: 18px; spacing: 9px; alignment: center;
         if glyph != "": VerticalLayout { alignment: center; Glyph { label: glyph; tint: written; measure: 17px; } }
-        Text { text: caption; color: written; font-size: 14px; font-weight: 600; vertical-alignment: center; overflow: elide; }
+        Text { text: caption; color: written; font-size: 14px; font-weight: C.semi; vertical-alignment: center; overflow: elide; }
     }
 }
 export component Field inherits Rectangle {
@@ -64,7 +64,7 @@ export component Field inherits Rectangle {
 export component Avatar inherits Rectangle {
     in property <string> initials; in property <color> tint; in property <image> photo; in property <length> measure: 40px;
     width: measure; height: measure; border-radius: measure / 2; background: photo.width > 0 ? white : @linear-gradient(160deg, tint.brighter(28%) 0%, tint 70%); clip: true;
-    if photo.width == 0: Text { text: initials; color: white; font-weight: 600; font-size: measure * 0.36; }
+    if photo.width == 0: Text { text: initials; color: white; font-weight: C.semi; font-size: measure * 0.36; }
     if photo.width > 0: Image { source: photo; width: 100%; height: 100%; image-fit: cover; }
 }
 /** An entry of the menu on the left. */
@@ -80,8 +80,8 @@ export component MenuEntry inherits Rectangle {
     HorizontalLayout {
         padding-left: 12px + indent; padding-right: 14px; spacing: 12px;
         VerticalLayout { alignment: center; Glyph { label: glyph; measure: 18px; tint: chosen ? lit : red ? C.danger : root.tint; } }
-        Text { text: label; font-size: 14px; font-weight: chosen || number > 0 ? 600 : 400; color: chosen ? lit : red ? C.danger : C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-        if number > 0: Text { text: number; font-size: 13px; font-weight: 600; color: chosen ? lit : C.text2; vertical-alignment: center; }
+        Text { text: label; font-size: 14.5px; font-weight: chosen || number > 0 ? C.semi : C.plain; color: chosen ? lit : red ? C.danger : C.caption; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        if number > 0: Text { text: number; font-size: 13px; font-weight: C.semi; color: chosen ? lit : C.text2; vertical-alignment: center; }
     }
 }
 /** Between two columns: dragged, it changes their width. */
