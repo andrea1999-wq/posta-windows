@@ -47,11 +47,11 @@ fn newer(caption: &[u8], present_one: &str, kind: &str) -> Option<(String, Packa
     (good && number(&a.version)? > number(present_one)?).then_some((a.version, p))
 }
 
-enum Failure { Missing(u16), More(String) }
+enum Failure { Missing, More(String) }
 impl<E: std::fmt::Display> From<E> for Failure { fn from(e: E) -> Self { Failure::More(e.to_string()) } }
 impl Failure {
     fn explain(&self) -> String { match self {
-        Failure::Missing(_) => tr!("Qui non trovo aggiornamenti: controlla il nome della repo."),
+        Failure::Missing => tr!("Qui non trovo aggiornamenti: controlla il nome della repo."),
         Failure::More(_) => tr!("Non riesco a cercare aggiornamenti: controlla il collegamento a Internet"),
     } }
 }
@@ -61,7 +61,7 @@ impl Source {
         let mut f = Source { http: net::download()?, repo: place(d), token: d.token(), file: vec![] };
         // A private repository answers only through the API.
         // A token that has expired must not get in the way of a public one.
-        if f.token.is_some() { match f.listed().await { Ok(l) => f.file = l, Err(Failure::Missing(_)) => f.token = None, Err(e) => return Err(e) } }
+        if f.token.is_some() { match f.listed().await { Ok(l) => f.file = l, Err(Failure::Missing) => f.token = None, Err(e) => return Err(e) } }
         Ok(f)
     }
     async fn listed(&self) -> Result<Vec<(String, String)>, Failure> {
@@ -73,13 +73,13 @@ impl Source {
         let mut r = self.http.get(u).timeout(Duration::from_secs(time_of)).header("accept", variant).header("user-agent", "PostaPC");
         if let Some(g) = &self.token { r = r.header("authorization", format!("Bearer {g}")) }
         let r = r.send().await?;
-        match r.status().as_u16() { 200 => {}, s @ (401 | 403 | 404) => return Err(Failure::Missing(s)), s => return Err(Failure::More(format!("HTTP {s}"))) }
+        match r.status().as_u16() { 200 => {}, 401 | 403 | 404 => return Err(Failure::Missing), s => return Err(Failure::More(format!("HTTP {s}"))) }
         let (mut s, mut b) = (r.bytes_stream(), vec![]);
         while let Some(p) = s.next().await { b.extend_from_slice(&p?); if b.len() as u64 > maximum { return Err(Failure::More("più grande del previsto".into())) } }
         Ok(b)
     }
     async fn file(&self, label: &str, version: Option<&str>, maximum: u64, time_of: u64) -> Result<Vec<u8>, Failure> {
-        let u = if self.token.is_some() { self.file.iter().find(|f| f.0 == label).map(|f| f.1.clone()).ok_or(Failure::Missing(404))? }
+        let u = if self.token.is_some() { self.file.iter().find(|f| f.0 == label).map(|f| f.1.clone()).ok_or(Failure::Missing)? }
             else { format!("https://github.com/{}/releases/{}{label}", self.repo, version.map_or("latest/download/".into(), |v| format!("download/v{v}/"))) };
         self.take(&u, "application/octet-stream", maximum, time_of).await
     }

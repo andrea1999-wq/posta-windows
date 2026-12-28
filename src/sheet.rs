@@ -125,7 +125,6 @@ impl Card {
     fn button(&mut self, variant: &str, glyph: &str, t: String, yes: bool, f: impl Fn(&Rc<App>, Point) + 'static) -> Piece { let id = self.id(Rc::new(move |a, _, p| f(a, p))); Piece { variant: variant.into(), id: id.into(), glyph: glyph.into(), caption: t.into(), disabled: !yes, ..Default::default() } }
     /// `tipo`: "tasto" the main one, "tasto2", "rosso".
     pub fn icon_button(&mut self, variant: &str, glyph: &str, t: impl Into<String>, f: impl Fn(&Rc<App>) + 'static) -> &mut Self { let p = self.button(variant, glyph, t.into(), !busy(), move |a, _| f(a)); self.put(p) }
-    pub fn icon_menu(&mut self, variant: &str, glyph: &str, t: impl Into<String>, f: impl Fn(&Rc<App>, Point) + 'static) -> &mut Self { let p = self.button(variant, glyph, t.into(), !busy(), f); self.put(p) }
     pub fn below(&mut self, variant: &str, glyph: &str, t: impl Into<String>, f: impl Fn(&Rc<App>) + 'static) -> &mut Self { let p = self.button(variant, glyph, t.into(), !busy(), move |a, _| f(a)); self.footer.push(p); self }
     pub fn under_menu(&mut self, variant: &str, glyph: &str, t: impl Into<String>, f: impl Fn(&Rc<App>, Point) + 'static) -> &mut Self { let p = self.button(variant, glyph, t.into(), !busy(), f); self.footer.push(p); self }
     /// At the top right: written, or only the icon with its name.
