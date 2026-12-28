@@ -767,9 +767,9 @@
     "Sizes",
     "Größen"
   ],
-  "Avvio, aggiornamenti e uscita": [
-    "Start, updates and sign out",
-    "Start, Updates und Abmelden"
+  "Avvio, server e uscita": [
+    "Start, server and sign out",
+    "Start, Server und Abmelden"
   ],
   "{0} nuove": [
     "{0} new",
@@ -1006,5 +1006,13 @@
   "{0}: scrivi un numero da 1 a {1}.": [
     "{0}: write a number from 1 to {1}.",
     "{0}: Gib eine Zahl von 1 bis {1} ein."
+  ],
+  "Versione dell'app, Google e Microsoft": [
+    "Version of the app, Google and Microsoft",
+    "Version der App, Google und Microsoft"
+  ],
+  "La versione che hai e come aggiornarla": [
+    "The version you have and how to update it",
+    "Deine Version und wie du sie aktualisierst"
   ]
 }

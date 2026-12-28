@@ -206,7 +206,7 @@ export component Sheet inherits Rectangle {
             strip := HorizontalLayout { padding-left: 16px; padding-right: 16px; padding-bottom: 10px; spacing: 6px; alignment: start;
                 for q[i] in sections: SectionButton { item: q; lit: i == section; short: i != section; run => { root.run("sezione", i, 0, 0); } } } }
         HorizontalLayout { vertical-stretch: 1;
-            if parted && !narrow: menu := ScrollView { width: 226px; horizontal-stretch: 0; horizontal-scrollbar-policy: always-off;
+            if parted && !narrow: menu := ScrollView { width: 268px; horizontal-stretch: 0; horizontal-scrollbar-policy: always-off;
                 VerticalLayout { width: menu.visible-width; alignment: start; padding-left: 14px; padding-right: 4px; padding-top: 4px; padding-bottom: 16px; spacing: 3px;
                     for q[i] in sections: VerticalLayout { padding-top: q.gap ? 13px : 0px; SectionButton { item: q; lit: i == section; run => { root.run("sezione", i, 0, 0); } } } } }
             Rectangle { clip: true; horizontal-stretch: 1;

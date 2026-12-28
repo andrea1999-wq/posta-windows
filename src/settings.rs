@@ -17,17 +17,23 @@ pub fn open(a: &Rc<App>, which: &str) {
         "sicurezza" => { security(a); sic::ask(a) }
         "assistenti" => { assistants(a); sic::ask_assistants(a) }
         "utenti" => { users(a); people::ask(a) }
-        _ => { sign_ins(a); sic::ask_sign_ins(a) }
+        _ => { sign_ins(a); if is_manager(a) { sic::ask_sign_ins(a) } }
     }
 }
 fn pref(a: &App, k: &str) -> Value { a.p.borrow().preference(k).clone() }
+fn is_manager(a: &App) -> bool { a.p.borrow().io["manager"] == true }
 fn card(a: &App, k: &'static str) -> Card {
     // An older server doesn't say the role, and has no users to manage.
-    let (manager, with_users) = { let p = a.p.borrow(); (p.io["manager"] == true, p.io["role"].is_string()) };
-    let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| match x.id { "accessi" => manager, "utenti" => manager && with_users, _ => true }).collect();
+    let (manager, with_users) = (is_manager(a), a.p.borrow().io["role"].is_string());
+    let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| sections::shown(x.id, manager, with_users)).collect();
     let mut c = Card::new(tr!("Impostazioni"));
     let ids: Vec<&'static str> = l.iter().map(|x| x.id).collect();
-    c.sections(l.iter().map(|x| sections::tab(x)).collect(), ids.iter().position(|x| *x == k).unwrap_or(0), move |a, i| if let Some(q) = ids.get(i) && *q != k { open(a, q) });
+    let tabs = l.iter().map(|x| {
+        let mut t = sections::tab(x);
+        if x.id == "accessi" && !manager { t.hint = tr!("La versione che hai e come aggiornarla").into() }
+        t
+    });
+    c.sections(tabs.collect(), ids.iter().position(|x| *x == k).unwrap_or(0), move |a, i| if let Some(q) = ids.get(i) && *q != k { open(a, q) });
     c
 }
 fn show(c: Card, a: &Rc<App>, k: &str) { c.show(a, &format!("impostazioni/{k}")) }
@@ -286,22 +292,6 @@ fn computer(a: &Rc<App>) {
     c.chosen(tr!("Quando la apri tu"), vec![("normale".into(), tr!("Finestra normale")), ("grande".into(), tr!("Finestra ingrandita"))], if i.open_large { "grande" } else { "normale" }, |a, k| { a.store.change(|i| i.open_large = k == "grande"); computer(a) });
     c.tab();
     if cfg!(windows) { c.yes(tr!("Chiedi Windows Hello per aprire"), tr!("Impronta, volto o PIN all’avvio e dopo cinque minuti senza usarla."), i.lock, |a, yes| { lock::change(a, yes); computer(a) }); }
-    c.tab(); c.heading(format!("Posta {}", env!("CARGO_PKG_VERSION")));
-    c.icon_button("tasto2", "i_refresh", tr!("Cerca aggiornamenti"), |a| { a.of(&tr!("Cerco…")); update::search_now() });
-    if c_e("da dove") {
-        c.field("repo", tr!("Repo su GitHub"), "", &update::place(&a.store)).secret("gettone", tr!("Token di GitHub"), if a.store.token().is_some() { tr!("Non cambiato") } else { tr!("Solo se la repo è privata") });
-        c.caption(tr!("Da qualunque parte arrivino, si installano solo versioni firmate con la chiave di questa app.")).error(v("esito"));
-        c.icon_button("tasto", "", tr!("Salva e prova"), |a| {
-            let (r, g) = (v("repo").trim().to_string(), v("gettone").trim().to_string());
-            let repo = update::repo(&r);
-            if !r.is_empty() && repo.is_none() { write_down("esito", tr!("Questa non è una repo di GitHub.")); return computer(a) }
-            if !g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') { write_down("esito", tr!("Questo non sembra un token di GitHub.")); return computer(a) }
-            a.store.change(|i| i.repo = repo); if !g.is_empty() { a.store.put_token(Some(g)); remove("gettone") }
-            write_down("esito", tr!("Provo…")); computer(a);
-            let d = a.store.clone();
-            a.run(async move { Ok(update::sample(d).await) }, |a, r| if let Ok(r) = r && sheet::here("impostazioni/computer") { write_down("esito", r.unwrap_or_else(|e| e)); computer(a) });
-        });
-    } else { c.icon_button("tasto2", "", tr!("Da dove si aggiorna"), |a| { write_down("da dove", "1"); computer(a) }); }
     c.tab(); c.heading(tr!("Server")).caption(tr!("Per usare un altro server esci e scrivi il suo indirizzo."));
     c.icon_button("rosso", "i_leave", tr!("Esci"), |a| { sheet::close(a); a.f.invoke_footer("esci".into()) });
     show(c, a, "computer");
@@ -309,7 +299,31 @@ fn computer(a: &Rc<App>) {
 pub fn security(a: &Rc<App>) { let mut c = card(a, "sicurezza"); sic::cards(a, &mut c); show(c, a, "sicurezza") }
 pub fn assistants(a: &Rc<App>) { let mut c = card(a, "assistenti"); sic::assistant_cards(a, &mut c); show(c, a, "assistenti") }
 pub fn users(a: &Rc<App>) { let mut c = card(a, "utenti"); people::cards(a, &mut c); show(c, a, "utenti") }
-pub fn sign_ins(a: &Rc<App>) { let mut c = card(a, "accessi"); sic::sign_in_cards(a, &mut c); show(c, a, "accessi") }
+/// The version of this app, and where newer ones come from.
+fn version(c: &mut Card, a: &App) {
+    c.heading(format!("Posta {}", env!("CARGO_PKG_VERSION")));
+    c.icon_button("tasto2", "i_refresh", tr!("Cerca aggiornamenti"), |a| { a.of(&tr!("Cerco…")); update::search_now() });
+    if c_e("da dove") {
+        c.field("repo", tr!("Repo su GitHub"), "", &update::place(&a.store)).secret("gettone", tr!("Token di GitHub"), if a.store.token().is_some() { tr!("Non cambiato") } else { tr!("Solo se la repo è privata") });
+        c.caption(tr!("Da qualunque parte arrivino, si installano solo versioni firmate con la chiave di questa app.")).error(v("esito"));
+        c.icon_button("tasto", "", tr!("Salva e prova"), |a| {
+            let (r, g) = (v("repo").trim().to_string(), v("gettone").trim().to_string());
+            let repo = update::repo(&r);
+            if !r.is_empty() && repo.is_none() { write_down("esito", tr!("Questa non è una repo di GitHub.")); return sign_ins(a) }
+            if !g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') { write_down("esito", tr!("Questo non sembra un token di GitHub.")); return sign_ins(a) }
+            a.store.change(|i| i.repo = repo); if !g.is_empty() { a.store.put_token(Some(g)); remove("gettone") }
+            write_down("esito", tr!("Provo…")); sign_ins(a);
+            let d = a.store.clone();
+            a.run(async move { Ok(update::sample(d).await) }, |a, r| if let Ok(r) = r && sheet::here("impostazioni/accessi") { write_down("esito", r.unwrap_or_else(|e| e)); sign_ins(a) });
+        });
+    } else { c.icon_button("tasto2", "", tr!("Da dove si aggiorna"), |a| { write_down("da dove", "1"); sign_ins(a) }); }
+}
+pub fn sign_ins(a: &Rc<App>) {
+    let mut c = card(a, "accessi");
+    version(&mut c, a);
+    if is_manager(a) { c.tab(); sic::sign_in_cards(a, &mut c) }
+    show(c, a, "accessi");
+}
 
 #[cfg(test)]
 mod tests {

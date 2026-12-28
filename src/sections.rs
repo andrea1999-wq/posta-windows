@@ -14,18 +14,20 @@ pub const ALL: [Section; 11] = [
 pub fn label(k: &str) -> String {
     match k {
         "aspetto" => tr!("Aspetto"), "elenco" => tr!("Elenco"), "lettura" => tr!("Lettura"), "scrittura" => tr!("Scrittura"), "filtri" => tr!("Filtri"),
-        "avvisi" => tr!("Notifiche"), "computer" => tr!("Questo computer"), "sicurezza" => tr!("Sicurezza"), "assistenti" => tr!("Assistenti"), "utenti" => tr!("Utenti"), _ => tr!("Accessi"),
+        "avvisi" => tr!("Notifiche"), "computer" => tr!("Questo computer"), "sicurezza" => tr!("Sicurezza"), "assistenti" => tr!("Assistenti"), "utenti" => tr!("Utenti"), _ => tr!("Accessi e aggiornamenti"),
     }
 }
 pub fn about(k: &str) -> String {
     match k {
         "aspetto" => tr!("Tema, colore, dimensioni e lingua"), "elenco" => tr!("Come si vedono i messaggi e il menu"), "lettura" => tr!("Immagini, pixel e allegati di ciò che ricevi"),
         "scrittura" => tr!("Firma, invio e file grandi"), "filtri" => tr!("Gruppi, categorie, contrassegni e spam"), "avvisi" => tr!("Quando avvisarti e che cosa mostrare"),
-        "computer" => tr!("Avvio, aggiornamenti e uscita"), "sicurezza" => tr!("Password, verifica in due passaggi e passkey"), "assistenti" => tr!("Chi può usare la tua posta al posto tuo"),
+        "computer" => tr!("Avvio, server e uscita"), "sicurezza" => tr!("Password, verifica in due passaggi e passkey"), "assistenti" => tr!("Chi può usare la tua posta al posto tuo"),
         "utenti" => tr!("Chi usa questo server, chi lo gestisce e quanto può usare"),
-        _ => tr!("Google e Microsoft, per tutto il server"),
+        _ => tr!("Versione dell'app, Google e Microsoft"),
     }
 }
+/// Users are only for whoever runs a server that has them; the rest is for everybody.
+pub fn shown(k: &str, manager: bool, with_users: bool) -> bool { k != "utenti" || manager && with_users }
 /// "posta" was the name of a section up to 1.16.
 pub fn find(k: &str) -> &'static Section { ALL.iter().find(|x| x.id == k).unwrap_or(&ALL[if k == "posta" { 2 } else { 0 }]) }
 /// Which way the page moves: 1 it comes in from the right, -1 from the left, 0 still.
@@ -45,6 +47,8 @@ mod tests {
         for x in &ALL { assert!(!label(x.id).is_empty() && !about(x.id).is_empty()); assert_eq!(ALL.iter().filter(|y| y.hue == x.hue).count(), 1, "{}", x.id) }
         assert_eq!((find("filtri").id, find("posta").id, find("").id), ("filtri", "lettura", "aspetto"));
     }
+    #[test]
+    fn who_sees_what() { assert!(shown("accessi", false, false) && shown("utenti", true, true)); assert!(!shown("utenti", true, false) && !shown("utenti", false, true)) }
     #[test]
     fn towards_the_chosen_one() { assert_eq!((way("aspetto", "filtri"), way("accessi", "elenco"), way("filtri", "filtri"), way("", "elenco")), (1, -1, 0, 0)) }
 }
