@@ -67,7 +67,7 @@ pub(super) fn bar(a: &Rc<App>, what: &str, at: f32) -> bool {
             panel(a, 0.0, Panel { heading: tr!("Tabella"), fields, choices: l, ..Default::default() }, |_, id, v| match (id, number(s(v, "righe"), 1, 50), number(s(v, "colonne"), 1, 20)) { ("inserisci", Some(r), Some(c)) => shape("table", json!([r, c])), _ => in_text() });
         }
         "immagine" => a.run(async {
-            let Some(f) = rfd::AsyncFileDialog::new().add_filter(tr!("Immagini"), &["png", "jpg", "jpeg", "gif", "webp"]).pick_file().await else { return Ok(None) };
+            let Some(f) = rfd::AsyncFileDialog::new().add_filter(tr!("Immagine nel testo"), &["png", "jpg", "jpeg", "gif", "webp"]).pick_file().await else { return Ok(None) };
             Ok(Some((f.file_name(), crate::header::picture(&f.read().await))))
         }, |a, r| match r { Ok(Some((_, Some(src)))) => shape("insertImage", json!([src])), Ok(Some((n, None))) => a.of(&tr!("Immagine non leggibile: {0}", n)), _ => in_text() }),
         "linea" => shape("line", json!([])),
