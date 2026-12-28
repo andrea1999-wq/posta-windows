@@ -4,6 +4,8 @@ import { Glyph, IconButton, Button, Avatar } from "parts.slint";
 
 export struct Suggestion { variant: string, caption: string, hint: string, initials: string, tint: color, photo: image }
 export struct Chip { label: string, address: string, wrong: bool }
+/** How the text at the cursor looks: the bar shows it. */
+export struct TextLook { font: string, size: string, bold: bool, italic: bool, underline: bool, strike: bool, align: string, title: bool, table: bool }
 export struct Ready { label: string, weight: string, glyph: string }
 
 component Row inherits Rectangle {
@@ -57,7 +59,20 @@ component People inherits Rectangle {
     }
     Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; }
 }
+/** A button that says what is chosen now, and opens the others. */
+component Pick inherits Rectangle {
+    in property <string> caption; in property <string> hint; in property <bool> still; callback run();
+    height: 36px; border-radius: 12px; background: t.has-hover && !still ? C.above : C.veil; opacity: still ? 0.4 : 1;
+    accessible-role: button; accessible-label: hint + ": " + caption; accessible-action-default => { run(); }
+    t := TouchArea { enabled: !still; mouse-cursor: pointer; clicked => { run(); } }
+    f := FocusScope { enabled: !still; focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { run(); return accept; } return reject; } }
+    if f.has-focus: Rectangle { border-radius: parent.border-radius; border-width: 2px; border-color: C.accent; }
+    HorizontalLayout { padding-left: 11px; padding-right: 7px; spacing: 3px;
+        Text { text: caption; font-size: 13.5px; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        VerticalLayout { alignment: center; Glyph { label: "i_down"; measure: 13px; } } }
+}
 export component Write inherits Rectangle {
+    in property <TextLook> look;
     in-out property <string> a; in-out property <string> cc; in-out property <string> ccn; in property <[Chip]> a-chips; in property <[Chip]> cc-chips; in property <[Chip]> ccn-chips; in-out property <string> subject-line <=> ro.caption; in-out property <bool> rest; in property <string> origin; in property <string> heading; in property <string> status; in property <string> weight; in property <bool> too-heavy; in property <int> pixel; in property <bool> eye; in property <bool> still; in property <[Suggestion]> suggestions; in property <[Ready]> attachments;
     callback run(string, length, length); callback written(string, string); callback contact(string); callback remove(int);
     out property <length> text-x: spot.absolute-position.x; out property <length> text-y: spot.absolute-position.y; out property <length> text-w: spot.width; out property <length> text-h: spot.height;
@@ -93,8 +108,18 @@ export component Write inherits Rectangle {
                 Text { text: s.caption; font-size: 14px; color: C.caption; vertical-alignment: center; overflow: elide; }
                 Text { text: s.hint; font-size: 12.5px; color: C.muted; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } }
         ro := Row { label: T.t("Oggetto"); still: still; written => { root.written("oggetto", self.caption); } forward => { root.run("testo", 0, 0); } }
-        HorizontalLayout { height: 42px; padding-left: 16px; padding-right: 14px; spacing: 1px; alignment: start;
-            for z in [{ i: "i_bold", n: T.t("Grassetto"), f: "bold" }, { i: "i_italic", n: T.t("Corsivo"), f: "italic" }, { i: "i_underline", n: T.t("Sottolineato"), f: "underline" }, { i: "i_strike", n: T.t("Barrato"), f: "strikeThrough" }, { i: "i_dots", n: T.t("Elenco puntato"), f: "insertUnorderedList" }, { i: "i_numbers", n: T.t("Elenco numerato"), f: "insertOrderedList" }, { i: "i_quote", n: T.t("Citazione"), f: "cita" }, { i: "i_link", n: T.t("Collegamento"), f: "link" }, { i: "i_clean", n: T.t("Togli la formattazione"), f: "removeFormat" }]: VerticalLayout { alignment: center; IconButton { glyph: z.i; hint: z.n; inner: 17px; disabled: still; run => { root.run("stile " + z.f, self.absolute-position.x, self.absolute-position.y + 40px); } } } }
+        // On as many lines as needed.
+        Rectangle { vertical-stretch: 0; min-height: 40px; HorizontalLayout { padding-left: 16px; padding-right: 14px; FlexboxLayout { horizontal-stretch: 1; padding-top: 2px; padding-bottom: 2px; spacing: 1px;
+            Pick { caption: look.font != "" ? look.font : T.t("Carattere"); hint: T.t("Carattere"); width: 128px; still: still; run => { root.run("stile carattere", self.absolute-position.x, 0); } }
+            Pick { caption: look.size != "" ? look.size : "–"; hint: T.t("Grandezza del testo"); width: 62px; still: still; run => { root.run("stile grandezza", self.absolute-position.x, 0); } }
+            for z in [
+                { i: "i_heading", n: T.t("Titolo"), f: "titolo", on: look.title },
+                { i: "i_bold", n: T.t("Grassetto"), f: "bold", on: look.bold }, { i: "i_italic", n: T.t("Corsivo"), f: "italic", on: look.italic }, { i: "i_underline", n: T.t("Sottolineato"), f: "underline", on: look.underline }, { i: "i_strike", n: T.t("Barrato"), f: "strikeThrough", on: look.strike },
+                { i: "i_text_color", n: T.t("Colore del testo"), f: "colore", on: false }, { i: "i_marker", n: T.t("Evidenziatore"), f: "evidenziatore", on: false },
+                { i: look.align == "center" ? "i_align_center" : look.align == "right" ? "i_align_right" : look.align == "justify" ? "i_align_justify" : "i_align_left", n: T.t("Allineamento e rientri"), f: "allinea", on: false },
+                { i: "i_dots", n: T.t("Elenco puntato"), f: "insertUnorderedList", on: false }, { i: "i_numbers", n: T.t("Elenco numerato"), f: "insertOrderedList", on: false }, { i: "i_quote", n: T.t("Citazione"), f: "cita", on: false }, { i: "i_link", n: T.t("Collegamento"), f: "link", on: false },
+                { i: "i_image", n: T.t("Immagine nel testo"), f: "immagine", on: false }, { i: "i_table", n: T.t("Tabella"), f: "tabella", on: look.table }, { i: "i_line", n: T.t("Linea"), f: "linea", on: false }, { i: "i_clean", n: T.t("Togli la formattazione"), f: "removeFormat", on: false }]:
+                IconButton { glyph: z.i; hint: z.n; inner: 17px; lit: z.on; disabled: still; run => { root.run("stile " + z.f, self.absolute-position.x, 0); } } } } }
         // Above the text: the menus of the buttons below open right over them.
         if attachments.length > 0: Rectangle { height: 48px; Flickable { content-width: to.preferred-width; to := HorizontalLayout { padding-left: 22px; padding-right: 22px; padding-top: 8px; spacing: 8px; alignment: start;
             for x[i] in attachments: Rectangle { border-radius: 14px; background: C.veil; HorizontalLayout { padding-left: 12px; padding-right: 3px; spacing: 8px;

@@ -113,5 +113,5 @@ impl App {
     /// At every turn of the window: the web view follows its place.
     /// Whether the window can go slowly: nobody sees it and nothing on it moves.
     pub fn still(&self) -> bool { !self.busy() && crate::popups::quiet_now() }
-    pub fn round(self: &Rc<Self>) { self.follow_scale(); let f = &self.f; let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible(), file::outside_page); crate::composer::follow(self); crate::popups::follow(self) }
+    pub fn round(self: &Rc<Self>) { self.follow_scale(); let f = &self.f; let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible(), file::outside_page); crate::composer::follow(self); crate::popups::follow(self); if crate::page::to_repaint() { f.set_repaint(!f.get_repaint()) } }
 }

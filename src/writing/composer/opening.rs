@@ -56,7 +56,7 @@ pub(super) fn placeholder(a: &Rc<App>) -> u64 {
     let f = &a.f;
     sheet::close(a); f.set_search_open(false); f.set_menu_is_open(false);
     for x in [MainWindow::set_s_a, MainWindow::set_s_cc, MainWindow::set_s_ccn, MainWindow::set_s_subject, MainWindow::set_s_state, MainWindow::set_s_weight, MainWindow::set_s_from] { x(f, "".into()) }
-    f.set_s_title(tr!("Nuovo messaggio").into()); f.set_s_more(false); f.set_s_frozen(true); f.set_s_ready(false); f.set_s_pixel(0); f.set_s_suggestions(model(vec![])); f.set_s_attachments(model(vec![])); f.set_s_veil(0);
+    f.set_s_title(tr!("Nuovo messaggio").into()); f.set_s_more(false); f.set_s_frozen(true); f.set_s_ready(false); f.set_s_pixel(0); f.set_s_suggestions(model(vec![])); f.set_s_attachments(model(vec![])); f.set_s_veil(0); looks(a, &Value::Null);
     for x in [MainWindow::set_s_a_chips, MainWindow::set_s_cc_chips, MainWindow::set_s_ccn_chips] { x(f, model(vec![])) }
     f.set_s_eye(preferences(a)["askTracking"] == false);
     f.set_composing(true);
@@ -99,8 +99,8 @@ pub fn follow(a: &Rc<App>) {
         return;
     }
     V.with_borrow_mut(|v| if let Some(v) = v {
-        if yes && (v.hits > 0 || place != v.place) { move_to(&v.v, place); v.place = place; v.hits = v.hits.saturating_sub(1) }
-        if yes != v.yes { let _ = v.v.set_visible(yes); v.yes = yes; v.hits = HITS; if !yes { let _ = v.v.focus_parent(); } }
+        if yes && (v.hits > 0 || place != v.place) { if place != v.place { uncovered() } move_to(&v.v, place); v.place = place; v.hits = v.hits.saturating_sub(1) }
+        if yes != v.yes { let _ = v.v.set_visible(yes); v.yes = yes; v.hits = HITS; uncovered(); if !yes { let _ = v.v.focus_parent(); } }
     });
     if st(|s| s.ready && !s.sending && s.latest.is_none_or(|t| t.elapsed() > EVERY)).unwrap_or(false) { st(|s| s.latest = Some(Instant::now())); autosave(a) }
 }
@@ -109,7 +109,7 @@ pub(super) fn create(a: &Rc<App>, round: u64, place: Spot, html: &str) -> wry::R
     let t = a.theme();
     let page = document::document(html, "body>p{margin:0 0 .35em}", if t.dark { Way::Dark } else { Way::Light }, false, &t.sheet(), i.text_zoom());
     WebViewBuilder::new().with_bounds(spot(place)).with_incognito(true).with_devtools(false).with_focused(false).with_hotkeys_zoom(false).with_back_forward_navigation_gestures(false).with_html(page)
-        .with_initialization_script(include_str!("../editor.js"))
+        .with_initialization_script(concat!(include_str!("../formatting.js"), "\n", include_str!("../editor.js")))
         .with_ipc_handler(move |r| { let t = r.into_body(); then(move |a| arrived(a, round, &t)) })
         .with_navigation_handler(|u| u.starts_with("about:") || u.starts_with("data:"))
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
@@ -133,6 +133,8 @@ pub(super) fn arrived(a: &Rc<App>, round: u64, t: &str) {
         "html" => { st(|s| s.html = v["v"].as_str().unwrap_or("").into()); }
         "letto" => { let f = st(|s| { if s.waiting.as_ref().is_none_or(|x| Some(x.0) != v["v"]["n"].as_u64()) { return None } s.html = v["v"]["html"].as_str().unwrap_or("").into(); s.waiting.take() }).flatten(); if let Some((_, f)) = f { f(a) } }
         "scelto" => { let v = &v["v"]; answered(a, v["n"].as_u64(), s(v, "id"), &v["v"]) }
+        "aspetto" => looks(a, &v["v"]),
+        "foto" => photo(a, v["v"].as_i64().unwrap_or(0)),
         "tasto" => tap(a, s(&v, "v"), 0.0, 0.0),
         _ => {}
     }

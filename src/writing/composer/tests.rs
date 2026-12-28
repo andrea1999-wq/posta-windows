@@ -52,3 +52,15 @@ fn signatures() {
     assert_eq!(signature_html(" \n"), "");
     let (x, y) = (at_random(), at_random()); assert!(x != y && x.len() == 36 && x.as_bytes()[14] == b'4');
 }
+/// The bar proposes what the script of the page knows: whoever changes one has to change the other.
+#[test]
+fn bar_and_script_agree() {
+    let js = include_str!("../formatting.js");
+    let line = |k: &str| js.lines().find(|l| l.starts_with(&format!("const {k} = "))).unwrap_or_default().to_string();
+    let numbers = |l: &[i64]| format!("[{}];", l.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", "));
+    let colors = |l: &[&str]| format!("[{}];", l.iter().map(|c| format!("'{c}'")).collect::<Vec<_>>().join(", "));
+    assert!(line("SIZES").ends_with(&numbers(&bar::SIZES)) && line("WIDTHS").ends_with(&numbers(&bar::WIDTHS)));
+    assert!(line("TINTS").ends_with(&colors(&bar::TINTS)) && line("MARKERS").ends_with(&colors(&bar::MARKERS)));
+    for f in bar::FONTS { assert!(js.contains(&format!("'{f}': ")) || js.contains(&format!("    {f}: ")), "{f}") }
+    assert_eq!((bar::number(" 12,6 ", 6, 120), bar::number("900", 6, 120), bar::number("x", 6, 120), bar::number("", 6, 120)), (Some(13), Some(120), None, None));
+}

@@ -7,6 +7,12 @@ use wry::{NewWindowResponse, Rect, WebView, WebViewBuilder, dpi::{PhysicalPositi
 pub type Spot = (f32, f32, f32, f32);
 /// On Linux GTK lays the page out again on its own when it appears, a few turns later and at the wrong size: for a while it's told again.
 pub const HITS: u8 = if cfg!(target_os = "linux") { 12 } else { 0 };
+thread_local!(static UNCOVERED: Cell<u8> = const { Cell::new(0) });
+/// A web view went away or moved. Drawn by the processor only what changed is painted again, and what was behind the web view
+/// hasn't changed: without this the old mail, or black, would stay there. For some turns, since the system takes it away in its own time.
+pub fn uncovered() { UNCOVERED.set(15) }
+/// Whether the whole window is to be painted again at this turn.
+pub fn to_repaint() -> bool { let n = UNCOVERED.get(); UNCOVERED.set(n.saturating_sub(1)); n > 0 }
 #[derive(Default)]
 pub struct Page { view: RefCell<Option<WebView>>, place: Cell<Spot>, yes: Cell<bool>, hits: Cell<u8>, html: RefCell<Option<String>>, /** Closed to free its memory: drawn again when seen. */ gone: Cell<bool> }
 pub fn spot(p: Spot) -> Rect { Rect { position: PhysicalPosition::new(p.0.round() as i32, p.1.round() as i32).into(), size: PhysicalSize::new(p.2.round().max(1.0) as u32, p.3.round().max(1.0) as u32).into() } }
@@ -95,7 +101,7 @@ impl Page {
     /// The web view goes, with its processes: WebView2 alone takes some hundreds of MB. The next message makes it again.
     pub fn let_go(&self) {
         let Ok(mut v) = self.view.try_borrow_mut() else { return };
-        if v.take().is_some() { self.gone.set(true); *self.html.borrow_mut() = None }
+        if v.take().is_some() { uncovered(); self.gone.set(true); *self.html.borrow_mut() = None }
     }
     pub fn gone(&self) -> bool { self.gone.get() }
     /// Called at every turn: it follows the space left for it in the window. Made only when the first message is opened.
@@ -121,9 +127,9 @@ impl Page {
         }
         let Some(x) = v.as_ref() else { return };
         if let Some(h) = self.html.borrow_mut().take() { if let Err(e) = x.load_html(&h) { eprintln!("pagina: {e}") } }
-        if is_visible != self.yes.get() { let _ = x.set_visible(is_visible); self.yes.set(is_visible); self.hits.set(HITS) }
+        if is_visible != self.yes.get() { let _ = x.set_visible(is_visible); self.yes.set(is_visible); self.hits.set(HITS); uncovered() }
         let c = self.hits.get();
-        if is_visible && (c > 0 || place != self.place.get()) { move_to(x, place); self.place.set(place); self.hits.set(c.saturating_sub(1)) }
+        if is_visible && (c > 0 || place != self.place.get()) { if place != self.place.get() { uncovered() } move_to(x, place); self.place.set(place); self.hits.set(c.saturating_sub(1)) }
     }
     /// The header drawn again without moving the message. The addresses stay open if they were; with `keep` the menus too.
     /// False: there is no page yet, it has to be shown whole.

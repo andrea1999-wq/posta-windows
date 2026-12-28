@@ -97,7 +97,8 @@ impl App {
             let domain = if d["allowlistSkipped"].is_null() { d["senderDomain"]["display"].as_str() } else { None };
             notes.push(hint("immagini", "i_no_images", tr!("Immagini esterne bloccate"), c.get_muted(), tr!("Mostra"), domain.map(|x| tr!("Sempre da {0}", x)).unwrap_or_default()));
         }
-        if d["unsubscribe"].is_object() { notes.push(hint("disdici", "i_newsletter", tr!("È una newsletter."), c.get_newsletter(), tr!("Disiscriviti"), tr!("Non è una newsletter"))) }
+        if d["unsubscribe"].is_object() && d["unsubscribedAt"].is_string() { notes.push(hint("disdetta", "i_done", tr!("È una newsletter: ti sei già disiscritto."), c.get_successo(), String::new(), String::new())) }
+        else if d["unsubscribe"].is_object() { notes.push(hint("disdici", "i_newsletter", tr!("È una newsletter."), c.get_newsletter(), tr!("Disiscriviti"), tr!("Non è una newsletter"))) }
         notes
     }
     pub(super) fn header(&self, d: &Value) -> header::Header {
@@ -152,7 +153,7 @@ impl App {
             ("immagini", true) => self.submit("POST", "api/image-domains".into(), json!({"domain": d["senderDomain"]["domain"]}), move |a, _| { a.stash.empty_out(); a.show(n, None) }),
             ("disdici", true) => self.submit("POST", "api/categories".into(), json!({"address": sender, "category": "notification"}), move |a, _| { a.of(&tr!("Fatto: vale anche per i prossimi messaggi.")); a.load(false, false); a.show(n, Some("")) }),
             ("disdici", false) => { let u = d["unsubscribe"].clone(); let s = |k: &str| u[k].as_str().unwrap_or("").to_string(); match u["kind"].as_str() {
-                Some("clic") => self.ask(&tr!("Disiscriviti"), &tr!("Chiedere a {0} di non mandarti più questi messaggi? Chi li manda saprà che li hai aperti. Se è spam, meglio di no.", s("host")), &tr!("Disiscriviti"), false, move |a| a.submit("POST", "api/message/unsubscribe".into(), json!(mail_ref), |a, _| a.of(&tr!("Richiesta accettata. Può servire qualche giorno perché smettano.")))),
+                Some("clic") => self.ask(&tr!("Disiscriviti"), &tr!("Chiedere a {0} di non mandarti più questi messaggi? Chi li manda saprà che li hai aperti. Se è spam, meglio di no.", s("host")), &tr!("Disiscriviti"), false, move |a| a.submit("POST", "api/message/unsubscribe".into(), json!(mail_ref), move |a, _| { a.of(&tr!("Richiesta accettata. Può servire qualche giorno perché smettano.")); a.stash.empty_out(); a.show(n, Some("")) })),
                 Some("mail") => crate::composer::to_whom(self, &s("mailto")),
                 _ => file::outside(&s("url")),
             } }

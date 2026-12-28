@@ -14,6 +14,9 @@ jobs:
       # Folders, READMEs and length of the files.
       - if: runner.os == 'Linux'
         run: python3 tests/folders.py
+      # The text being written, in the Chrome of the machine.
+      - if: runner.os == 'Linux'
+        run: pip install -q playwright && python3 tests/editor.py
       - uses: actions/cache/restore@v6
         with: { path: "~/.cargo/registry\ntarget", key: "c-${{ matrix.os }}-${{ github.run_id }}", restore-keys: "c-${{ matrix.os }}-" }
       - if: runner.os == 'Linux'

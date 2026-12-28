@@ -4296,7 +4296,7 @@ dependencies = [
 
 [[package]]
 name = "posta-pc"
-version = "1.21.4"
+version = "1.22.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",

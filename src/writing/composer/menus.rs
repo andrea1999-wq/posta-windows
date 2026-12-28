@@ -65,7 +65,7 @@ pub fn tap(a: &Rc<App>, what: &str, x: f32, y: f32) {
         "pixel" => question_pixel(a, x, st(|s| s.pixel), |a, n| { st(|s| s.pixel = n); a.f.set_s_pixel(n) }),
         "testo" => in_text(),
         "link" => link_up(a, String::new(), String::new()),
-        "stile" => if remainder == "link" { link_up(a, String::new(), String::new()) } else { V.with_borrow(|v| if let Some(v) = v { let _ = v.v.focus(); }); js(&format!("posta.stile({})", text_js(remainder))) },
+        "stile" => if remainder == "link" { link_up(a, String::new(), String::new()) } else if !bar(a, remainder, x) { V.with_borrow(|v| if let Some(v) = v { let _ = v.v.focus(); }); js(&format!("posta.stile({})", text_js(remainder))) },
         "da" => {
             let now = st(|s| s.i.mailbox.clone()).unwrap_or_default();
             let l: Vec<_> = a.p.borrow().mailboxes.iter().map(|c| crate::PopupEntry { tick: c.id == now, ..entry(&c.id, "i_mailboxes", c.email.clone()) }).collect();

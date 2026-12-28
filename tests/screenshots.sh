@@ -20,5 +20,10 @@ done
 wait $p; r=$?
 curl -s localhost:8099/chieste > $F/chieste.json
 kill $s $o
+# Where a web view was, the window has to be painted again: black once stayed there, and only the pictures showed it.
+for n in rispondi invia; do
+  black=$(convert "$F/$n.png" -fill white +opaque '#000000' -format '%[fx:int((1-mean)*1000)]' info:)
+  [ "${black:-1000}" -lt 20 ] || { echo "$n: nero per $black millesimi della foto"; rm -rf $F/dati; exit 1; }
+done
 cat $F/detto.txt $F/errori.txt; [ -e $F/segni/finito ] || { echo "finita prima del tempo ($r)"; rm -rf $F/dati; exit 1; }
 rm -rf $F/dati $F/segni

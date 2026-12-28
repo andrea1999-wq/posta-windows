@@ -1,17 +1,18 @@
 //! Writing a message: new, a reply, forwarded, or a draft taken up again. The same steps as web/src/writing/components/Composer.tsx.
 //! The fields are in the window (ui/compose.slint); the text is in a web view of its own, with `editor.js` as its only script.
-use crate::{MainWindow, Chip, Ready, panel::{Panel, Field, choice}, Suggestion, api::{Error, Outcome, q}, app::{App, Run, with, model, then, entry}, uploads::{self, Link}, conversations::{Person, MailRef, Row}, recipients as dest, document::{self, Way}, events, file, sheet::{self, Card, list, s}, state, themes, dates};
+use crate::{MainWindow, Chip, Ready, panel::{Panel, Field, Choice, choice}, Suggestion, api::{Error, Outcome, q}, app::{App, Run, with, model, then, entry}, uploads::{self, Link}, conversations::{Person, MailRef, Row}, recipients as dest, document::{self, Way}, events, file, sheet::{self, Card, list, s}, state, themes, dates};
 use regex::Regex;
 use serde_json::{Value, json};
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::{cell::RefCell, collections::HashMap, path::PathBuf, rc::Rc, sync::{Arc, LazyLock, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
 use wry::{DragDropEvent, NewWindowResponse, WebView, WebViewBuilder};
-use crate::page::{HITS, Spot, spot, move_to};
+use crate::page::{HITS, Spot, spot, move_to, uncovered};
 
 mod start;
 mod opening;
 mod fields;
 mod menus;
+mod bar;
 mod files;
 mod sending;
 #[cfg(test)]
@@ -21,6 +22,7 @@ use start::*;
 pub use opening::*;
 pub use fields::*;
 pub use menus::*;
+use bar::*;
 pub use files::*;
 pub use sending::*;
 
@@ -39,11 +41,12 @@ struct State {
     /** As it was at the start, or at the last draft saved. */ before: String, /** As it was at the last automatic save. */ saved: String, latest: Option<Instant>,
     /** Its automatic save on the server. */ id: String, new_all: Vec<Newer>, linked: Vec<Link>, /** In no draft and no message sent. */ orphans: Vec<String>, rises: Option<Rises>, pixel: i32,
     /** Bytes the attachments can weigh in all with each mailbox; an older server doesn't say it. */ limits: HashMap<String, i64>,
-    field: String, found: Vec<Person>, search: u64, waiting: Option<(u64, Box<dyn FnOnce(&Rc<App>)>)>, readings: u64,
+    field: String, found: Vec<Person>, search: u64, waiting: Option<(u64, Box<dyn FnOnce(&Rc<App>)>)>, readings: u64, /** How the text at the cursor looks, as the page last said it. */ look: Value,
     /** The recipients already in their boxes: To, Cc, Bcc. What is being written after them is in the window. */ chips: [Vec<String>; 3],
     /** What to do with the answer to the menu or question open over the text. */ panel: Option<(u64, Answer)>,
 }
 struct Editore { v: WebView, place: Spot, yes: bool, hits: u8 }
+impl Drop for Editore { fn drop(&mut self) { uncovered() } }
 thread_local! {
     static S: RefCell<Option<State>> = const { RefCell::new(None) };
     static V: RefCell<Option<Editore>> = const { RefCell::new(None) };

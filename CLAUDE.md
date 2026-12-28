@@ -35,7 +35,7 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 | `mailboxes/` | `mailboxes.rs`, `providers.rs`, `site_sign_in.rs` |
 | `list/` | `state.rs`, `conversations.rs`, `filters.rs`, `smart.rs`, `more.rs` |
 | `reading/` | `page.rs`, `header.rs`, `document.rs`, `dark.rs`, `file.rs`, `pinch.js` |
-| `writing/` | `composer/mod.rs`, `composer/start.rs`, `composer/opening.rs`, `composer/fields.rs`, `composer/menus.rs`, `composer/files.rs`, `composer/sending.rs`, `recipients.rs`, `uploads.rs`, `panel.rs`, `editor.js` |
+| `writing/` | `composer/mod.rs`, `composer/start.rs`, `composer/opening.rs`, `composer/fields.rs`, `composer/menus.rs`, `composer/bar.rs`, `composer/files.rs`, `composer/sending.rs`, `recipients.rs`, `uploads.rs`, `panel.rs`, `editor.js`, `formatting.js` |
 | `calendar/` | `calendar.rs`, `events.rs` |
 | `notices/` | `notices.rs`, `notifications.rs`, `popups.rs` |
 | `settings/` | `settings.rs`, `sections.rs`, `security.rs`, `users.rs` |
@@ -58,6 +58,8 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 - `window/app/`: stato e comandi. `sheet.rs`: motore delle pagine a schede; una pagina è una funzione `fn(&Rc<App>)` che si ridisegna da capo, quello che si scrive resta in `sheet::v`.
 - Le WebView stanno sempre sopra il resto: `mail-visible` e `editor-visible` le nascondono quando un menu, una domanda o un foglio le copre.
 - Mentre si scrive il testo non deve mai sparire: menu e domande (programmare, pixel, bozza, link) sono in `panel.rs` e li disegna la pagina del testo stesso (`posta.pannello` in `editor.js`), con un velo nella finestra (`s-veil`). Un menu nostro che scende sul testo lo spinge in basso (`pushed`); accanto a una mail aperta i menu si aprono sopra l'elenco (`menu-beside`).
+- Barra di scrittura (1.22.0): che cosa fa al testo sta in `formatting.js`, **ricavato** da `webui/web/src/writing/formatting.ts` di posta-webui e mai modificato qui. Si rifà con `npx tsc web/src/writing/formatting.ts --target es2022 --module esnext --lib es2023,dom,dom.iterable --strict --outDir … --ignoreConfig`, togliendo gli `export` a inizio riga e rimettendo la prima riga di commento. I menu sono in `composer/bar.rs` (`posta.forma(nome, argomenti)`), la pagina racconta com'è il testo al cursore con il messaggio `aspetto`; caratteri, grandezze e colori sono scritti in tutti e due e la prova `bar_and_script_agree` li confronta. `tests/editor.py` gira in `check.yml`.
+- Dove una WebView sparisce o si sposta, il disegno col processore non ridipinge da solo ciò che c'era sotto: `page::uncovered()` lo fa rifare a tutta la finestra per qualche giro (`repaint` in `mail.slint`). Va chiamata ogni volta che si nasconde, sposta o butta una WebView. `tests/screenshots.sh` ferma la build se in `rispondi` o `invia` resta del nero.
 - Destinatari: ogni indirizzo finito è un riquadro (`chips` in `writing/composer/fields.rs`, `People` in `compose.slint`), nella finestra resta solo quello che si sta scrivendo.
 - Dall'elenco dei pixel di lettura si apre la mail esatta (`see_sent` in `more.rs`, `/api/tracked/open`, dal server 1.19.2); l'oggetto si cerca solo se il server non risponde o non la trova.
 - La testata della mail (`header.rs`: tasto indietro, "Altro", pixel, risposte, avvisi) è disegnata dentro la pagina, in uno shadow root, perché niente di nativo può stare sopra una WebView. Non ha script: i menu sono `<details>` e i comandi sono collegamenti `posta:<parola>/<comando>`, con una parola casuale che la mail non può conoscere (`App::header_command`).

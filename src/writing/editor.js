@@ -2,13 +2,14 @@
 (() => {
   if (window.top !== window || window.posta) return;
   const di = (t, v) => window.ipc.postMessage(JSON.stringify({ t, v: v ?? '' }));
-  let firma0 = null, timer = 0, dove = null;
+  let firma0 = null, timer = 0, F = null, visto = '';
   const corpo = () => document.body;
   const ora = () => corpo().innerHTML;
   const cambiato = () => { clearTimeout(timer); timer = setTimeout(() => di('html', ora()), 250); };
   const firma = () => corpo().querySelector('[data-firma]');
-  const scelta = () => { const s = getSelection(); if (s.rangeCount && corpo().contains(s.anchorNode)) dove = s.getRangeAt(0).cloneRange(); };
-  const torna = () => { corpo().focus(); if (!dove) return; const s = getSelection(); s.removeAllRanges(); s.addRange(dove); };
+  // Where the cursor is and how the text there looks, for the bar. Elsewhere, as in a question, the bar stays as it was.
+  const scelta = () => { const l = F.look(); if (!l) return; F.remember(); const t = JSON.stringify(l); if (t !== visto) { visto = t; di('aspetto', l); } };
+  const torna = () => F.restore();
   // Above the signature, or above the message quoted, or at the end.
   const sopra = (x) => {
     const c = firma() ?? corpo().querySelector('blockquote[type=cite]')?.previousElementSibling ?? null;
@@ -48,12 +49,14 @@
     scegli(id) { risposta(id); },
     leggi(n) { di('letto', { n, html: ora() }); },
     fuoco() { torna(); },
+    // One of the things `Formatting` does, by name.
+    async forma(c, a) { torna(); await F[c](...a); cambiato(); scelta(); },
     stile(c, v) {
       torna();
-      if (c === 'cita') document.execCommand('formatBlock', false, getSelection().anchorNode?.parentElement?.closest('blockquote:not([type=cite])') ? 'div' : 'blockquote');
+      if (c === 'cita') document.execCommand('formatBlock', false, getSelection().anchorNode?.parentElement?.closest('blockquote:not([type=cite]):not([style*="margin"])') ? 'div' : 'blockquote');
       else if (c === 'link' && getSelection().isCollapsed) { const a = document.createElement('a'); a.href = v; a.textContent = v; document.execCommand('insertHTML', false, a.outerHTML); }
       else document.execCommand(c === 'link' ? 'createLink' : c, false, v ?? null);
-      cambiato();
+      cambiato(); scelta();
     },
     // Changed by hand, it stays.
     firma(h) { const f = firma(); if (f ? f.innerHTML !== firma0 : firma0 !== null) return; if (f) f.replaceWith(pezzo(h)); else if (h) sopra(pezzo(h)); firma0 = firma()?.innerHTML ?? null; cambiato(); },
@@ -64,7 +67,8 @@
     const b = corpo(); b.contentEditable = 'true'; b.spellcheck = true; b.style.cssText = 'outline:none;min-height:85vh';
     firma0 = firma()?.innerHTML ?? null;
     document.execCommand('defaultParagraphSeparator', false, 'p');
-    b.addEventListener('input', cambiato);
+    F = new Formatting(b);
+    b.addEventListener('input', () => { F.settle(); cambiato(); });
     document.addEventListener('selectionchange', scelta);
     // Our own look must not go away with the message: the style is on the body, and only what is inside it is sent.
     b.addEventListener('paste', (e) => {
@@ -73,9 +77,10 @@
       e.preventDefault();
       for (const x of f) { const r = new FileReader(); r.onload = () => { document.execCommand('insertHTML', false, `<img src="${r.result}">`); cambiato(); }; r.readAsDataURL(x); }
     });
-    b.addEventListener('click', (e) => { if (e.target.closest?.('a')) e.preventDefault(); });
+    b.addEventListener('click', (e) => { if (e.target.closest?.('a')) e.preventDefault(); if (e.target.tagName === 'IMG') { F.choose(e.target); di('foto', F.width(e.target)); } });
     addEventListener('keydown', (e) => {
       if (pannello) return tastoPannello(e);
+      if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && F.tab(e.shiftKey)) return e.preventDefault();
       const c = e.ctrlKey && !e.altKey, k = e.key.toLowerCase();
       const q = c && k === 'enter' ? 'invia' : c && k === 's' ? 'bozza' : c && k === 'k' ? 'link' : k === 'escape' ? 'chiudi' : k === 'f5' || (c && (k === 'r' || k === 'p')) ? 'niente' : '';
       if (!q) return;

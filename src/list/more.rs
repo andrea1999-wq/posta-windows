@@ -57,9 +57,11 @@ fn read_subscriptions(a: &Rc<App>) {
 const DAYS_3: i64 = 3 * 86_400_000;
 /// Whoever sends has a few days to stop; if they still write after that, one can ask again.
 fn still_typing(x: &Value) -> bool { dates::instant(s(x, "unsubscribedAt")).is_some_and(|c| dates::instant(s(x, "last")).unwrap_or(0) - c > DAYS_3) }
+fn asked(x: &Value) -> bool { x["unsubscribedAt"].is_string() }
+/// Without those already asked to stop: their mail stays, they only leave this page.
 fn senders(v: &Value, filter: &str, recents: bool) -> Vec<Value> {
     let f = filter.trim().to_lowercase();
-    let mut l: Vec<Value> = list(&v["senders"]).into_iter().filter(|x| f.is_empty() || s(x, "address").to_lowercase().contains(&f) || s(x, "name").to_lowercase().contains(&f)).collect();
+    let mut l: Vec<Value> = list(&v["senders"]).into_iter().filter(|x| !asked(x) || still_typing(x)).filter(|x| f.is_empty() || s(x, "address").to_lowercase().contains(&f) || s(x, "name").to_lowercase().contains(&f)).collect();
     if recents { l.sort_by_key(|x| std::cmp::Reverse(dates::instant(s(x, "last")).unwrap_or(0))) }
     l
 }
@@ -92,13 +94,12 @@ fn subscriptions(a: &Rc<App>) {
         let mut hint = if who.name.trim().is_empty() { String::new() } else { format!("{addr}\n") };
         hint += &if n(&x, "count") == 1 { tr!("Una mail · {0}", last) } else { tr!("{0} mail · ultima {1}", number(n(&x, "count")), last) };
         if many(a) { hint += &format!(" · {}", mailbox_name(a, &mailbox)) }
-        let (asked_for, again) = (x["unsubscribedAt"].is_string(), still_typing(&x));
+        let again = still_typing(&x);
         if again { hint += &format!("\n{}", tr!("Scrive ancora, dopo la richiesta del {0}", moment(s(&x, "unsubscribedAt")))) }
         let mut r = Entry::of(who.view()).hint(hint).tint(if again { danger } else { themes::tint_of(&addr) });
         { let (mailbox, addr) = (mailbox.clone(), addr.clone()); r = r.tap(move |a| search(a, &mailbox, &format!("da:{addr}"), "INBOX")); }
         let u = x["unsubscribe"].clone();
-        if asked_for && !again { r = r.value(tr!("Disiscritto")) }
-        else if u.is_null() { r = r.value(tr!("Non lo permette")) }
+        if u.is_null() { r = r.value(tr!("Non lo permette")) }
         else if u["kind"] == "pagina" { let url = s(&u, "url").to_string(); r = r.with("", tr!("Sul sito"), move |_| crate::file::outside(&url)) }
         else if u["kind"] == "mail" { let m = s(&u, "mailto").to_string(); r = r.with("", tr!("Disiscriviti"), move |a| { close(a); crate::composer::to_whom(a, &m) }) }
         else { let (m, host, who) = (x["message"].clone(), s(&u, "host").to_string(), who.view().to_string()); r = r.with("", tr!("Disiscriviti"), move |a| { let m = m.clone(); a.ask(&tr!("Disiscriviti"), &tr!("Chiedere a {0} di non mandarti più i messaggi di {1}? Chi li manda saprà che l’indirizzo è in uso. Se è spam, meglio di no.", host, who), &tr!("Disiscriviti"), false, move |a| sheet::submit(a, "POST", "api/message/unsubscribe".into(), m, subscriptions, |a, _| { a.of(&tr!("Richiesta accettata. Può servire qualche giorno perché smettano.")); read_subscriptions(a) })) }) }
@@ -265,8 +266,8 @@ mod tests {
     fn who_writes() {
         let v = json!({"senders": [{"address": "a@example.com", "name": "Ada", "last": "2026-03-01T00:00:00Z"}, {"address": "b@example.org", "name": "Bottega", "last": "2026-03-05T00:00:00Z", "unsubscribedAt": "2026-03-01T00:00:00Z"}, {"address": "c@example.org", "name": "", "last": "2026-03-02T00:00:00Z", "unsubscribedAt": "2026-03-01T00:00:00Z"}]});
         let names = |l: Vec<Value>| l.iter().map(|x| s(x, "address")[..1].to_string()).collect::<String>();
-        assert_eq!((names(senders(&v, "", false)), names(senders(&v, "", true)), names(senders(&v, " BOTT", false)), names(senders(&v, "example.org", false))), ("abc".into(), "bca".into(), "b".into(), "bc".into()));
-        assert_eq!(senders(&v, "", false).iter().map(still_typing).collect::<Vec<_>>(), [false, true, false]);
+        assert_eq!((names(senders(&v, "", false)), names(senders(&v, "", true)), names(senders(&v, " BOTT", false)), names(senders(&v, "example.org", false))), ("ab".into(), "ba".into(), "b".into(), "b".into()));
+        assert_eq!(senders(&v, "", false).iter().map(still_typing).collect::<Vec<_>>(), [false, true]);
     }
     #[test]
     fn open_and_not() {
