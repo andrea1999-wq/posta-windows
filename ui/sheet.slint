@@ -70,7 +70,7 @@ component MeterBar inherits VerticalLayout {
     in property <Meter> m; in property <bool> fresh; property <float> shown;
     animate shown { duration: fresh ? 700ms : 1ms; easing: ease-out; }
     init => { shown = m.part; }
-    spacing: 6px; horizontal-stretch: 1; accessible-role: text; accessible-label: m.label + ": " + m.value + (m.limit == "" ? "" : " / " + m.limit);
+    spacing: 6px; horizontal-stretch: 1; preferred-width: 90px; min-width: 90px; accessible-role: text; accessible-label: m.label + ": " + m.value + (m.limit == "" ? "" : " / " + m.limit);
     HorizontalLayout { alignment: start; spacing: 6px;
         VerticalLayout { alignment: center; Glyph { label: m.glyph; measure: 15px; tint: m.tint; } }
         Text { text: m.value; font-size: 13.5px; font-weight: 700; color: C.caption; }

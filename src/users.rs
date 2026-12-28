@@ -33,13 +33,15 @@ fn limit_of(x: i64) -> String { if x == 0 { "∞".into() } else { x.to_string() 
 fn day(x: &Value) -> String { x.as_str().and_then(dates::instant).map(|t| dates::short(t, chrono::Local::now())).unwrap_or_default() }
 
 pub fn ask(a: &Rc<App>) { sheet::ask(a, "api/users", "utenti", users) }
+/// The section's colour for icons and bars, lighter on dark themes.
+fn own(a: &App) -> Color { if a.f.global::<C>().get_dark() { themes::rgb(0xd77be0) } else { themes::rgb(sections::find("utenti").hue) } }
 /// Nobody open, nothing half written.
 fn shut() { for k in ["aperta", "cosa", "password", "errore", "invita", "nota"] { remove(k) } for w in WHAT { remove(&format!("come {w}")); remove(&format!("quanto {w}")) } }
 fn changed(a: &Rc<App>, r: Value) { shut(); put("utenti", r); let _ = a; }
 fn linked(whom: &str, r: Value) { shut(); put("link", r); write_down("per", whom) }
 
 fn meters(a: &App, u: &Value, limits: &Value) -> Vec<Meter> {
-    let (k, own) = (a.f.global::<C>(), themes::rgb(sections::find("utenti").hue));
+    let (k, own) = (a.f.global::<C>(), own(a));
     WHAT.iter().map(|w| {
         let (x, limit) = (used(w, n(u, w)), n(limits, w));
         let p = part(x, limit);
@@ -60,7 +62,7 @@ pub fn cards(a: &Rc<App>, c: &mut Card) {
     let fresh = !c_e("visti"); write_down("visti", "1");
     let (all, open) = (list(&d["users"]), v("aperta"));
     let mine = all.iter().find(|u| u["me"] == true).map_or("manager", |u| s(u, "role")).to_string();
-    invitation(c, &d, &open);
+    invitation(a, c, &d, &open);
     for u in &all {
         let (id, can) = (s(u, "id").to_string(), actions(&mine, s(u, "role"), u["me"] == true));
         let is_open = !can.is_empty() && open == id;
@@ -69,7 +71,7 @@ pub fn cards(a: &Rc<App>, c: &mut Card) {
         if is_open { person_open(a, c, u, can, &d["limits"]) }
     }
     if mine != "owner" { return }
-    let own = themes::rgb(sections::find("utenti").hue);
+    let own = own(a);
     c.tab(); c.heading(tr!("Limiti di chi non ne ha di suoi")).caption(tr!("Valgono per tutti tranne te. Abbassandoli non si toglie nulla: si fermano solo le aggiunte."));
     if open == EVERYONE { limits(c, &d["limits"], None, "api/users/limits".into()) }
     else {
@@ -77,8 +79,8 @@ pub fn cards(a: &Rc<App>, c: &mut Card) {
         c.icon_button("tasto2", "i_limits", tr!("Cambia"), |a| { shut(); write_down("aperta", EVERYONE); users(a) });
     }
 }
-fn invitation(c: &mut Card, d: &Value, open: &str) {
-    let own = themes::rgb(sections::find("utenti").hue);
+fn invitation(a: &App, c: &mut Card, d: &Value, open: &str) {
+    let own = own(a);
     c.tab();
     if let Some(l) = datum("link") {
         c.heading(if v("per").is_empty() { tr!("Manda questo collegamento a chi vuoi invitare") } else { tr!("Manda questo collegamento a {0}", v("per")) });
@@ -107,11 +109,11 @@ fn person_open(a: &Rc<App>, c: &mut Card, u: &Value, can: &[&'static str], every
     let what = v("cosa");
     if what == "limits" { return limits(c, &u["ownLimits"], Some(everyone), format!("api/users/{}/limits", q(&id))) }
     if let Some(what) = can.iter().find(|x| **x == what) { return sure(c, id, name, manages, what) }
-    let (own, danger) = (themes::rgb(sections::find("utenti").hue), a.f.global::<C>().get_danger());
+    let (own, danger) = (own(a), a.f.global::<C>().get_danger());
     for &k in can {
         let (t, glyph, tint): (String, &'static str, Color) = match k {
             "limits" => (tr!("Limiti"), "i_limits", own), "manager" if manages => (tr!("Togli la gestione"), "i_user_less", own), "manager" => (tr!("Nomina gestore"), "i_shield", own),
-            "owner" => (tr!("Cedi il server"), "i_crown", themes::rgb(OWNER)), "reset" => (tr!("Ha perso la password"), "i_key", own), _ => (tr!("Elimina utente"), "i_delete", danger),
+            "owner" => (tr!("Cedi il server"), "i_crown", if a.f.global::<C>().get_dark() { themes::rgb(0xe08a4a) } else { themes::rgb(OWNER) }), "reset" => (tr!("Ha perso la password"), "i_key", own), _ => (tr!("Elimina utente"), "i_delete", danger),
         };
         c.entry(Entry::of(t).glyph(glyph).tint(tint).tap(move |a| { remove("errore"); write_down("cosa", k); users(a) }));
     }
