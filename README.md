@@ -9,7 +9,7 @@ Personal email on your own server, in a native app for Windows and Linux.
 [![Latest release](https://img.shields.io/github/v/release/vinciraia99/posta-windows?label=release&color=0a64f0)](https://github.com/vinciraia99/posta-windows/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/vinciraia99/posta-windows/app.yml?branch=main&label=build)](https://github.com/vinciraia99/posta-windows/actions/workflows/app.yml)
 ![Windows 10, 11](https://img.shields.io/badge/Windows-10%20%C2%B7%2011-0078d4)
-![Linux](https://img.shields.io/badge/Linux-AppImage-fcc624)
+![Linux](https://img.shields.io/badge/Linux-AppImage%20%7C%20deb%20%7C%20rpm%20%7C%20Arch-fcc624)
 ![Rust](https://img.shields.io/badge/Rust-Slint-orange)
 [![AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-lightgrey)](LICENSE)
 
@@ -33,7 +33,13 @@ You need a Posta server: the app does nothing without one. [**posta-webui**](htt
 **[Download the latest version](https://github.com/vinciraia99/posta-windows/releases/latest)**
 
 - **Windows 10 or 11 (64-bit)**: run `PostaPC-…-setup.exe`. It installs for you only, without administrator rights. Windows may say the app is not recognised, because it isn't signed with a paid certificate: "More info", "Run anyway".
-- **Linux (64-bit)**: make `PostaPC-…-x86_64.AppImage` executable and open it.
+- **Linux (64-bit)**, one of these:
+  - Debian 12, Ubuntu 22.04 or later: `sudo apt install ./PostaPC-…-amd64.deb`
+  - Fedora: `sudo dnf install ./PostaPC-…-x86_64.rpm`; openSUSE: `sudo zypper install --allow-unsigned-rpm ./PostaPC-…-x86_64.rpm`
+  - Arch: `sudo pacman -U PostaPC-…-x86_64.pkg.tar.zst`
+  - any other: make `PostaPC-…-x86_64.AppImage` executable and open it.
+
+  For the updates of the packages the system asks for your password; the AppImage updates by itself.
 
 Then type the address of your server. The app looks for new versions by itself, and installs only what is signed with this project's key.
 
@@ -91,7 +97,13 @@ Serve un server Posta: senza, l'app non fa niente. Quello per cui è fatta è [*
 **[Scarica l'ultima versione](https://github.com/vinciraia99/posta-windows/releases/latest)**
 
 - **Windows 10 o 11 (64 bit)**: apri `PostaPC-…-setup.exe`. Si installa solo per te, senza permessi da amministratore. Windows può dire che l'app non è riconosciuta, perché non è firmata con un certificato a pagamento: «Ulteriori informazioni», «Esegui comunque».
-- **Linux (64 bit)**: rendi eseguibile `PostaPC-…-x86_64.AppImage` e aprilo.
+- **Linux (64 bit)**, uno di questi:
+  - Debian 12, Ubuntu 22.04 o successivi: `sudo apt install ./PostaPC-…-amd64.deb`
+  - Fedora: `sudo dnf install ./PostaPC-…-x86_64.rpm`; openSUSE: `sudo zypper install --allow-unsigned-rpm ./PostaPC-…-x86_64.rpm`
+  - Arch: `sudo pacman -U PostaPC-…-x86_64.pkg.tar.zst`
+  - tutti gli altri: rendi eseguibile `PostaPC-…-x86_64.AppImage` e aprilo.
+
+  Per aggiornare i pacchetti il sistema chiede la password; l'AppImage si aggiorna da sola.
 
 Poi scrivi l'indirizzo del tuo server. L'app cerca da sola le versioni nuove, e installa solo ciò che è firmato con la chiave di questo progetto.
 

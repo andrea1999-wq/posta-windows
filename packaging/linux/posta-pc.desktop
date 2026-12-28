@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Posta PC
+Comment=Your Posta mail
+Comment[it]=La tua posta
+Comment[de]=Deine Posta-Mails
+Exec=PostaPC
+Icon=posta-pc
+Categories=Network;Email;

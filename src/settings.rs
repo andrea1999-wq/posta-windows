@@ -277,7 +277,12 @@ fn seconds(t: &str) -> Option<u32> { t.trim().parse().ok().filter(|n| (2..=3600)
 fn computer(a: &Rc<App>) {
     let i = a.store.load();
     let mut c = card(a, "computer");
-    c.tab(); c.yes(tr!("Avvia insieme al PC"), tr!("Si apre nascosta, accanto all’orologio, e avvisa della posta nuova."), startup::with_computer(), |a, yes| { if let Err(e) = startup::change(yes) { a.of(&e.to_string()) } tray::update(a); computer(a) });
+    c.tab(); c.heading(tr!("Apertura"));
+    let start = startup::at_start();
+    c.chosen(tr!("Quando accendi il PC"), startup::Start::ALL.iter().map(|(s, k)| (k.to_string(), match s { startup::Start::No => tr!("Non si apre"), startup::Start::Hidden => tr!("Accanto all’orologio"), startup::Start::Large => tr!("Finestra ingrandita") })).collect(), start.key(), |a, k| { if let Err(e) = startup::change(startup::Start::from_key(k)) { a.of(&e.to_string()) } tray::update(a); computer(a) });
+    c.caption(match start { startup::Start::No => tr!("Finché non la apri tu non avvisa della posta nuova."), startup::Start::Hidden => tr!("Resta un’icona accanto all’orologio, e avvisa della posta nuova."), startup::Start::Large => tr!("Si apre da sola, grande quanto lo schermo.") });
+    c.chosen(tr!("Quando la apri tu"), vec![("normale".into(), tr!("Finestra normale")), ("grande".into(), tr!("Finestra ingrandita"))], if i.open_large { "grande" } else { "normale" }, |a, k| { a.store.change(|i| i.open_large = k == "grande"); computer(a) });
+    c.tab();
     if cfg!(windows) { c.yes(tr!("Chiedi Windows Hello per aprire"), tr!("Impronta, volto o PIN all’avvio e dopo cinque minuti senza usarla."), i.lock, |a, yes| { lock::change(a, yes); computer(a) }); }
     c.tab(); c.heading(format!("Posta {}", env!("CARGO_PKG_VERSION")));
     c.icon_button("tasto2", "i_refresh", tr!("Cerca aggiornamenti"), |a| { a.of(&tr!("Cerco…")); update::search_now() });

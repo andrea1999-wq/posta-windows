@@ -631,10 +631,6 @@
     "Type at least two letters.",
     "Gib mindestens zwei Buchstaben ein."
   ],
-  "Si apre nascosta, accanto all’orologio, e avvisa della posta nuova.": [
-    "It opens hidden, next to the clock, and notifies you of new mail.",
-    "Startet verborgen neben der Uhr und meldet neue E-Mails."
-  ],
   "Sono quasi finiti: disattivala e riattivala per averne di nuovi.": [
     "They are almost used up: turn it off and on again to get new ones.",
     "Sie sind fast aufgebraucht: Schalte sie aus und wieder ein, um neue zu bekommen."
@@ -950,5 +946,61 @@
   "Durante giochi, film e presentazioni non compaiono: le vedi tutte appena finisci.": [
     "During games, films and presentations they don’t show: you see them all as soon as you finish.",
     "Bei Spielen, Filmen und Präsentationen erscheinen sie nicht: du siehst alle, sobald du fertig bist."
+  ],
+  "Apertura": [
+    "Opening",
+    "Öffnen"
+  ],
+  "Quando accendi il PC": [
+    "When the PC starts",
+    "Beim Start des PCs"
+  ],
+  "Non si apre": [
+    "It doesn’t open",
+    "Öffnet sich nicht"
+  ],
+  "Accanto all’orologio": [
+    "Next to the clock",
+    "Neben der Uhr"
+  ],
+  "Finestra ingrandita": [
+    "Maximised window",
+    "Maximiertes Fenster"
+  ],
+  "Finestra normale": [
+    "Normal window",
+    "Normales Fenster"
+  ],
+  "Quando la apri tu": [
+    "When you open it",
+    "Wenn du sie öffnest"
+  ],
+  "Finché non la apri tu non avvisa della posta nuova.": [
+    "Until you open it, it doesn’t notify you of new mail.",
+    "Bis du sie öffnest, meldet sie keine neuen E-Mails."
+  ],
+  "Resta un’icona accanto all’orologio, e avvisa della posta nuova.": [
+    "It stays an icon next to the clock, and notifies you of new mail.",
+    "Sie bleibt ein Symbol neben der Uhr und meldet neue E-Mails."
+  ],
+  "Si apre da sola, grande quanto lo schermo.": [
+    "It opens by itself, as large as the screen.",
+    "Sie öffnet sich von selbst, so groß wie der Bildschirm."
+  ],
+  "Aggiornamento installato: vale dalla prossima apertura.": [
+    "Update installed: it takes effect the next time you open Posta.",
+    "Update installiert: es gilt ab dem nächsten Öffnen."
+  ],
+  "Aggiornamento non installato.": [
+    "Update not installed.",
+    "Update nicht installiert."
+  ],
+  "Non riesco a installare l’aggiornamento: apro la pagina da cui scaricarlo.": [
+    "I can’t install the update: I’m opening the page to download it from.",
+    "Das Update lässt sich nicht installieren: Ich öffne die Seite zum Herunterladen."
+  ],
+  "La versione {0} è pronta. Per installarla il sistema chiede la password, poi Posta si chiude e si riapre.": [
+    "Version {0} is ready. To install it the system asks for the password, then Posta closes and opens again.",
+    "Version {0} ist bereit. Zum Installieren fragt das System nach dem Passwort, dann schließt und öffnet sich Posta."
   ]
 }

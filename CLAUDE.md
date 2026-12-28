@@ -63,13 +63,21 @@ Il programma si adegua agli altri due. Deve reggere un server più vecchio, che 
 - Rispondi e Vai alla mail chiudono prima la pagina aperta (`more::close`), che altrimenti resterebbe sopra.
 - Con Windows Hello e Posta bloccata i tasti aprono la finestra, che chiede lo sblocco.
 
+## Apertura e pacchetti di Linux (dalla 1.18.0)
+
+- **Scelte dell'utente (28/12/2026)**: all'accensione del PC non si apre, resta accanto all'orologio (`--hidden`) o si apre ingrandita (`--maximized`); a parte, come si apre quando la apre lui (normale o ingrandita). Ingrandita, non a schermo intero vero.
+- La scelta per l'accensione sta solo nella voce di avvio del sistema (`Start` in `startup.rs`): il setup di Windows, aggiornando, la conserva. L'altra è `open_large`, e vale solo se la finestra non era già sullo schermo.
+- `packaging/packages.sh` fa `.deb`, `.rpm` e Arch con nfpm (`packaging/linux/nfpm.yaml`); le librerie sono quelle del sistema. `/usr/lib/posta-pc/kind` dice al programma da quale pacchetto viene.
+- Aggiornamento dei pacchetti: si scarica quello firmato, si chiede una volta per versione e solo a finestra aperta, poi `pkexec /usr/lib/posta-pc/install` ricontrolla l'impronta su una copia sua e installa. Se non riesce apre la pagina delle versioni.
+- `tests/package.sh` prova ogni pacchetto in Debian, Ubuntu, Fedora, openSUSE e Arch vuoti. La finestra della password non si può provare lì.
+
 ## Compilare e provare
 
 Mai sul Raspberry: fa tutto GitHub Actions.
 
 - `check.yml`: solo se compila, sui due sistemi, in pochi minuti.
 - `app.yml`: prove, programma, e le schermate di `tests/steps.txt` fotografate contro `tests/fake_server.py` (artefatti `foto-windows` e `foto-linux`: vanno guardate).
-- `release.yml`: setup (`packaging/setup.nsi`), AppImage, prova d'installazione; con `pubblica` anche la release con `ultima.txt` firmata.
+- `release.yml`: setup (`packaging/setup.nsi`), AppImage, pacchetti di Linux, prove d'installazione; con `pubblica` anche la release con `ultima.txt` firmata.
 - `tests/editor.py`: `editor.js` in un browser vero, con Playwright, anche in locale.
 - Ogni cosa nuova esce con le sue prove, accanto al codice.
 

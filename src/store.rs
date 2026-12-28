@@ -43,6 +43,8 @@ pub struct Settings {
     #[serde(rename = "menu_largo")] pub menu_width: f32,
     #[serde(rename = "elenco_largo")] pub list_width: f32,
     #[serde(rename = "finestra")] pub window: (u32, u32),
+    /// Opened by hand it fills the screen; what it does with the computer is in the start-up entry (`startup.rs`).
+    #[serde(rename = "apri_grande")] pub open_large: bool,
     /// Where attachments are saved; None: Download.
     #[serde(rename = "cartella")] pub folder: Option<PathBuf>,
     /// What opens by itself once downloaded.
@@ -60,7 +62,7 @@ pub struct Settings {
 }
 impl Default for Settings {
     fn default() -> Self {
-        Settings { folder: None, open_pdf: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
+        Settings { folder: None, open_pdf: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), open_large: false, repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
     }
 }
 impl Settings {
@@ -155,11 +157,12 @@ mod tests {
     fn they_stay_and_sign_in_is_apart() {
         let dir = test_folder("dati");
         let d = Store::open(dir.clone());
-        d.change(|i| { i.addr = "https://posta.example.com/".into(); i.zoom = 500; i.interface = 10; i.preview_lines = 9; i.notice_seconds = 0; i.notice_place = 40 });
+        d.change(|i| { i.addr = "https://posta.example.com/".into(); i.zoom = 500; i.open_large = true; i.interface = 10; i.preview_lines = 9; i.notice_seconds = 0; i.notice_place = 40 });
         d.enter(Some("__Host-posta=segreto".into()));
         let k = d.stash_key();
         let d = Store::open(dir.clone());
         assert_eq!((d.load().zoom, d.load().url().unwrap().as_str().to_string()), (130, "https://posta.example.com/".into()));
+        assert!(d.load().open_large && !Settings::default().open_large);
         assert_eq!((d.load().interface, d.load().preview_lines, d.load().text_zoom(), d.load().pc_tint), (80, 5, 1.04, false));
         assert_eq!((d.load().notice_seconds, d.load().notice_place, d.load().notice_style.as_str()), (2, 5, "sistema"));
         assert_eq!((d.sign_in().as_deref(), d.stash_key()), (Some("__Host-posta=segreto"), k));

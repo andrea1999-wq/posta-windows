@@ -82,6 +82,11 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "scorri" => { use slint::{ComponentHandle, LogicalPosition, platform::WindowEvent}; let w = f.window(); let s = w.size().to_logical(w.scale_factor()); w.dispatch_event(WindowEvent::PointerScrolled { position: LogicalPosition::new(s.width * 0.7, s.height * 0.5), delta_x: 0.0, delta_y: -arg.parse().unwrap_or(0.0) });
             // Pages longer than the window once stopped scrolling, and only the pictures showed it.
             let f = f.as_weak(); slint::Timer::single_shot(std::time::Duration::from_millis(400), move || if let Some(f) = f.upgrade() { println!("pagina a {}", f.get_sheet_down()); if f.get_sheet_down() >= 0.0 { eprintln!("la pagina non scorre"); std::process::exit(1) } }) }
+        // Opened by hand with "large" chosen: from small and hidden to the whole screen.
+        "finestra" => { use slint::{ComponentHandle, Timer}; a.store.change(|i| i.open_large = arg == "grande"); if arg != "grande" { return }
+            f.window().set_maximized(false);
+            Timer::single_shot(Duration::from_millis(400), || crate::app::with(|a| { println!("prima ingrandita: {}", a.f.window().is_maximized()); a.hide(); a.front() }));
+            Timer::single_shot(Duration::from_millis(1600), || crate::app::with(|a| { println!("ora ingrandita: {}", a.f.window().is_maximized()); if !a.f.window().is_maximized() { eprintln!("la finestra non si è ingrandita"); std::process::exit(1) } })) }
         "editore" => println!("editore: {} lettere", crate::composer::try_out()),
         "altro" => crate::more::open(a, arg),
         x => crate::more::try_out(a, x, arg),

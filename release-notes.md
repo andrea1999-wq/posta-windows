@@ -1,6 +1,8 @@
 **1.18.0** / Notifiche a schermo di Posta, al posto di quelle del sistema se vuoi: complete, con Segna come letto, Rispondi ed Elimina, o semplici, con il solo Vai alla mail. Hanno il colore della casella e stanno raggruppate per casella o mittente; in Impostazioni, Notifiche si scelgono posizione, durata e righe, con l'anteprima. Quando arrivano più mail insieme, anche le notifiche del sistema ora le mostrano una per una. / Notifications drawn by Posta, in place of the system's if you like: full, with Mark as read, Reply and Delete, or simple, with just Go to the mail. They have the colour of the mailbox and are grouped by mailbox or sender; in Settings, Notifications you choose where, how long and how many lines, with a preview. When several mails arrive together, the system's notifications now show them one by one too.
 Le pagine delle impostazioni più lunghe della finestra scorrono di nuovo fino in fondo. / Settings pages longer than the window scroll to the end again.
 Dall'elenco dei pixel di lettura si apre proprio quella mail, con il server 1.19.2. / From the list of read pixels that very message opens, with server 1.19.2.
+In Impostazioni, Questo computer si sceglie cosa fa Posta quando accendi il PC (non si apre, resta accanto all'orologio, si apre ingrandita) e come si apre quando la apri tu. / In Settings, This computer you choose what Posta does when the PC starts (doesn't open, stays next to the clock, opens maximised) and how it opens when you open it.
+Per Linux anche i pacchetti .deb, .rpm e per Arch: per aggiornarli il sistema chiede la password. / For Linux also .deb, .rpm and Arch packages: to update them the system asks for the password.
 
 **1.17.0** / Impostazioni rifatte: dieci sezioni, ognuna con il suo colore, in un menu accanto alla pagina; passando da una all'altra la pagina scorre di lato. Le stesse sezioni sono sul sito e su Android. / Settings redone: ten sections, each with its own colour, in a menu beside the page; going from one to another the page slides sideways. The web page and Android have the same sections.
 
@@ -27,6 +29,6 @@ Pixel di lettura: ora dice "Probabilmente letta" o "Scaricata in automatico, for
 Posta per PC, riscritta da zero: nativa, in Rust con Slint, per Windows e Linux. / Posta for PC, rewritten from scratch: native, in Rust with Slint, for Windows and Linux.
 
 - **Windows 10 e 11 / Windows 10 and 11**: `PostaPC-…-setup.exe`, senza permessi da amministratore / no administrator rights needed.
-- **Linux**: `PostaPC-…-x86_64.AppImage`, da rendere eseguibile / make it executable.
+- **Linux**: `.deb` (Debian, Ubuntu), `.rpm` (Fedora, openSUSE), `.pkg.tar.zst` (Arch), o / or `PostaPC-…-x86_64.AppImage`, da rendere eseguibile / make it executable.
 
 Windows può avvisare che l'app non è riconosciuta: non è firmata con un certificato a pagamento. / Windows may warn that the app is not recognised: it is not signed with a paid certificate.

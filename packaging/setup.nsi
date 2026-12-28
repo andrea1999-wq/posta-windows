@@ -17,6 +17,7 @@ BrandingText "Posta PC ${VERSION}"
 VIProductVersion "${VERSION}.0"
 Var WantIcon
 Var WantStartup
+Var StartupHow
 Var DesktopBox
 Var StartupBox
 
@@ -88,6 +89,7 @@ Function .onInit
   ; The first time both are proposed; afterwards things stay as they are.
   StrCpy $WantIcon 1
   StrCpy $WantStartup 1
+  StrCpy $StartupHow "--hidden"
   ${If} ${FileExists} "$INSTDIR\PostaPC.exe"
     ${IfNot} ${FileExists} "$DESKTOP\Posta PC.lnk"
       StrCpy $WantIcon 0
@@ -95,6 +97,9 @@ Function .onInit
     ReadRegStr $0 HKCU "${RUN}" "PostaPC"
     ${If} $0 == ""
       StrCpy $WantStartup 0
+    ${ElseIf} $0 == '"$INSTDIR\PostaPC.exe" --maximized'
+      ; Chosen in the settings: an update must not undo it.
+      StrCpy $StartupHow "--maximized"
     ${EndIf}
   ${ElseIf} ${Silent}
     StrCpy $WantIcon 0
@@ -179,7 +184,7 @@ Section
     Delete "$DESKTOP\Posta PC.lnk"
   ${EndIf}
   ${If} $WantStartup == 1
-    WriteRegStr HKCU "${RUN}" "PostaPC" '"$INSTDIR\PostaPC.exe" --hidden'
+    WriteRegStr HKCU "${RUN}" "PostaPC" '"$INSTDIR\PostaPC.exe" $StartupHow'
   ${Else}
     DeleteRegValue HKCU "${RUN}" "PostaPC"
   ${EndIf}

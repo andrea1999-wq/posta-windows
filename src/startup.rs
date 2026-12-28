@@ -5,28 +5,47 @@ use std::{io::{Read, Write}, net::{Ipv4Addr, TcpListener, TcpStream}, path::Path
 pub const HIDDEN: &str = "--hidden";
 /// What versions up to 1.13 left written in the start-up entry.
 pub const HIDDEN_OLD: &str = "--nascosta";
+pub const LARGE: &str = "--maximized";
+
+/// What Posta does when the computer starts. It's kept in the start-up entry itself, so there is only one place to look at.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Start { No, Hidden, Large }
+impl Start {
+    pub const ALL: [(Start, &str); 3] = [(Start::No, "no"), (Start::Hidden, "nascosta"), (Start::Large, "grande")];
+    pub fn key(self) -> &'static str { Self::ALL.iter().find(|x| x.0 == self).map_or("no", |x| x.1) }
+    pub fn from_key(k: &str) -> Start { Self::ALL.iter().find(|x| x.1 == k).map_or(Start::No, |x| x.0) }
+}
+/// The command of the entry; None: no entry.
+fn command(here: &Path, s: Start) -> Option<String> {
+    let how = match s { Start::No => return None, Start::Hidden => HIDDEN, Start::Large => LARGE };
+    Some(format!("\"{}\" {how}", here.display()))
+}
+fn read_back(command: Option<&str>) -> Start { match command { None => Start::No, Some(c) if c.trim_end().ends_with(LARGE) => Start::Large, _ => Start::Hidden } }
 
 #[cfg(windows)]
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(windows)]
-pub fn with_computer() -> bool { windows_registry::CURRENT_USER.open(RUN).and_then(|k| k.get_string("PostaPC")).is_ok() }
+pub fn at_start() -> Start { read_back(windows_registry::CURRENT_USER.open(RUN).and_then(|k| k.get_string("PostaPC")).ok().as_deref()) }
 #[cfg(windows)]
-pub fn change(yes: bool) -> std::io::Result<()> {
+pub fn change(s: Start) -> std::io::Result<()> {
     let k = windows_registry::CURRENT_USER.create(RUN).map_err(std::io::Error::other)?;
-    if yes { k.set_string("PostaPC", format!("\"{}\" {HIDDEN}", std::env::current_exe()?.display())).map_err(std::io::Error::other) } else { let _ = k.remove_value("PostaPC"); Ok(()) }
+    match command(&std::env::current_exe()?, s) { Some(c) => k.set_string("PostaPC", c).map_err(std::io::Error::other), None => { let _ = k.remove_value("PostaPC"); Ok(()) } }
 }
 #[cfg(not(windows))]
 fn entry() -> std::path::PathBuf { dirs::config_dir().unwrap_or_default().join("autostart/posta-pc.desktop") }
 #[cfg(not(windows))]
-pub fn with_computer() -> bool { entry().is_file() }
+fn exec_line(s: &str) -> &str { s.lines().find_map(|r| r.strip_prefix("Exec=")).unwrap_or("") }
 #[cfg(not(windows))]
-pub fn change(yes: bool) -> std::io::Result<()> {
+pub fn at_start() -> Start { read_back(std::fs::read_to_string(entry()).ok().as_deref().map(exec_line)) }
+#[cfg(not(windows))]
+pub fn change(s: Start) -> std::io::Result<()> {
     let f = entry();
-    if !yes { return if f.exists() { std::fs::remove_file(f) } else { Ok(()) } }
-    // The AppImage itself, not the program unpacked from it for this time only.
-    let here = std::env::var_os("APPIMAGE").map(Into::into).map_or_else(std::env::current_exe, Ok)?;
+    // The AppImage itself, not the program unpacked from it for this time only; and a package always puts it in the same place.
+    let here = if crate::update::packaged().is_some() { crate::update::PROGRAM.into() } else { std::env::var_os("APPIMAGE").map(Into::into).map_or_else(std::env::current_exe, Ok)? };
+    let Some(c) = command(&here, s) else { return if f.exists() { std::fs::remove_file(f) } else { Ok(()) } };
     std::fs::create_dir_all(f.parent().unwrap())?;
-    std::fs::write(f, format!("[Desktop Entry]\nType=Application\nName=Posta\nExec=\"{}\" {HIDDEN}\n", here.display()))
+    // TryExec: once the program is removed, the entry left behind does nothing.
+    std::fs::write(f, format!("[Desktop Entry]\nType=Application\nName=Posta\nTryExec={}\nExec={c}\n", here.display()))
 }
 
 /// The one already open listens on a door of this computer only; which door and the word to say are in a file only the user
@@ -56,6 +75,22 @@ fn call(mut c: TcpStream, word: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_entry_says_how() {
+        let here = Path::new("/usr/bin/PostaPC");
+        assert_eq!(command(here, Start::No), None);
+        assert_eq!(command(here, Start::Large).unwrap(), "\"/usr/bin/PostaPC\" --maximized");
+        for (s, k) in Start::ALL { assert_eq!(read_back(command(here, s).as_deref()), s); assert_eq!((s.key(), Start::from_key(k)), (k, s)) }
+        // What the versions before this one, and the setup, left written.
+        for c in ["\"C:\\x\\PostaPC.exe\" --hidden", "\"C:\\x\\PostaPC.exe\" --nascosta"] { assert_eq!(read_back(Some(c)), Start::Hidden) }
+        assert_eq!(Start::from_key("altro"), Start::No);
+    }
+    #[cfg(not(windows))]
+    #[test]
+    fn the_line_of_the_entry() {
+        assert_eq!(read_back(Some(exec_line("[Desktop Entry]\nName=Posta\nTryExec=/a b/P\nExec=\"/a b/P\" --maximized\n"))), Start::Large);
+        assert_eq!(read_back(Some(exec_line("[Desktop Entry]\nExec=\"/a\" --hidden"))), Start::Hidden);
+    }
     #[test]
     fn one_at_a_time() {
         let d = crate::store::test_folder("avvio"); std::fs::create_dir_all(&d).unwrap();

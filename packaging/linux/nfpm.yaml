@@ -1,0 +1,30 @@
+# The packages of Linux, made by packaging/packages.sh. The libraries are those of the system.
+name: posta-pc
+arch: amd64
+platform: linux
+version: ${VERSION}
+release: "1"
+section: mail
+priority: optional
+maintainer: vinciraia99
+description: Posta for PC, the mail of your own Posta server.
+homepage: https://github.com/vinciraia99/posta-windows-and-linux
+license: AGPL-3.0-only
+contents:
+  - { src: "${PROGRAM}", dst: /usr/bin/PostaPC, expand: true, file_info: { mode: 0755 } }
+  - { src: packaging/linux/install.sh, dst: /usr/lib/posta-pc/install, file_info: { mode: 0755 } }
+  - { src: "uscita/kind-${KIND}", dst: /usr/lib/posta-pc/kind, expand: true, file_info: { mode: 0644 } }
+  - { src: packaging/linux/it.posta.pc.policy, dst: /usr/share/polkit-1/actions/it.posta.pc.policy, file_info: { mode: 0644 } }
+  - { src: packaging/linux/posta-pc.desktop, dst: /usr/share/applications/posta-pc.desktop, file_info: { mode: 0644 } }
+  - { src: uscita/posta-pc-256.png, dst: /usr/share/icons/hicolor/256x256/apps/posta-pc.png, file_info: { mode: 0644 } }
+  - { src: LICENSE, dst: /usr/share/licenses/posta-pc/LICENSE, file_info: { mode: 0644 } }
+overrides:
+  deb:
+    depends: [libwebkit2gtk-4.1-0, "libgtk-3-0 | libgtk-3-0t64", libdbus-1-3, libfontconfig1, libxkbcommon-x11-0, libx11-xcb1, libxcursor1, libxi6, libxrandr2, libgl1, libegl1]
+    recommends: ["pkexec | policykit-1", xdg-utils, xdg-desktop-portal]
+  # By library and not by package: Fedora and openSUSE call the packages differently.
+  rpm:
+    depends: ["libwebkit2gtk-4.1.so.0()(64bit)", "libgtk-3.so.0()(64bit)", "libdbus-1.so.3()(64bit)", "libfontconfig.so.1()(64bit)", "libxkbcommon-x11.so.0()(64bit)", "libX11-xcb.so.1()(64bit)", "libXcursor.so.1()(64bit)", "libXi.so.6()(64bit)", "libXrandr.so.2()(64bit)", "libGL.so.1()(64bit)", "libEGL.so.1()(64bit)"]
+    recommends: [polkit, xdg-utils, xdg-desktop-portal]
+  archlinux:
+    depends: [webkit2gtk-4.1, gtk3, dbus, fontconfig, libxkbcommon-x11, libx11, libxcursor, libxi, libxrandr, libglvnd, polkit, xdg-utils]

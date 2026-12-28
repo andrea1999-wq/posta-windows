@@ -41,7 +41,7 @@ jobs:
       # Before the packages: if those fail, the next time it isn't all built again.
       - uses: actions/cache/save@v4
         with: { path: "~/.cargo/registry\ntarget", key: "rlin-${{ github.run_id }}" }
-      - run: packaging/linux.sh
+      - run: packaging/packages.sh && packaging/linux.sh
       # On a system without WebKit: what's needed must be inside.
       - run: |
           sudo apt-get remove -y -qq 'libwebkit2gtk-4.1*' 'libjavascriptcoregtk-4.1*' > /dev/null
@@ -49,8 +49,31 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: linux, path: uscita }
+  # Each package on the system it is for, starting from an empty one.
+  pacchetti:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { k: deb, image: "debian:12", name: debian }
+          - { k: deb, image: "ubuntu:24.04", name: ubuntu }
+          - { k: rpm, image: "fedora:latest", name: fedora }
+          - { k: rpm, image: "opensuse/tumbleweed:latest", name: opensuse }
+          - { k: arch, image: "archlinux:latest", name: arch }
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v5
+        with: { name: linux, path: uscita }
+      - run: docker run --rm -v "$PWD:/p" "${{ matrix.image }}" bash /p/tests/package.sh ${{ matrix.k }} ${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "foto-pacchetto-${{ matrix.name }}", path: foto-pacchetti }
   pubblica:
-    needs: [windows, linux]
+    needs: [windows, linux, pacchetti]
     if: inputs.pubblica
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -61,7 +84,7 @@ jobs:
         with: { path: f }
       - env: { POSTA_CHIAVE_AGGIORNAMENTI: "${{ secrets.POSTA_CHIAVE_AGGIORNAMENTI }}", GH_TOKEN: "${{ github.token }}" }
         run: |
-          e=$(ls f/windows/*-setup.exe); a=$(ls f/linux/*.AppImage)
-          packaging/notice.sh "$e" "$a" > ultima.txt
+          e=$(ls f/windows/*-setup.exe); a=$(ls f/linux/*.AppImage); d=$(ls f/linux/*.deb); r=$(ls f/linux/*.rpm); p=$(ls f/linux/*.pkg.tar.zst)
+          packaging/notice.sh "$e" "$a" "$d" "$r" "$p" > ultima.txt
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          gh release create "v$v" "$e" "$a" ultima.txt -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Posta PC $v" --notes-file release-notes.md
+          gh release create "v$v" "$e" "$a" "$d" "$r" "$p" ultima.txt -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Posta PC $v" --notes-file release-notes.md

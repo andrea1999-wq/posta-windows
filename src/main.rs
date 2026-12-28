@@ -83,7 +83,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
           WindowEvent::DroppedFile(f) => { let f = f.clone(); app::then(move |a| composer::add(a, vec![f])) }
           _ => {} } EventResult::Propagate }); }
     if lock::closed(&a) { a.f.set_screen("blocco".into()) } else { a.begin() }
-    if !hidden { a.front() }
+    // With the computer: as chosen for that. Opened by hand: as chosen for this.
+    if std::env::args().any(|a| a == startup::LARGE) { a.front_as(true) } else if !hidden { a.front() }
     notices::spin(&a);
     a.rt.spawn(update::spin(store));
     #[cfg(debug_assertions)]

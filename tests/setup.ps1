@@ -12,7 +12,10 @@ Start-Sleep 12
 $q = Get-Process PostaPC -ErrorAction SilentlyContinue; if (!$q) { throw 'Posta non è rimasta accesa' }
 "accesa, $([int](($q | Measure-Object WorkingSet64 -Sum).Sum / 1MB)) MB"
 if ((Test-Path $desktop) -or (Get-ItemProperty $run).PostaPC) { throw 'senza domande non deve scegliere da sé icona e avvio' }
+# The choice made in the settings has to survive an update.
+Set-ItemProperty $run PostaPC "`"$d\PostaPC.exe`" --maximized"
 Installa 'reinstallazione'
+if ((Get-ItemProperty $run).PostaPC -notmatch '--maximized$') { throw "avvio col PC cambiato dall'aggiornamento: $((Get-ItemProperty $run).PostaPC)" }
 Start-Sleep 5; if (!(Get-Process PostaPC -ErrorAction SilentlyContinue)) { throw 'Posta non si è riaperta' }
 function Via { Start-Process "$d\Uninstall.exe" '/S' -Wait; for ($i = 0; $i -lt 30 -and (Test-Path "$d\PostaPC.exe"); $i++) { Start-Sleep 1 }; if ((Test-Path "$d\PostaPC.exe") -or (Test-Path $k) -or (Test-Path $desktop) -or (Get-ItemProperty $run).PostaPC) { throw 'disinstallazione incompleta' } }
 Via

@@ -19,7 +19,7 @@ pub fn run(a: &Rc<App>, what: &str) {
         "apri" => a.front(),
         "scrivi" => { a.front(); if a.f.get_screen() == "posta" { crate::composer::newer(a) } }
         "avvisi" => { a.store.change(|i| i.notices = !i.notices); update(a); crate::settings::notices_changed(a) }
-        "avvio" => { if let Err(e) = startup::change(!startup::with_computer()) { a.of(&e.to_string()) } update(a) }
+        "avvio" => { if let Err(e) = startup::change(if startup::at_start() == startup::Start::No { startup::Start::Hidden } else { startup::Start::No }) { a.of(&e.to_string()) } update(a) }
         "hello" => { a.front(); lock::change(a, !a.store.load().lock) }
         "aggiorna" => crate::update::search_now(),
         _ => { let _ = slint::quit_event_loop(); }
@@ -31,7 +31,7 @@ pub fn update(a: &App) {
     V.with_borrow(|v| { let Some(v) = v else { return };
         v.set_t_open(tr!("Apri Posta").into()); v.set_t_write(tr!("Scrivi").into()); v.set_t_notices(tr!("Disabilita notifiche").into()); v.set_t_startup(tr!("Avvia insieme al PC").into()); v.set_t_hello(tr!("Chiedi Windows Hello per aprire").into());
         v.set_t_update(tr!("Cerca aggiornamenti ({0})", env!("CARGO_PKG_VERSION")).into()); v.set_t_leave(tr!("Esci").into());
-        v.set_silent(!i.notices); v.set_startup(startup::with_computer()); v.set_hello(i.lock); v.set_with_hello(cfg!(windows)); });
+        v.set_silent(!i.notices); v.set_startup(startup::at_start() != startup::Start::No); v.set_hello(i.lock); v.set_with_hello(cfg!(windows)); });
 }
 pub fn number(n: i64) {
     thread_local!(static BEFORE: std::cell::Cell<i64> = const { std::cell::Cell::new(-1) });

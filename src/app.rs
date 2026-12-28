@@ -989,13 +989,18 @@ impl App {
             match right_spot((p.x, p.y), w.outer_size().into(), m.position().into(), m.size().into()) { None => w.set_maximized(true), Some((x, y)) if (x, y) != (p.x, p.y) => w.set_outer_position(PhysicalPosition::new(x, y)), _ => {} }
         });
     }
-    pub fn front(self: &Rc<Self>) {
+    pub fn front(self: &Rc<Self>) { self.front_as(self.store.load().open_large) }
+    /// Large only counts when the window wasn't on the screen: one already open stays as it was left.
+    pub fn front_as(self: &Rc<Self>, large: bool) {
+        let large = large && !self.f.window().is_visible();
         thread_local!(static VIEW: Cell<bool> = const { Cell::new(false) });
         let before = !VIEW.replace(true);
         let _ = self.f.show();
         // Windows may have changed its colour meanwhile.
         if self.pc_tint.get().is_some_and(|c| themes::pc_accent().is_some_and(|n| n != c)) { self.colors() } else { self.bar() }
-        if before { slint::Timer::single_shot(Duration::from_millis(60), || with(|a| { a.bar(); a.on_screen_area() })) }
+        if large { self.f.window().set_maximized(true) }
+        // Again a moment later: before the window is really there, not every system listens.
+        if before || large { slint::Timer::single_shot(Duration::from_millis(60), move || with(|a| { a.bar(); if large { use slint::winit_030::WinitWindowAccessor; a.f.window().with_winit_window(|w| w.set_maximized(true)); } else { a.on_screen_area() } })) }
         self.f.window().set_minimized(false);
         #[cfg(windows)]
         { let h = crate::lock::window(self); if h != 0 { unsafe { let _ = windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow(windows::Win32::Foundation::HWND(h as *mut _)); } } }
