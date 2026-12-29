@@ -1,5 +1,5 @@
 //! The connected calendars: the services, connecting one, names and colours.
-use crate::{app::App, calendar::{K, NAME, open, save_agenda, sources}, site_sign_in, sheet::{self, Card, Entry, datum, list, s, v}, themes};
+use crate::{app::App, calendar::{K, open, save_agenda, sources}, site_sign_in, sheet::{self, Card, Entry, datum, list, s, v}, themes};
 use serde_json::{Value, json};
 use slint::Color;
 use std::rc::Rc;
