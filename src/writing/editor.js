@@ -21,7 +21,7 @@
   let pannello = null;
   const risposta = (id) => {
     if (!pannello) return;
-    foto = null; const v = {}; for (const i of pannello.r.querySelectorAll('input')) v[i.name] = i.value;
+    foto = null; const v = {}; for (const i of pannello.r.querySelectorAll('input[name]')) v[i.name] = i.value;
     const { n, o } = pannello; pannello = null; o.remove(); di('scelto', { n, id, v });
   };
   const tastoPannello = (e) => {

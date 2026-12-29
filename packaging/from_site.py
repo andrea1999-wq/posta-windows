@@ -1,6 +1,6 @@
 """Makes the scripts of the text page from the files of the site (posta-webui): they are changed there, not here.
 
-First, in its `webui` folder:  npx tsc -p web/tsconfig.json --noEmit false --outDir OUT
+First, in its `webui` folder:  npx tsc -p web/tsconfig.json --noEmit false --rootDir . --outDir OUT
 Then, here:                    python3 packaging/from_site.py OUT
 """
 import re
