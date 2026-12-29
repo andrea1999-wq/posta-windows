@@ -54,6 +54,8 @@ const NOTHING: Color = Color::from_argb_encoded(0);
 /// After this long with the window away the web view of the message is closed.
 const AWAY: Duration = Duration::from_secs(5 * 60);
 const PHOTOS_KEPT: usize = 400;
+/// After the server didn't answer, before a sender's picture is asked for again.
+const PHOTO_AGAIN: Duration = Duration::from_secs(60);
 
 impl App {
     pub fn new(store: Arc<Store>) -> Result<Rc<App>, Box<dyn std::error::Error>> {

@@ -75,10 +75,11 @@ impl App {
                 let who = if my_ones { m.to.first() } else { r.thread.last().and_then(|m| m.from.first()).or(m.from.first()) };
                 let (addr, view) = who.map_or(("", String::new()), |c| (c.address.as_str(), c.view().to_string()));
                 let label = if my_ones { let a = m.to.iter().map(|x| x.view()).collect::<Vec<_>>().join(", "); tr!("A: {0}", if a.is_empty() { tr!("(nessun destinatario)") } else { a }) } else { let x = attendees(&r.thread, |i| p.own(i)); if x.is_empty() { tr!("(mittente sconosciuto)") } else { x } };
+                let own = p.mailboxes.iter().find(|c| c.id == m.mail_ref.account_id);
                 let picture = if with_photo { who.and_then(|c| self.photo_of(c, &mut photo)) } else { None };
                 ListRow { key: row_key(r).into(), who: label.into(), subject_line: if m.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { caption(&m.subject) }, preview: caption(&m.snippet),
                     data: dates::short(m.snoozed_until.as_deref().and_then(dates::instant).or_else(|| dates::instant(&m.date)).unwrap_or(m.arrived), now).into(), how_many: r.thread.len() as i32, is_read: r.is_read(), star: r.star(), answer: r.answer(), attachments: r.attachments(), draft: m.draft, suspicious: m.spam.as_ref().is_some_and(|s| !s.is_empty()),
-                    initials: themes::initials(&view).into(), tint: themes::tint_of(addr), photo: picture.unwrap_or_default(), mailbox: p.mailboxes.iter().find(|c| c.id == m.mail_ref.account_id).map_or(NOTHING, |c| themes::from_text(&c.color)), chosen: opened.as_ref().is_some_and(|a| r.has(&a.lead.mail_ref)), marked_one: marked.contains(&m.mail_ref),
+                    initials: themes::initials(&view).into(), tint: themes::tint_of(addr), photo: picture.unwrap_or_default(), mailbox: own.map_or(NOTHING, |c| themes::from_text(&c.color)), logo: own.map_or("", |c| c.logo.as_str()).into(), chosen: opened.as_ref().is_some_and(|a| r.has(&a.lead.mail_ref)), marked_one: marked.contains(&m.mail_ref),
                     group: group.map_or("", |g| groups[g].1).into(), group_label: group.map(|g| smart::label(groups[g].1)).unwrap_or_default().into(), group_count: group.map_or(0, |g| groups.get(g + 1).map_or(rows.len(), |x| x.0) - groups[g].0) as i32, fresh: false, leaving: false }
             }).collect();
             let placeholder = if !p.arrival { String::new() } else if !p.place.search.is_empty() { tr!("Nessun messaggio trovato") } else if p.place.unread_only { tr!("Hai letto tutto") } else { tr!("Nessun messaggio") };
@@ -107,9 +108,17 @@ impl App {
             let holds = if version.is_some() { 30 * stash::DAY } else { stash::DAY };
             let label = format!("foto {k}");
             let b = match s.load(&label, holds) { Some(b) => b, None => {
-                let Ok(_p) = gates.acquire().await else { return };
+                let Ok(turn) = gates.acquire().await else { return };
                 let g = s.round();
-                let Ok(b) = api.byte(&format!("api/avatar?email={}{}", q(&addr), version.map(|v| format!("&v={}", q(&v))).unwrap_or_default())).await else { return };
+                let b = match api.byte(&format!("api/avatar?email={}{}", q(&addr), version.map(|v| format!("&v={}", q(&v))).unwrap_or_default())).await {
+                    Ok(b) => b,
+                    // The server didn't answer, it may be restarting: in a while the picture can be asked for again. If there is none, no.
+                    Err(e) => {
+                        drop(turn);
+                        if e.unreachable() { tokio::time::sleep(PHOTO_AGAIN).await; then(move |a| { a.photo.borrow_mut().remove(&k); }) }
+                        return;
+                    }
+                };
                 s.write_down(&label, &b, g); b
             } };
             then(move |a| { let Ok(i) = Image::load_from_data(&b, None) else { return }; a.keep_photo(&k, b); a.photo.borrow_mut().insert(k, Some(i.clone())); a.put_photo(&addr.to_lowercase(), i) });
@@ -139,4 +148,11 @@ impl App {
         let thread = self.f.get_thread();
         if let Some(r) = self.opened.borrow().as_ref() { for (n, m) in r.thread.iter().enumerate() { if m.from.first().is_some_and(|c| c.address.eq_ignore_ascii_case(addr)) && let Some(x) = thread.row_data(n) { thread.set_row_data(n, ThreadEntry { photo: i.clone(), ..x }) } } }
     }
+}
+
+#[cfg(test)]
+mod tests {
+    /// Asked for by the user: each row says whose mailbox it is with the logo of its service, not with a line of colour.
+    #[test]
+    fn rows_show_the_logo_of_their_mailbox() { assert!(include_str!("../../../ui/mail.slint").contains("Glyph { label: r.logo;")) }
 }

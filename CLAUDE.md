@@ -129,6 +129,7 @@ La chiave degli aggiornamenti è nel segreto `POSTA_CHIAVE_AGGIORNAMENTI`; quell
 ## Regole
 
 - **Scudo arancione o rosso: aprendo la mail l'avviso con i motivi compare da solo**, senza toccare niente. Vale per sito, Android e PC, e per ogni esito diverso da `ok`; con il verde resta chiuso dietro lo scudo. Chi legge lo può chiudere, ma riaprendo la mail ricompare. È stato chiesto più volte: non tornare a mostrarlo solo per il rosso. Qui lo decide `opens_by_itself` in `app.rs`, con la sua prova.
+- **I loghi accanto alle mail non si tolgono**: in «Tutte le caselle» ogni riga dell'elenco ha, in fondo alla riga dell'oggetto, il logo del servizio della casella nel suo colore (sito: `LogoMono` in `MessageList.tsx`; PC: `r.logo` in `ui/mail.slint`; Android: `Logos.mono` in `MessageList.kt`), e a sinistra la foto o il logo del mittente. Vale per sito, Android e PC, uguali. Sul PC mancava (c'era solo una riga colorata) e l'utente l'ha chiesto il 29/12/2026: chi tocca l'elenco confronta le foto delle schermate con il sito prima di pubblicare.
 - Commenti in inglese; testi in italiano dentro `tr!` e `T.t`, con inglese e tedesco. README nelle due lingue.
 - Il server in uso non si mostra né si suggerisce: l'indirizzo si scrive a mano.
 - **Niente scorciatoie da un tasto solo** (`j`, `k`, `r`, `a`, `f`, `e`, `u`, `s`, `x`, `c`, `#`, `/`): l'utente non le ha mai chieste e le ha fatte togliere nella 1.21.3. Restano solo frecce, Canc, Esc, F5 e quelle con Ctrl (`App::icon_button`).
