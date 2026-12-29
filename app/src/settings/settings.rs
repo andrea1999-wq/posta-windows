@@ -25,7 +25,7 @@ fn is_manager(a: &App) -> bool { a.p.borrow().io["manager"] == true }
 pub fn card(a: &App, k: &'static str) -> Card {
     // An older server doesn't say the role, and has no users to manage.
     let (manager, with_users) = (is_manager(a), a.p.borrow().io["role"].is_string());
-    let has = sections::Has { manager, users: with_users, alerts: pref(a, "calendarAlerts").is_object(), signatures: crate::choose::known(a), transfers: crate::state::at_least(a.p.borrow().io["version"].as_str().unwrap_or(""), (1, 26)) };
+    let has = sections::Has { manager, users: with_users, alerts: pref(a, "calendarAlerts").is_object(), signatures: crate::choose::known(a), transfers: crate::state::at_least(a.p.borrow().io["version"].as_str().unwrap_or(""), (0, 40)) };
     let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| sections::shown(x.id, &has)).collect();
     let mut c = Card::new(tr!("Impostazioni"));
     let ids: Vec<&'static str> = l.iter().map(|x| x.id).collect();

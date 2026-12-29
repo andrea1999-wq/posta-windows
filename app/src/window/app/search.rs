@@ -31,7 +31,7 @@ impl App {
         }));
     }
     /// Those one can choose from: none when looking at a single one, or with a server that doesn't know this filter.
-    pub(super) fn own_mailboxes(&self) -> Option<Vec<state::Mailbox>> { let p = self.p.borrow(); (p.mailboxes.len() > 1 && p.place.mailbox.is_none() && state::at_least(p.io["version"].as_str().unwrap_or(""), (1, 18))).then(|| p.mailboxes.clone()) }
+    pub(super) fn own_mailboxes(&self) -> Option<Vec<state::Mailbox>> { let p = self.p.borrow(); (p.mailboxes.len() > 1 && p.place.mailbox.is_none() && state::at_least(p.io["version"].as_str().unwrap_or(""), (0, 40))).then(|| p.mailboxes.clone()) }
     pub(super) fn draw_filters(&self, t: &str) {
         let v = |f: Filter, id: &str, i: &str, n: String| { let x = f.value(t); PopupEntry { tick: x.is_some(), hint: if matches!(f, Filter::Attachments | Filter::UnreadOnly | Filter::Star) { "".into() } else { x.unwrap_or_default().into() }, ..entry(id, i, n) } };
         let own = self.own_mailboxes().map(|l| { let mut e = v(Filter::Mailbox, "8", "i_mailboxes", tr!("Casella")); if let Some(c) = l.iter().find(|c| c.email.eq_ignore_ascii_case(&e.hint)) { e.hint = c.view().into() } e });

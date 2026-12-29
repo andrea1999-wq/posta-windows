@@ -41,7 +41,7 @@ pub const TOPIC: &str = "\\Topic:";
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Where { pub mailbox: Option<String>, pub mail_folder: String, pub search: String, pub unread_only: bool }
 impl Default for Where { fn default() -> Self { Where { mailbox: None, mail_folder: "INBOX".into(), search: String::new(), unread_only: false } } }
-/// "1.18" and later, from what the server says of itself.
+/// "0.40" and later, from what the server says of itself.
 pub fn at_least(version: &str, least: (u32, u32)) -> bool { let mut n = version.split('.').map(|x| x.parse().unwrap_or(0)); (n.next().unwrap_or(0), n.next().unwrap_or(0)) >= least }
 impl Where {
     pub fn of(mailbox: Option<&str>, mail_folder: &str) -> Self { Where { mailbox: mailbox.map(Into::into), mail_folder: mail_folder.into(), ..Default::default() } }
