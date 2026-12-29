@@ -144,6 +144,12 @@ impl Card {
         let id = { let t = t.clone(); self.id(Rc::new(move |a, _, _| { a.f.invoke_copy(t.as_str().into()); a.of(&tr!("Copiato")) })) };
         self.put(Piece { variant: "copia".into(), id: id.into(), caption: t.into(), ..Default::default() })
     }
+    /// A text to read, select and copy: the notes of an appointment.
+    pub fn read_only(&mut self, t: impl Into<String>) -> &mut Self {
+        let t: String = t.into();
+        let id = { let t = t.clone(); self.id(Rc::new(move |a, _, _| { a.f.invoke_copy(t.as_str().into()); a.of(&tr!("Copiato")) })) };
+        self.put(Piece { variant: "leggi".into(), id: id.into(), caption: t.into(), ..Default::default() })
+    }
     /// An address as a square code, to be framed with the phone.
     pub fn tile(&mut self, t: &str) -> &mut Self {
         let Ok(q) = qrcodegen::QrCode::encode_text(t, qrcodegen::QrCodeEcc::Medium) else { return self };

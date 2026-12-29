@@ -16,7 +16,7 @@ pub struct App {
     pub opened: RefCell<Option<Row>>, pub read: RefCell<Option<Value>>, /** Seen against the theme. */ other_way: Cell<bool>, checker: RefCell<HashMap<MailRef, Value>>,
     pub page: Page, photo: RefCell<HashMap<String, Option<Image>>>, gates: Arc<tokio::sync::Semaphore>,
     menu: RefCell<Option<Chosen>>, question: RefCell<Option<Run>>, notice: RefCell<Option<Run>>, notice_timer: Timer, search_timer: Timer, lookup: Cell<u64>,
-    folders_shown: Rc<VecModel<FolderEntry>>, groups: RefCell<Vec<(usize, &'static str)>>, notes: RefCell<Vec<header::Note>>, pub invites: RefCell<Vec<crate::invites::Invite>>, /** The messages around the one being read, if this one is attached. */ pub outer: RefCell<Vec<Value>>, word: String, pub scale: Cell<f32>, pc_tint: Cell<Option<u32>>,
+    folders_shown: Rc<VecModel<FolderEntry>>, groups: RefCell<Vec<(usize, &'static str)>>, notes: RefCell<Vec<header::Note>>, pub invoice: RefCell<Option<(usize, Value)>>, pub invites: RefCell<Vec<crate::invites::Invite>>, /** The messages around the one being read, if this one is attached. */ pub outer: RefCell<Vec<Value>>, word: String, pub scale: Cell<f32>, pc_tint: Cell<Option<u32>>,
     certificate: RefCell<Option<(String, String)>>, move_step: Cell<Option<Instant>>,
     /** The senders' pictures as they came, for the header of the message: not decrypted from the disk at every opening. */ photo_bytes: RefCell<HashMap<String, Vec<u8>>>,
     /** The list wasn't loaded again while the window was away. */ missed: Cell<bool>, /** Since when nobody sees the window. */ away_since: Cell<Option<Instant>>, refresh_timer: Timer,
@@ -60,7 +60,7 @@ impl App {
         f.global::<I>().on_of(|n| themes::glyph(&n));
         f.global::<T>().on_translate(|k, _| language::compose(&k, &[]).into());
         let copy = Arc::new(offline::Copy::new(store.clone()));
-        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, copy, rt, p: Default::default(), invites: Default::default(), outer: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), other_way: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None), photo_bytes: Default::default(), missed: Cell::new(false), away_since: Cell::new(None), refresh_timer: Timer::default() });
+        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, copy, rt, p: Default::default(), invoice: Default::default(), invites: Default::default(), outer: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), other_way: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None), photo_bytes: Default::default(), missed: Cell::new(false), away_since: Cell::new(None), refresh_timer: Timer::default() });
         APP.with(|x| { let _ = x.set(a.clone()); });
         a.arrange();
         a.colors();
@@ -483,6 +483,7 @@ impl App {
         match (what_is, which.parse::<i32>()) {
             ("show", Ok(n)) => self.show(n, None),
             ("file", Ok(n)) if n >= 0 => self.attachment(n as usize, how),
+            ("fattura", _) => self.close_invoice(),
             ("invito", Ok(n)) if n >= 0 => crate::invites::tap(self, n as usize, how),
             ("indirizzo", Ok(n)) if n >= 0 => {
                 let address = self.read.borrow().as_ref().and_then(|d| addresses(d).into_iter().flat_map(|r| r.1).nth(n as usize)).map(|x| x.1);
@@ -562,7 +563,7 @@ impl App {
     }
 
     // ---- reading ----
-    pub fn close_reading(&self) { *self.opened.borrow_mut() = None; *self.read.borrow_mut() = None; self.invites.borrow_mut().clear(); self.outer.borrow_mut().clear(); self.notes.borrow_mut().clear(); self.f.set_opened(false) }
+    pub fn close_reading(&self) { *self.opened.borrow_mut() = None; *self.read.borrow_mut() = None; *self.invoice.borrow_mut() = None; self.invites.borrow_mut().clear(); self.outer.borrow_mut().clear(); self.notes.borrow_mut().clear(); self.f.set_opened(false) }
     /// The next one in its place, as when tidying up one after the other.
     fn after_open(self: &Rc<Self>) {
         let n = self.opened.borrow().as_ref().and_then(|a| self.rows.borrow().iter().position(|r| r.lead.mail_ref == a.lead.mail_ref));
@@ -602,7 +603,7 @@ impl App {
     fn show(self: &Rc<Self>, n: i32, way: Option<&'static str>) {
         let Some(m) = self.opened.borrow().as_ref().and_then(|r| r.thread.get(n as usize).cloned()) else { return };
         self.f.set_which(n); self.f.set_reading(true); self.f.set_reading_error("".into()); self.notes.borrow_mut().clear();
-        *self.read.borrow_mut() = None; self.invites.borrow_mut().clear(); self.outer.borrow_mut().clear(); self.other_way.set(false);
+        *self.read.borrow_mut() = None; *self.invoice.borrow_mut() = None; self.invites.borrow_mut().clear(); self.outer.borrow_mut().clear(); self.other_way.set(false);
         let copy = self.copy.clone();
         let (api, s, mail_ref, k) = (self.api.clone(), self.stash.clone(), m.mail_ref.clone(), (way.is_none() && state::keepable(&m)).then(|| self.read_key(&m.mail_ref)));
         let r2 = mail_ref.clone();
@@ -652,7 +653,7 @@ impl App {
         let with_photo = p.preference("contactPhotos") != false;
         let inner = d["_root"].is_object();
         let h = header::Header {
-            list_hidden: self.f.get_can_hide() && self.f.get_list_hidden(), word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invites: crate::invites::cards(self),
+            list_hidden: self.f.get_can_hide() && self.f.get_list_hidden(), word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(), invites: crate::invites::cards(self),
             backdrop: d["html"].is_string().then(|| if self.theme().dark == self.other_way.get() { ("i_moon", tr!("Messaggio su sfondo scuro")) } else { ("i_sun", tr!("Messaggio su sfondo bianco")) }),
             shield: Some(self.shield(self.current().and_then(|m| self.checker.borrow().get(&m).cloned()).as_ref())), addresses: addresses(d), when: d["date"].as_str().and_then(dates::instant).map(dates::whole_one).unwrap_or_default(),
             people: r.thread.iter().zip(self.f.get_thread().iter()).map(|(m, x)| { let f = m.from.first().cloned().unwrap_or_default();
@@ -688,7 +689,7 @@ impl App {
     pub fn for_paper(&self) -> Option<(String, String, bool, String, String)> {
         let l = self.read.borrow(); let d = l.as_ref()?;
         let (html, drawn) = match d["html"].as_str() { Some(h) => (h.to_string(), d["htmlStyle"] == "designed"), None => (document::from_text(d["text"].as_str().unwrap_or("")), false) };
-        let h = header::Header { tints: themes::theme("light", false).paper(), zoom: 1.0, notes: vec![], ..self.header(d) };
+        let h = header::Header { tints: themes::theme("light", false).paper(), zoom: 1.0, notes: vec![], invoice: None, ..self.header(d) };
         Some((html, d["css"].as_str().unwrap_or("").into(), drawn, h.html(), d["subject"].as_str().unwrap_or("").into()))
     }
     fn hint(self: &Rc<Self>, id: &str, other: bool) {
@@ -781,8 +782,7 @@ impl App {
     fn attachment_now(self: &Rc<Self>, n: usize, how: &str) {
         match how {
             "tutti" => self.all_attachments(),
-            // As on the site: a page of its own, in the place of the message.
-            "fattura" => crate::attached::open(self, n),
+            "fattura" => self.read_invoice(n),
             "salva" => { let (d, gone) = file::place(self.store.load().folder.as_deref()); self.download(n, Some(d), gone) }
             "dove" => self.run(async { Ok(rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())) }, move |a, r| if let Ok(Some(d)) = r { a.download(n, Some(d), false) }),
             // What can run isn't opened with a click: it's only saved.
@@ -794,6 +794,17 @@ impl App {
             },
         }
     }
+    fn read_invoice(self: &Rc<Self>, n: usize) {
+        let Some((mail_ref, _, via)) = self.about(n) else { return };
+        let api = self.api.clone();
+        self.of(&tr!("Un momento…"));
+        self.run(async move { api.load(&format!("api/attachment/invoice?{via}")).await }, move |a, r| {
+            if a.current() != Some(mail_ref) { return }
+            a.f.set_notice_open(false);
+            match r { Ok(v) => { *a.invoice.borrow_mut() = Some((n, v)); a.renew_header(true) } Err(e) => a.mistake(&e) }
+        });
+    }
+    fn close_invoice(&self) { *self.invoice.borrow_mut() = None; self.renew_header(true) }
     fn read_pdf(self: &Rc<Self>, n: usize) {
         let Some((mail_ref, label, via)) = self.about(n) else { return };
         let api = self.api.clone();
@@ -923,6 +934,7 @@ impl App {
         let e = |k: Key| t == SharedString::from(k).as_str();
         // Over everything else: underneath are keys that delete or archive.
         if crate::pdf::is_open() { if e(Key::Escape) { crate::pdf::close() } return true }
+        if e(Key::Escape) && self.invoice.borrow().is_some() && !self.f.get_sheet_open() && !self.f.get_composing() && !self.f.get_menu_is_open() { self.close_invoice(); return true }
         if self.f.get_sheet_open() { if e(Key::Escape) { crate::sheet::back(self); return true } return false }
         if self.f.get_composing() { if e(Key::Escape) { crate::composer::close(self); return true } return false }
         let rows = self.rows.borrow().len() as i32;

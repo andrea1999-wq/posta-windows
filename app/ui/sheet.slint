@@ -143,6 +143,10 @@ component OnePiece inherits VerticalLayout {
     callback run(string, string, length, length); callback written(string, string);
     if p.variant == "titolo": Text { text: p.caption; font-size: 15px; font-weight: C.bold; color: tint; wrap: word-wrap; }
     if p.variant == "testo": Hint { text: p.caption; }
+    // Somebody else's words, to select and copy.
+    if p.variant == "leggi": HorizontalLayout { spacing: 10px;
+        TextInput { text: p.caption; read-only: true; single-line: false; wrap: word-wrap; min-width: 80px; horizontal-stretch: 1; font-size: 14px; color: C.caption; text-cursor-width: 0px; selection-background-color: C.full; selection-foreground-color: white; accessible-label: p.caption; }
+        VerticalLayout { alignment: start; IconButton { glyph: "i_copy"; hint: T.t("Copia"); inner: 17px; run => { root.run(p.id, "", 0, 0); } } } }
     if p.variant == "errore": Text { text: p.caption; font-size: 13px; color: C.danger; wrap: word-wrap; }
     if p.variant == "campo" || p.variant == "segreto": VerticalLayout { spacing: 6px;
         if p.caption != "": Text { text: p.caption; font-size: 13px; font-weight: C.semi; color: C.text2; }

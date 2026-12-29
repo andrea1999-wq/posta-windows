@@ -201,7 +201,7 @@ fn open_this(a: &Rc<App>, e: EventData) {
     let mut c = Card::new(e.heading()).back(open);
     c.tab(); c.heading(format!("{} {}\n{}", big(label(e.first)), e.first.year(), e.moment()));
     links(&mut c, &e);
-    for (k, n) in [("location", tr!("Luogo")), ("description", tr!("Note"))] { if !s(&e.v, k).trim().is_empty() { c.tab(); c.heading(n).caption(s(&e.v, k)); } }
+    for (k, n) in [("location", tr!("Luogo")), ("description", tr!("Note"))] { if !s(&e.v, k).trim().is_empty() { c.tab(); c.heading(n).read_only(s(&e.v, k).trim()); } }
     guests(a, &mut c, &e);
     c.caption(tr!("{0}: questo calendario si può solo leggere.", agendas().iter().find(|x| x["id"] == e.v["calendarId"]).map(|x| s(x, "name").to_string()).unwrap_or_default()));
     sheet::open(a, "evento"); c.show(a, "evento");

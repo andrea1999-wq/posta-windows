@@ -62,7 +62,7 @@ fn fetch(a: &Rc<App>, spot: (Value, String), images: bool) {
         }
     });
 }
-fn turned(a: &Rc<App>) { a.invites.borrow_mut().clear(); a.draw_reading(); a.check(false); crate::invites::load(a) }
+fn turned(a: &Rc<App>) { *a.invoice.borrow_mut() = None; a.invites.borrow_mut().clear(); a.draw_reading(); a.check(false); crate::invites::load(a) }
 /// Back to the message around it.
 pub fn leave(a: &Rc<App>) { let Some(d) = a.outer.borrow_mut().pop() else { return }; *a.read.borrow_mut() = Some(d); turned(a) }
 pub fn images(a: &Rc<App>) { let spot = a.read.borrow().as_ref().map(|d| (d["_root"].clone(), s(d, "_inside").to_string())); if let Some(p) = spot { fetch(a, p, true) } }

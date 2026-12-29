@@ -1103,6 +1103,10 @@
     "Back to the message",
     "Zurück zur Nachricht"
   ],
+  "Firmata (firma non verificata)": [
+    "Signed (signature not verified)",
+    "Signiert (Signatur nicht geprüft)"
+  ],
   "Leggi i PDF dentro Posta": [
     "Read PDFs inside Posta",
     "PDFs in Posta lesen"
