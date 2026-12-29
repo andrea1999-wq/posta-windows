@@ -24,7 +24,7 @@ impl App {
         self.empty_out();
         self.f.set_screen("accesso".into());
     }
-    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::signatures::empty_out(); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.photo.borrow_mut().clear(); self.photo_bytes.borrow_mut().clear(); self.model.set_vec(vec![]); self.folders_shown.set_vec(vec![]); }
+    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::signatures::empty_out(); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); self.kept.empty_out(); self.f.set_away("".into()); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.photo.borrow_mut().clear(); self.photo_bytes.borrow_mut().clear(); self.model.set_vec(vec![]); self.folders_shown.set_vec(vec![]); }
     pub(super) fn io(self: &Rc<Self>) {
         let api = self.api.clone();
         let s = self.stash.clone();

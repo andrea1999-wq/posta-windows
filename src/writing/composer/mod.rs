@@ -58,7 +58,7 @@ thread_local! {
 fn st<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> { S.with_borrow_mut(|s| s.as_mut().map(f)) }
 fn js(t: &str) { V.with_borrow(|v| if let Some(v) = v && let Err(e) = v.v.evaluate_script(t) { eprintln!("editore: {e}") }) }
 fn text_js(t: &str) -> String { Value::from(t).to_string() }
-fn at_random() -> String {
+pub fn at_random() -> String {
     use ring::rand::SecureRandom;
     let mut b = [0u8; 16]; ring::rand::SystemRandom::new().fill(&mut b).expect("numeri a caso");
     b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;

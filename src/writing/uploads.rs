@@ -45,7 +45,7 @@ pub async fn upload(api: Arc<Api>, d: Value, file: Vec<PathBuf>, still: Arc<Atom
     }
     Ok(ready_all)
 }
-fn piece(f: &PathBuf, origin: u64, how_many: u64) -> std::io::Result<Vec<u8>> {
+pub fn piece(f: &PathBuf, origin: u64, how_many: u64) -> std::io::Result<Vec<u8>> {
     use std::io::{Read, Seek, SeekFrom};
     let mut x = std::fs::File::open(f)?; x.seek(SeekFrom::Start(origin))?;
     let mut b = vec![0; how_many as usize]; x.read_exact(&mut b)?; Ok(b)

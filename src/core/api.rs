@@ -14,7 +14,6 @@ pub enum Error {
 }
 impl Error {
     /// Nobody answers, or only the proxy in front of the server does (it's restarting).
-    #[cfg(test)]
     pub fn unreachable(&self) -> bool { matches!(self, Error::Unreachable | Error::Slow) || matches!(self, Error::Server { status: 502..=504, caption, .. } if caption.is_empty()) }
     pub fn explain(&self) -> String {
         match self {

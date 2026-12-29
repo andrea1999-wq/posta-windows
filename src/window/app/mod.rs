@@ -24,7 +24,7 @@ pub type Run = Box<dyn FnOnce(&Rc<App>)>;
 type Chosen = Box<dyn FnOnce(&Rc<App>, &str)>;
 pub struct App {
     pub f: MainWindow,
-    pub api: Arc<Api>, pub store: Arc<Store>, pub stash: Arc<Stash>, pub rt: tokio::runtime::Runtime,
+    pub api: Arc<Api>, pub store: Arc<Store>, pub stash: Arc<Stash>, /** The copy for when the server is away. */ pub kept: Arc<crate::kept::Kept>, pub rt: tokio::runtime::Runtime,
     pub p: RefCell<Mail>,
     rows: RefCell<Vec<Row>>, model: Rc<VecModel<ListRow>>, marked: RefCell<HashSet<MailRef>>,
     upload: Cell<bool>, to_reload: Cell<bool>, shut: RefCell<HashMap<String, bool>>,
@@ -74,7 +74,7 @@ impl App {
         f.window().set_size(slint::LogicalSize::new(i.window.0 as f32, i.window.1 as f32));
         f.global::<I>().on_of(|n| themes::glyph(&n));
         f.global::<T>().on_translate(|k, _| language::compose(&k, &[]).into());
-        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), store, stash, rt, p: Default::default(), invoice: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), other_way: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None), photo_bytes: Default::default(), missed: Cell::new(false), away_since: Cell::new(None), refresh_timer: Timer::default() });
+        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), kept: Arc::new(crate::kept::Kept::new(store.clone())), store, stash, rt, p: Default::default(), invoice: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), other_way: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None), photo_bytes: Default::default(), missed: Cell::new(false), away_since: Cell::new(None), refresh_timer: Timer::default() });
         APP.with(|x| { let _ = x.set(a.clone()); });
         a.arrange();
         a.colors();

@@ -74,7 +74,7 @@ pub fn html(h: &Header, which: usize, i: &Invited) -> String {
 /// Asks the server about the files of the message just opened: first what they say, then whether a calendar already has them.
 pub fn look(a: &Rc<App>) {
     let Some(m) = a.current() else { return };
-    let files: Vec<usize> = a.read.borrow().as_ref().map(|d| list(&d["attachments"]).iter().enumerate().filter(|(_, x)| is_ics(x)).map(|x| x.0).take(MOST_FILES).collect()).unwrap_or_default();
+    let files: Vec<usize> = a.read.borrow().as_ref().map(|d| list(&d["attachments"]).iter().enumerate().filter(|(_, x)| is_ics(x) && x["inside"].is_null()).map(|x| x.0).take(MOST_FILES).collect()).unwrap_or_default();
     S.with_borrow_mut(|x| if x.0.as_ref() != Some(&m) { *x = (Some(m.clone()), vec![]) });
     if files.is_empty() || alerts(a).is_null() { return }
     for n in files { ask(a, m.clone(), n, false) }

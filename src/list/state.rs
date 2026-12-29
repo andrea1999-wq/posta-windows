@@ -102,7 +102,8 @@ impl Mail {
     pub fn first_page(&mut self, p: Page) {
         let old = std::mem::take(&mut self.mails);
         let new_all: HashSet<MailRef> = p.messages.iter().map(|m| m.mail_ref.clone()).collect();
-        let follows = !p.reset && !p.stale && p.cursor.is_some() && self.caret.is_some() && old.len() > p.messages.len() && old.iter().any(|m| new_all.contains(&m.mail_ref));
+        // A list of the copy can't go on with a page of the server.
+        let follows = !self.caret.as_ref().is_some_and(|c| c.starts_with(crate::kept::HERE)) && !p.reset && !p.stale && p.cursor.is_some() && self.caret.is_some() && old.len() > p.messages.len() && old.iter().any(|m| new_all.contains(&m.mail_ref));
         let latest = p.messages.last().map_or(i64::MIN, |m| m.arrived);
         self.mails = p.messages;
         self.rest = p.related;

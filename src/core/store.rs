@@ -60,12 +60,19 @@ pub struct Settings {
     /// 0 month, 1 week, 2 list.
     #[serde(rename = "vista_calendario")] pub calendar_view: usize,
     #[serde(rename = "ultimo_calendario")] pub latest_calendar: String,
+    /// The copy of the mail kept here (`offline/`): days, megabytes, minutes between two rounds, seconds before using it, and when it was last filled.
+    #[serde(rename = "copia")] pub offline: bool,
+    #[serde(rename = "copia_giorni")] pub offline_days: u32,
+    #[serde(rename = "copia_mb")] pub offline_mb: u32,
+    #[serde(rename = "copia_minuti")] pub offline_minutes: u32,
+    #[serde(rename = "copia_attesa")] pub offline_wait: u32,
+    #[serde(rename = "copia_del")] pub offline_at: i64,
     /// The message left half written, kept on the server under this name.
     pub a_meta: Option<String>,
 }
 impl Default for Settings {
     fn default() -> Self {
-        Settings { renderer: SOFTWARE.into(), folder: None, open_pdf: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, notices: true, calendar_notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), open_large: false, repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
+        Settings { renderer: SOFTWARE.into(), folder: None, open_pdf: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, offline: false, offline_days: 90, offline_mb: 500, offline_minutes: 10, offline_wait: 5, offline_at: 0, notices: true, calendar_notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), open_large: false, repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
     }
 }
 pub const SOFTWARE: &str = "software";

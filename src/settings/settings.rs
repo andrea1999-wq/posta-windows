@@ -10,7 +10,7 @@ pub fn open(a: &Rc<App>, which: &str) {
     sheet::slide(a, &format!("impostazioni/{k}"), before.strip_prefix("impostazioni/").map_or(0, |b| sections::way(b, k)));
     let ask = |l: &[(&str, &'static str)], redraw: fn(&Rc<App>)| for (via, k) in l { sheet::ask(a, via, k, redraw) };
     match k {
-        "aspetto" => look(a), "elenco" => list_look(a), "avvisi" => notices_tab(a), "calendario" => crate::alerts::open(a), "firme" => crate::signatures::open(a), "computer" => computer(a),
+        "aspetto" => look(a), "elenco" => list_look(a), "avvisi" => notices_tab(a), "calendario" => crate::alerts::open(a), "firme" => crate::signatures::open(a), "trasferimenti" => crate::transfer::open(a), "computer" => computer(a),
         "lettura" => { reading(a); ask(&[("api/pixel-allowed", "permessi"), ("api/image-domains", "domini")], reading) }
         "scrittura" => { writing(a); ask(&[("api/drives", "dischi")], writing) }
         "filtri" => { filters(a); ask(&[("api/spam", "spam"), ("api/topics", "argomenti"), ("api/star-rules", "regole")], filters) }
@@ -25,7 +25,7 @@ fn is_manager(a: &App) -> bool { a.p.borrow().io["manager"] == true }
 pub fn card(a: &App, k: &'static str) -> Card {
     // An older server doesn't say the role, and has no users to manage.
     let (manager, with_users) = (is_manager(a), a.p.borrow().io["role"].is_string());
-    let has = sections::Has { manager, users: with_users, alerts: pref(a, "calendarAlerts").is_object(), signatures: crate::choose::known(a) };
+    let has = sections::Has { manager, users: with_users, alerts: pref(a, "calendarAlerts").is_object(), signatures: crate::choose::known(a), transfers: crate::state::at_least(a.p.borrow().io["version"].as_str().unwrap_or(""), (1, 26)) };
     let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| sections::shown(x.id, &has)).collect();
     let mut c = Card::new(tr!("Impostazioni"));
     let ids: Vec<&'static str> = l.iter().map(|x| x.id).collect();
@@ -89,7 +89,7 @@ fn descrivi(r: &Value) -> String {
     list(&r["conditions"]).iter().map(|c| format!("{}: “{}”", p.iter().find(|x| x.0 == s(c, "in")).map_or("", |x| x.1.as_str()), s(c, "words"))).collect::<Vec<_>>().join(&if r["all"] == true { tr!(" e ") } else { tr!(" oppure ") })
 }
 fn rule(place: &str, words: &str) -> Value { json!({"all": true, "conditions": [{"in": place, "words": words.trim()}]}) }
-fn reading(a: &Rc<App>) {
+pub fn reading(a: &Rc<App>) {
     let (mut c, i) = (card(a, "lettura"), a.store.load());
     c.mistakes(); c.tab();
     yes(a, &mut c, tr!("Segna come letti i messaggi aperti"), String::new(), "markReadOnOpen", reading);
@@ -105,6 +105,7 @@ fn reading(a: &Rc<App>) {
         let add = |a: &Rc<App>| { let d = v("dominio").trim().to_string(); if !d.is_empty() { sheet::submit(a, "POST", "api/image-domains".into(), json!({"domain": d}), reading, |_, v| { put("domini", v); remove("dominio") }) } };
         c.field_submit("dominio", "", "example.com", "", add).icon_button("tasto2", "i_plus", tr!("Aggiungi"), add).caption(tr!("Vale anche per i sottodomini, mai per i messaggi che falliscono il controllo del mittente (DMARC)."));
     }
+    crate::offline::push(a, &mut c);
     c.tab(); c.heading(tr!("Salva gli allegati in")).caption(i.folder.clone().unwrap_or_else(crate::file::downloads).display().to_string());
     c.icon_button("tasto2", "i_folder", tr!("Scegli la cartella…"), |a| a.run(async { Ok(rfd::AsyncFileDialog::new().pick_folder().await.map(|f| f.path().to_path_buf())) }, |a, r| if let Ok(Some(d)) = r { a.store.change(|i| i.folder = Some(d)); if sheet::here("impostazioni/lettura") { reading(a) } }));
     if i.folder.is_some() { c.icon_button("tasto2", "", tr!("Torna a Download"), |a| { a.store.change(|i| i.folder = None); reading(a) }); }

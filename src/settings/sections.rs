@@ -5,16 +5,16 @@ use slint::Color;
 
 pub struct Section { pub id: &'static str, pub glyph: &'static str, pub hue: u32, /** A gap in the menu before it. */ pub gap: bool }
 const fn one(id: &'static str, glyph: &'static str, hue: u32, gap: bool) -> Section { Section { id, glyph, hue, gap } }
-pub const ALL: [Section; 13] = [
+pub const ALL: [Section; 14] = [
     one("aspetto", "i_palette", 0x8b5cf6, false), one("elenco", "i_list", 0x2563eb, false),
     one("lettura", "i_read", 0x0e7f9c, true), one("scrittura", "i_write", 0xc2570c, false), one("firme", "i_signature", 0x7e22ce, false), one("filtri", "i_filter", 0x15803d, false),
     one("avvisi", "i_bell", 0xdc2626, true), one("calendario", "i_calendar", 0x0f766e, false), one("computer", "i_computer", 0x475569, false), one("sicurezza", "i_shield", 0x4f46e5, false),
-    one("assistenti", "i_assistant", 0xbe185d, true), one("utenti", "i_people", 0xa21caf, false), one("accessi", "i_key", 0xa16207, false),
+    one("trasferimenti", "i_download", 0x0369a1, false), one("assistenti", "i_assistant", 0xbe185d, true), one("utenti", "i_people", 0xa21caf, false), one("accessi", "i_key", 0xa16207, false),
 ];
 pub fn label(k: &str) -> String {
     match k {
         "aspetto" => tr!("Aspetto"), "elenco" => tr!("Elenco"), "lettura" => tr!("Lettura"), "scrittura" => tr!("Scrittura"), "firme" => tr!("Firme"), "filtri" => tr!("Filtri"),
-        "avvisi" => tr!("Notifiche"), "calendario" => tr!("Calendario"), "computer" => tr!("Questo computer"), "sicurezza" => tr!("Sicurezza"), "assistenti" => tr!("Assistenti"), "utenti" => tr!("Utenti"), _ => tr!("Accessi e aggiornamenti"),
+        "avvisi" => tr!("Notifiche"), "calendario" => tr!("Calendario"), "computer" => tr!("Questo computer"), "sicurezza" => tr!("Sicurezza"), "trasferimenti" => tr!("Esporta e importa"), "assistenti" => tr!("Assistenti"), "utenti" => tr!("Utenti"), _ => tr!("Accessi e aggiornamenti"),
     }
 }
 pub fn about(k: &str) -> String {
@@ -22,15 +22,15 @@ pub fn about(k: &str) -> String {
         "aspetto" => tr!("Tema, colore, dimensioni e lingua"), "elenco" => tr!("Come si vedono i messaggi e il menu"), "lettura" => tr!("Immagini, pixel e allegati di ciò che ricevi"),
         "scrittura" => tr!("Invio, pixel di lettura e file grandi"), "firme" => tr!("Con foto, colori e icone, per tutte le caselle o per una"), "filtri" => tr!("Gruppi, categorie, contrassegni e spam"), "avvisi" => tr!("Quando avvisarti della posta e che cosa mostrare"),
         "calendario" => tr!("Notifiche degli appuntamenti, promemoria e inviti"),
-        "computer" => tr!("Avvio, server e uscita"), "sicurezza" => tr!("Password, verifica in due passaggi e passkey"), "assistenti" => tr!("Chi può usare la tua posta al posto tuo"),
+        "computer" => tr!("Avvio, server e uscita"), "sicurezza" => tr!("Password, verifica in due passaggi e passkey"), "trasferimenti" => tr!("La posta di una casella in un file, e viceversa"), "assistenti" => tr!("Chi può usare la tua posta al posto tuo"),
         "utenti" => tr!("Chi usa questo server, chi lo gestisce e quanto può usare"),
         _ => tr!("Versione dell'app, Google e Microsoft"),
     }
 }
 /// What only some have: who runs the server, and what that server can do.
 #[derive(Default)]
-pub struct Has { pub manager: bool, pub users: bool, pub alerts: bool, pub signatures: bool }
-pub fn shown(k: &str, h: &Has) -> bool { match k { "utenti" => h.manager && h.users, "calendario" => h.alerts, "firme" => h.signatures, _ => true } }
+pub struct Has { pub manager: bool, pub users: bool, pub alerts: bool, pub signatures: bool, pub transfers: bool }
+pub fn shown(k: &str, h: &Has) -> bool { match k { "utenti" => h.manager && h.users, "calendario" => h.alerts, "firme" => h.signatures, "trasferimenti" => h.transfers, _ => true } }
 /// "posta" was the name of a section up to 1.16.
 pub fn find(k: &str) -> &'static Section { ALL.iter().find(|x| x.id == k).unwrap_or(&ALL[if k == "posta" { 2 } else { 0 }]) }
 /// Which way the page moves: 1 it comes in from the right, -1 from the left, 0 still.
@@ -52,9 +52,9 @@ mod tests {
     }
     #[test]
     fn who_sees_what() {
-        let all = || Has { manager: true, users: true, alerts: true, signatures: true };
+        let all = || Has { manager: true, users: true, alerts: true, signatures: true, transfers: true };
         assert!(ALL.iter().all(|x| shown(x.id, &all())) && shown("accessi", &Has::default()));
-        assert!(!shown("utenti", &Has { users: false, ..all() }) && !shown("utenti", &Has { manager: false, ..all() }) && !shown("calendario", &Has { alerts: false, ..all() }) && !shown("firme", &Has { signatures: false, ..all() }));
+        assert!(!shown("utenti", &Has { users: false, ..all() }) && !shown("utenti", &Has { manager: false, ..all() }) && !shown("calendario", &Has { alerts: false, ..all() }) && !shown("firme", &Has { signatures: false, ..all() }) && !shown("trasferimenti", &Has { transfers: false, ..all() }));
     }
     #[test]
     fn towards_the_chosen_one() { assert_eq!((way("aspetto", "filtri"), way("accessi", "elenco"), way("filtri", "filtri"), way("", "elenco")), (1, -1, 0, 0)) }

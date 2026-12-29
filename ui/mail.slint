@@ -108,7 +108,7 @@ export component MainWindow inherits Window {
     in property <int> preview-lines: 1; out property <length> row-tall: 66px + preview-lines * 16px;
     in property <[FolderEntry]> folders; in property <string> user-name; callback go(FolderEntry); callback folder-context(FolderEntry, length, length); callback footer(string);
     in property <[color]> tints; in property <[string]> tint-names; in property <int> tint: -1; in-out property <bool> tints-open; callback tint-chosen(int);
-    in property <[ListRow]> rows; in property <string> heading; in property <string> placeholder; in property <bool> upload; in property <bool> others; in property <bool> many; in property <bool> unread-only; in property <int> marked;
+    in property <[ListRow]> rows; in property <string> heading; in property <string> placeholder; in property <bool> upload; in property <bool> others; in property <bool> many; in property <bool> unread-only; in property <string> away; in property <int> marked;
     callback open(int, bool); callback mark(int); callback row-context(int, length, length); callback more-rows(); callback reload(); callback only-unread(); callback mark-all-read(); callback write-down(); callback group(string);
     in-out property <string> search; in-out property <bool> search-open; in property <[Suggestion]> suggestions; in property <[PopupEntry]> filters;
     callback searching(string); callback search-now(string); callback suggested(Suggestion); callback remove-recent(string); callback filter(string); callback close-search();
@@ -261,6 +261,7 @@ export component MainWindow inherits Window {
                         IconButton { glyph: "i_move"; hint: T.t("Sposta in…"); run => { group("sposta"); } }
                         IconButton { glyph: "i_delete"; hint: T.t("Elimina"); tint: C.danger; run => { group("elimina"); } } }
                     Rectangle { height: 2px; clip: true; background: C.border; if upload: Rectangle { width: 30%; x: (parent.width + self.width) * mod(animation-tick() / 1.1s, 1) - self.width; background: C.accent; } }
+                    if away != "": Rectangle { background: C.veil; HorizontalLayout { padding: 9px; padding-left: 18px; padding-right: 18px; spacing: 10px; VerticalLayout { alignment: center; Glyph { label: "i_warning"; measure: 15px; } } Text { text: away; font-size: 12.5px; color: C.caption; wrap: word-wrap; horizontal-stretch: 1; } } }
                     Rectangle { vertical-stretch: 1; clip: true;
                         if rows.length > 0: l := ListView { content-y <=> list-y; init => { list-height = self.visible-height; } changed visible-height => { list-height = self.visible-height; }
                             for r[i] in rows: MailRow { r: r; tall: row-tall; lines: preview-lines; group(q) => { group-action(r.group, q); } many: root.many; choosing: marked > 0; open(plus) => { buttons.focus(); root.open(i, plus); } mark => { root.mark(i); } right(x, y) => { row-context(i, x, y); } }

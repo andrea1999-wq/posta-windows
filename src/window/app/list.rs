@@ -20,19 +20,29 @@ impl App {
         if placeholder && let Some(p) = self.stash.load(&key, 7 * stash::DAY).and_then(|b| serde_json::from_slice::<state::Page>(&b).ok()) { self.arrives(&d, round, state::Page { stale: true, ..p }) }
         let (api, s) = (self.api.clone(), self.stash.clone());
         let (via, real) = (d.asked(None, quick, fresh, !placeholder), d.asked(None, false, false, false));
+        let kept = self.kept.clone();
         self.rt.spawn(async move {
-            let mut r = page(&api, &via).await;
+            // Too slow: the copy, while it goes on waiting.
+            let mut asked = Box::pin(page(&api, &via));
+            let mut r = match tokio::time::timeout(if kept.on() && !fresh { kept.wait() } else { Duration::from_secs(600) }, &mut asked).await { Ok(r) => r, Err(_) => { let d2 = d.clone(); then(move |a| if a.p.borrow().place == d2 { a.from_copy(true) }); asked.await } };
             let soon = matches!(&r, Ok(p) if p.stale);
             if soon { let (d2, p) = (d.clone(), r.as_ref().ok().cloned().unwrap_or_default()); then(move |a| a.arrives(&d2, round, p)); r = page(&api, &real).await }
-            if let Ok(p) = &r && !p.stale && let Ok(b) = serde_json::to_vec(p) { s.write_down(&key, &b, s.round()) }
+            if let Ok(p) = &r && !p.stale && let Ok(b) = serde_json::to_vec(p) { s.write_down(&key, &b, s.round()); kept.remember(p) }
             then(move |a| {
                 if a.p.borrow().place != d { return }
                 a.upload.set(false); a.f.set_upload(false);
-                match r { Ok(p) => { let lacking = !p.pending.is_empty() && !d.search.is_empty(); if let Some(e) = p.errors.first().and_then(|e| e["error"].as_str()) { a.of(e) } a.arrives(&d, round, p); if lacking { a.again() } }
-                    Err(Error::GoneOut) => a.gone_out(), Err(e) => { a.p.borrow_mut().arrival = true; a.draw(); a.notify(&e.explain(), Some((tr!("Riprova"), Box::new(|a| a.load(false, false))))) } }
+                match r { Ok(p) => { crate::offline::heard(a, false); let lacking = !p.pending.is_empty() && !d.search.is_empty(); if let Some(e) = p.errors.first().and_then(|e| e["error"].as_str()) { a.of(e) } a.arrives(&d, round, p); if lacking { a.again() } }
+                    Err(Error::GoneOut) => a.gone_out(), Err(e) if crate::kept::lost(&e) && a.from_copy(e.unreachable()) => {} Err(e) => { a.p.borrow_mut().arrival = true; a.draw(); a.notify(&e.explain(), Some((tr!("Riprova"), Box::new(|a| a.load(false, false))))) } }
                 if a.to_reload.replace(false) { a.load(false, false) }
             });
         });
+    }
+    /// The list as the copy has it; false if there is no copy. `gone`: it's the server that isn't there, not the service of the mailbox.
+    fn from_copy(self: &Rc<Self>, gone: bool) -> bool {
+        let (d, round, page) = { let p = self.p.borrow(); let Some(x) = self.kept.list(&p, &p.place, None) else { return false }; (p.place.clone(), p.round, x) };
+        if gone { crate::offline::heard(self, true) }
+        self.p.borrow_mut().arrival = true;
+        self.arrives(&d, round, page); true
     }
     pub(super) fn arrives(self: &Rc<Self>, d: &Where, round: u64, x: state::Page) {
         { let mut p = self.p.borrow_mut(); if p.place != *d { return } if p.round != round { drop(p); self.to_reload.set(true); return } p.first_page(x) }
@@ -41,6 +51,7 @@ impl App {
     pub(super) fn again(self: &Rc<Self>) {
         if self.upload.get() { return }
         let (d, c) = { let p = self.p.borrow(); let Some(c) = p.caret.clone() else { return }; (p.place.clone(), c) };
+        if c.starts_with(crate::kept::HERE) { let x = { let p = self.p.borrow(); self.kept.list(&p, &p.place, Some(&c)) }; self.p.borrow_mut().other_page(x.unwrap_or_default()); return self.draw() }
         self.upload.set(true); self.f.set_upload(true);
         let (api, via) = (self.api.clone(), d.asked(Some(&c), false, false, false));
         self.run(async move { page(&api, &via).await }, move |a, r| {

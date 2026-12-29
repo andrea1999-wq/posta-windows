@@ -15,9 +15,9 @@ impl App {
         else { self.follow_open() }
         self.draw();
         let (api, body) = (self.api.clone(), state::action_body(&mail_ref, &action));
-        let before = OnlyHere(before);
+        let (before, done, what) = (OnlyHere(before), mail_ref, action);
         self.run(async move { api.submit("POST", "api/messages/actions", body).await }, move |a, r| { let before = before; match r {
-            Ok(v) => { if let Some(d) = said { let u = v["undo"].as_array().cloned().unwrap_or_default(); a.notify(&d, (!u.is_empty()).then(|| (tr!("Annulla§disfa"), Box::new(move |a: &Rc<App>| a.cancel(u)) as Run))) } a.folders() }
+            Ok(v) => { a.kept.acted(&done, &what); if let Some(d) = said { let u = v["undo"].as_array().cloned().unwrap_or_default(); a.notify(&d, (!u.is_empty()).then(|| (tr!("Annulla§disfa"), Box::new(move |a: &Rc<App>| a.cancel(u)) as Run))) } a.folders() }
             Err(e) => { a.p.borrow_mut().come_back(before.0); a.follow_open(); a.draw(); a.mistake(&e) }
         } });
     }

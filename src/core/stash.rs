@@ -6,19 +6,32 @@ use std::{collections::HashMap, hash::{DefaultHasher, Hash, Hasher}, io::{Read, 
 
 pub const DAY: u64 = 86_400_000;
 const MAXIMUM: u64 = 150 << 20;
+/// The heaviest thing kept, unless asked otherwise.
 const CHOICE: usize = 6 << 20;
 /// Between one count of the folder and the next.
 const CONTA: u64 = 4 << 20;
 /// The same content again isn't written, unless the copy on disk is older than this: it must not expire while still right.
 const SAME_FOR: u64 = DAY;
 
-pub struct Stash { dir: PathBuf, key: LessSafeKey, names: hmac::Key, round: AtomicU64, written_all: AtomicU64, /** What was last written under each name, and when. */ written: Mutex<HashMap<String, (u64, u64)>> }
+pub struct Stash { dir: PathBuf, key: LessSafeKey, names: hmac::Key, round: AtomicU64, written_all: AtomicU64, most: AtomicU64, heaviest: usize, /** What was last written under each name, and when. */ written: Mutex<HashMap<String, (u64, u64)>> }
 pub fn right_now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
 
 impl Stash {
     pub fn new(dir: PathBuf, k: [u8; 32]) -> Self {
         crate::store::reserved(&dir);
-        Stash { dir, key: LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &k).expect("32 byte")), names: hmac::Key::new(hmac::HMAC_SHA256, &k), round: AtomicU64::new(0), written_all: AtomicU64::new(CONTA), written: Mutex::default() }
+        Stash { dir, key: LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &k).expect("32 byte")), names: hmac::Key::new(hmac::HMAC_SHA256, &k), round: AtomicU64::new(0), written_all: AtomicU64::new(CONTA), most: AtomicU64::new(MAXIMUM), heaviest: CHOICE, written: Mutex::default() }
+    }
+    pub fn large(self, heaviest: usize) -> Self { Stash { heaviest, ..self } }
+    /// How much it may take in all.
+    pub fn room(&self, most: u64) { self.most.store(most, Ordering::Relaxed); self.thin_out(most) }
+    pub fn used(&self) -> u64 { std::fs::read_dir(&self.dir).into_iter().flatten().flatten().filter_map(|f| Some(f.metadata().ok()?.len())).sum() }
+    pub fn nearly_full(&self) -> bool { self.used() > self.most.load(Ordering::Relaxed) / 100 * 88 }
+    pub fn has(&self, what_is: &str) -> bool { self.file(what_is).exists() }
+    pub fn forget(&self, what_is: &str) { let _ = std::fs::remove_file(self.file(what_is)); }
+    /// As if it were last used then: the oldest are the first to go.
+    pub fn write_as_of(&self, what_is: &str, light: &[u8], origin: u64, then: SystemTime) {
+        self.write_down(what_is, light, origin);
+        let _ = std::fs::File::options().append(true).open(self.file(what_is)).and_then(|f| f.set_modified(then));
     }
     /// Grows whenever everything is thrown away: what was being read before must not come back.
     pub fn round(&self) -> u64 { self.round.load(Ordering::SeqCst) }
@@ -57,13 +70,13 @@ impl Stash {
         // The lists and the mailboxes come back every couple of minutes, nearly always the same: no compressing, encrypting and writing for nothing.
         let (now, mark) = (right_now(), { let mut h = DefaultHasher::new(); light.hash(&mut h); h.finish() });
         if self.written.lock().unwrap().get(what_is).is_some_and(|&(m, t)| m == mark && now.saturating_sub(t) < SAME_FOR) && self.file(what_is).exists() { return }
-        let Some(b) = self.close(what_is, light, right_now()).filter(|b| b.len() <= CHOICE) else { return };
+        let Some(b) = self.close(what_is, light, right_now()).filter(|b| b.len() <= self.heaviest) else { return };
         if origin != self.round() { return }
         crate::store::write_down(&self.file(what_is), &b);
         // Emptied in the meantime: this one was old.
         if origin != self.round() { let _ = std::fs::remove_file(self.file(what_is)); return }
         self.written.lock().unwrap().insert(what_is.into(), (mark, now));
-        if self.written_all.fetch_add(b.len() as u64, Ordering::Relaxed) + b.len() as u64 > CONTA { self.written_all.store(0, Ordering::Relaxed); self.thin_out(MAXIMUM) }
+        if self.written_all.fetch_add(b.len() as u64, Ordering::Relaxed) + b.len() as u64 > CONTA { self.written_all.store(0, Ordering::Relaxed); self.thin_out(self.most.load(Ordering::Relaxed)) }
     }
     fn thin_out(&self, maximum: u64) {
         let l = std::fs::read_dir(&self.dir).into_iter().flatten().flatten().filter_map(|f| { let m = f.metadata().ok()?; Some((m.modified().ok()?, m.len(), f.path())) }).collect();
@@ -126,6 +139,16 @@ mod tests {
         s.empty_out();
         s.write_down("elenco", b"due", s.round());
         assert_eq!(s.load("elenco", DAY).unwrap(), b"due");
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test]
+    fn room_and_age() {
+        let d = crate::store::test_folder("spazio");
+        let s = Stash::new(d.clone(), [7; 32]);
+        for (n, k) in ["vecchia", "nuova"].iter().enumerate() { s.write_as_of(k, k.as_bytes(), s.round(), UNIX_EPOCH + Duration::from_secs(n as u64 + 1)) }
+        assert!(s.has("vecchia") && s.has("nuova") && s.used() > 0);
+        s.room(s.used() - 1); assert!(!s.has("vecchia") && s.has("nuova"));
+        s.forget("nuova"); assert!(!s.has("nuova") && s.used() == 0);
         std::fs::remove_dir_all(d).unwrap();
     }
     #[test]

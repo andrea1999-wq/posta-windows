@@ -59,6 +59,8 @@ Then type the address of your server. The app looks for new versions by itself, 
 - Tracking pixels are blocked, and an icon next to the sender says so.
 - Calendar, subscriptions, read receipts, all of Posta's settings.
 - It stays next to the clock and notifies you of new mail; the menu of the icon turns notifications off and on. Notifications can be the system's or Posta's own, coloured like the mailbox, with Mark as read, Reply and Delete. On Windows it can ask for Windows Hello.
+- Without the server you can still read and search the mail of the last days, if you turn it on: days and space are up to you.
+- Italian certified mail (PEC) shows the message inside the envelope; a mailbox can be exported to a file and imported from one.
 - Private: messages cannot run scripts or reach the network; what is kept on disk is encrypted.
 
 ## How the code is laid out
@@ -78,6 +80,8 @@ A folder for each component, with a README that says what every file does. No co
 | [`notices/`](src/notices/README.md) | Saying that mail has arrived. |
 | [`settings/`](src/settings/README.md) | The same sections as the web page and the Android app, plus “This computer”. |
 | [`signatures/`](src/signatures/README.md) | Signatures with pictures and icons, and which one goes where. |
+| [`offline/`](src/offline/README.md) | The copy of the last days, for when the server can’t be reached. |
+| [`transfer/`](src/transfer/README.md) | The mail of a mailbox to a file, and back. |
 | [`updates/`](src/updates/README.md) | New versions, from the GitHub releases. |
 
 ## Build it
@@ -142,6 +146,8 @@ Poi scrivi l'indirizzo del tuo server. L'app cerca da sola le versioni nuove, e 
 - I pixel di tracciamento sono bloccati, e un'icona accanto al mittente lo dice.
 - Calendario, iscrizioni, pixel di lettura, tutte le impostazioni di Posta.
 - Resta accanto all'orologio e avvisa della posta nuova; dal menu dell'icona gli avvisi si spengono e si riaccendono. Le notifiche possono essere quelle del sistema o quelle di Posta, del colore della casella, con Segna come letto, Rispondi ed Elimina. Su Windows può chiedere Windows Hello.
+- Anche senza server si leggono e si cercano le mail degli ultimi giorni, se lo accendi: giorni e spazio li scegli tu.
+- Delle PEC si vede il messaggio dentro la busta; una casella si esporta in un file e da un file si importa.
 - Privata: i messaggi non possono eseguire script né usare la rete; quello che resta su disco è cifrato.
 
 ## Com’è ordinato il codice
@@ -161,6 +167,8 @@ Una cartella per ogni componente, con un README che dice che cosa fa ogni file. 
 | [`notices/`](src/notices/README.md) | Dire che è arrivata posta. |
 | [`settings/`](src/settings/README.md) | Le stesse sezioni della pagina web e dell’app Android, più “Questo computer”. |
 | [`signatures/`](src/signatures/README.md) | Le firme con foto e icone, e quale va dove. |
+| [`offline/`](src/offline/README.md) | La copia degli ultimi giorni, per quando il server non si raggiunge. |
+| [`transfer/`](src/transfer/README.md) | La posta di una casella in un file, e viceversa. |
 | [`updates/`](src/updates/README.md) | Le versioni nuove, dalle release di GitHub. |
 
 ## Compilare

@@ -160,7 +160,7 @@ pub(super) async fn chosen_file() -> Outcome<Option<(String, Option<String>)>> {
 
 /// The words of the page's scripts, in the language of the program: a test looks for those left out.
 pub(super) fn words() -> Value {
-    macro_rules! words { ($($t:literal),* $(,)?) => { json!({ $($t: tr!($t)),* }) } }
+    macro_rules! words { ($($t:literal),* $(,)?) => { Value::Object([$(($t.to_string(), Value::from(tr!($t)))),*].into_iter().collect()) } }
     words![
         "Altro…", "Cambia foto", "Aggiungi foto", "Togli foto", "Larghezza della foto", "I tuoi modelli", "I tuoi dati",
         "Saluto, per esempio “Cordiali saluti”", "Aspetto", "Carattere", "Carattere normale", "Grandezza del testo", "Automatico",

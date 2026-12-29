@@ -69,11 +69,19 @@ impl App {
         *self.read.borrow_mut() = None; *self.invoice.borrow_mut() = None; self.other_way.set(false);
         let (api, s, mail_ref, k) = (self.api.clone(), self.stash.clone(), m.mail_ref.clone(), (way.is_none() && state::keepable(&m)).then(|| self.read_key(&m.mail_ref)));
         let r2 = mail_ref.clone();
+        let (kept, arrived) = (self.kept.clone(), crate::search::when(&m));
         self.run(async move {
             if let Some(v) = k.as_ref().and_then(|k| s.load(k, 30 * stash::DAY)).and_then(|b| serde_json::from_slice(&b).ok()) { return Ok(v) }
-            let g = s.round();
-            let mut v = api.load(&format!("api/message?{}{}", state::asked_for(&mail_ref), way.unwrap_or(""))).await?;
+            let (g, g2) = (s.round(), kept.stash.round());
+            let ask = async { let mut v = api.load(&format!("api/message?{}{}", state::asked_for(&mail_ref), way.unwrap_or(""))).await?;
             embed(&api, &mail_ref, &mut v).await;
+            // Without the message inside, the envelope can still be read.
+            let _ = crate::pec::open(&api, &mail_ref, &mut v, way == Some("&remote=1")).await; Ok(v) };
+            let copy = || kept.message(&mail_ref);
+            let v = match tokio::time::timeout(if way.is_none() && kept.has(&mail_ref) { kept.wait() } else { Duration::from_secs(600) }, ask).await {
+                Ok(Ok(v)) => v, Ok(Err(e)) => return if crate::kept::lost(&e) { copy().ok_or(e) } else { Err(e) }, Err(_) => return copy().ok_or(Error::Slow),
+            };
+            if way.is_none() { kept.put(&mail_ref, &v, arrived, g2) }
             if let Some(k) = k { s.write_down(&k, v.to_string().as_bytes(), g) }
             Ok(v)
         }, move |a, r| {
@@ -93,6 +101,7 @@ impl App {
         if let Some(t) = d["snoozedUntil"].as_str().and_then(dates::instant) { notes.push(hint("riporta", "i_alarm", tr!("Posticipato: torna nella posta in arrivo {0}.", dates::come_back(t)), c.get_accent(), tr!("Riporta ora"), String::new())) }
         if let Some(s) = d["spam"].as_array().filter(|s| !s.is_empty()) { notes.push(hint("spam", "i_shield_warning", s.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(" "), c.get_notification(), tr!("È spam"), tr!("Non è spam"))) }
         if let Some(k) = d["code"].as_str() { notes.push(hint("codice", "i_key", tr!("Codice: {0}", k), c.get_accent(), tr!("Copia"), String::new())) }
+        if d["pec"].is_object() { let bad = crate::pec::trouble(&d["pec"]); notes.push(hint("busta", if bad { "i_warning" } else { "i_help" }, crate::pec::label(&d["pec"]), if bad { c.get_danger() } else { c.get_muted() }, if d["other"].is_null() { String::new() } else if d["inside"] == true { tr!("Mostra la busta") } else { tr!("Nascondi la busta") }, String::new())) }
         if d["remoteContentBlocked"].as_i64().unwrap_or(0) > 0 {
             let domain = if d["allowlistSkipped"].is_null() { d["senderDomain"]["display"].as_str() } else { None };
             notes.push(hint("immagini", "i_no_images", tr!("Immagini esterne bloccate"), c.get_muted(), tr!("Mostra"), domain.map(|x| tr!("Sempre da {0}", x)).unwrap_or_default()));
@@ -149,6 +158,7 @@ impl App {
             ("riporta", _) => self.command("riporta", vec![r], 0.0, 0.0),
             ("spam", false) => self.command("spam", vec![r], 0.0, 0.0),
             ("spam", true) => self.submit("POST", "api/not-spam".into(), json!({"messages": [mail_ref]}), move |a, _| { a.of(&tr!("Fatto: ne terrò conto.")); a.load(false, false); a.show(n, Some("")) }),
+            ("busta", _) => { if let Some(d) = self.read.borrow_mut().as_mut() { crate::pec::turn(d) } self.draw_reading(); crate::invites::look(self) }
             ("codice", _) => { self.f.invoke_copy(d["code"].as_str().unwrap_or("").into()); self.of(&tr!("Copiato")) }
             ("immagini", false) => self.show(n, Some("&remote=1")),
             ("immagini", true) => self.submit("POST", "api/image-domains".into(), json!({"domain": d["senderDomain"]["domain"]}), move |a, _| { a.stash.empty_out(); a.show(n, None) }),
@@ -195,7 +205,8 @@ impl App {
         let (d, mail_ref) = (self.read.borrow(), self.current()?);
         let x = d.as_ref()?["attachments"].get(n)?;
         let which = match x["part"].as_str() { Some(p) => format!("part={}", q(p)), None => format!("index={}", x["index"].as_i64().unwrap_or(n as i64)) };
-        let via = format!("{}&{which}", state::asked_for(&mail_ref));
+        let inside = x["inside"].as_i64().map(|n| format!("&inside={n}")).unwrap_or_default();
+        let via = format!("{}&{which}{inside}", state::asked_for(&mail_ref));
         Some((mail_ref, file::safe_name(x["filename"].as_str().unwrap_or("")), via))
     }
     /// With a virus inside, only after a yes.
@@ -222,12 +233,12 @@ impl App {
     /// Into a folder, or only to look at it.
     pub(super) fn download(self: &Rc<Self>, n: usize, to: Option<std::path::PathBuf>, gone: bool) {
         let Some((mail_ref, label, via)) = self.about(n) else { return };
-        let api = self.api.clone();
+        let (api, kept) = (self.api.clone(), self.kept.clone());
         self.of(&tr!("Scarico {0}…", label));
         // Nothing opens by itself from the spam.
         let opens = file::opens(&label, &self.store.load()) && self.p.borrow().usage(&mail_ref.account_id, &mail_ref.folder) != "junk";
         let save = to.is_some();
-        self.run(async move { let b = api.byte(&format!("api/attachment?{via}")).await?; let r = match to { Some(d) => file::save_in(&d, &label, &b), None => file::keep_briefly(&label, &b) }; r.map_err(on_disk) }, move |a, r| match r {
+        self.run(async move { let b = kept.attachment(&api, &via).await?; let r = match to { Some(d) => file::save_in(&d, &label, &b), None => file::keep_briefly(&label, &b) }; r.map_err(on_disk) }, move |a, r| match r {
             Ok(f) if save => {
                 let d = f.parent().map(|p| p.to_path_buf()).unwrap_or_default(); let label = f.file_name().unwrap_or_default().to_string_lossy().to_string();
                 a.notify(&if gone { tr!("La cartella scelta non c’è più: {0} è in Download", label) } else { tr!("Salvato: {0}", label) }, Some((tr!("Apri la cartella"), Box::new(move |_| file::open(&d)))));

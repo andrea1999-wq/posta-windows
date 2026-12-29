@@ -79,6 +79,20 @@ mod walkthrough;
 mod net;
 #[path = "core/stash.rs"]
 mod stash;
+#[path = "offline/kept.rs"]
+mod kept;
+#[path = "offline/search.rs"]
+mod search;
+#[path = "offline/collect.rs"]
+mod collect;
+#[path = "offline/offline.rs"]
+mod offline;
+#[path = "reading/pec.rs"]
+mod pec;
+#[path = "transfer/files.rs"]
+mod files;
+#[path = "transfer/settings.rs"]
+mod transfer;
 #[path = "signatures/choose.rs"]
 mod choose;
 #[path = "signatures/settings.rs"]
@@ -169,7 +183,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(r) = r.upgrade() { let every = pace(a.still()); if r.interval() != every { r.set_interval(every) } }
     });
     let b = Rc::downgrade(&a);
-    guard.start(TimerMode::Repeated, Duration::from_secs(5), move || if let Some(a) = b.upgrade() { lock::watch(&a); a.watch_away(); update::BUSY.store(a.busy(), std::sync::atomic::Ordering::Relaxed) });
+    guard.start(TimerMode::Repeated, Duration::from_secs(5), move || if let Some(a) = b.upgrade() { lock::watch(&a); a.watch_away(); collect::tick(&a); update::BUSY.store(a.busy(), std::sync::atomic::Ordering::Relaxed) });
     slint::run_event_loop_until_quit()?;
     // Whatever is still going on must not keep the program open.
     std::process::exit(0)
