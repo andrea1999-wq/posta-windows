@@ -17,11 +17,38 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev > /dev/null
+      - run: python3 tests/folders.py
+        working-directory: app
+      - run: pip install -q --break-system-packages playwright && python3 tests/editor.py
+        working-directory: app
       - run: cargo test --locked --manifest-path app/Cargo.toml
       - run: scripts/strumenti.sh compilatore
       - run: node scripts/windows.mjs compila
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: compilato, path: uscita/compilato, retention-days: 7, if-no-files-found: error }
+  # Il programma gira da solo fra le sue schermate, contro un server finto, e ognuna viene fotografata.
+  schermate:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-22.04, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev libxkbcommon-x11-0 xvfb openbox imagemagick xdotool dbus dbus-x11 fonts-dejavu > /dev/null
+      - if: runner.os == 'Windows'
+        run: cargo test --locked --no-fail-fast
+      - run: cargo build --locked
+        if: always()
+      - if: always() && runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session bash tests/screenshots.sh
+      - if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: tests/screenshots.ps1
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "schermate-${{ matrix.os }}", path: app/foto, retention-days: 7 }
   # Sul sistema più vecchio che ha ciò che serve: così l'AppImage gira anche su quelli più nuovi.
   linux:
     runs-on: ubuntu-22.04
@@ -29,7 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev librsvg2-dev libxkbcommon-x11-0 desktop-file-utils patchelf file xvfb dbus dbus-x11 > /dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev librsvg2-dev libxkbcommon-x11-0 desktop-file-utils appstream patchelf file xvfb dbus dbus-x11 > /dev/null
       - run: node scripts/linux.mjs
       - name: Si apre e resta accesa
         run: |
@@ -60,7 +87,7 @@ jobs:
         with: { name: "foto-${{ matrix.nome }}", path: uscita/foto, retention-days: 7 }
   firma:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [compila, linux]
+    needs: [compila, linux, schermate]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: pubblicazione

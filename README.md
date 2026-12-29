@@ -26,7 +26,7 @@
 
 ## Install
 
-You need a Posta server: the app does nothing without one ([how to install it](https://github.com/andrea1999-wq/posta-api#installation)). 64-bit, no administrator rights.
+You need a Posta server: the app does nothing without one ([how to install it](https://github.com/andrea1999-wq/posta-webui#installation)). 64-bit, no administrator rights.
 
 - **Windows 10 and 11**: **[download the installer](https://github.com/andrea1999-wq/posta-windows/releases/latest)**, open it and type the address of your server. The signature is self-made, so SmartScreen warns the first time.
 - **Linux** (Ubuntu 22.04, Debian 12 or newer): from the [same page](https://github.com/andrea1999-wq/posta-windows/releases/latest) take the `.deb`, the `.rpm` or the Arch package and open it with your software installer. For the others there is the `.AppImage`: make it executable (`chmod +x Posta-*.AppImage`) and open it; it updates itself if it is in a folder you can write to.
@@ -35,15 +35,14 @@ From version 0.37 or earlier you sign in again once: the app is new.
 
 | The family | |
 |---|---|
-| [posta-api](https://github.com/andrea1999-wq/posta-api) | the server, with the installation guide |
-| [posta-webui](https://github.com/andrea1999-wq/posta-webui) | the interface, already included in the server |
+| [posta-webui](https://github.com/andrea1999-wq/posta-webui) | server and interface, with the installation guide |
 | **posta-windows** | the app for Windows and Linux (this one) · [download](https://github.com/andrea1999-wq/posta-windows/releases/latest) |
 | [posta-android](https://github.com/andrea1999-wq/posta-android) | the app for Android · [download](https://github.com/andrea1999-wq/posta-android/releases/latest) |
 | [posta-ios](https://github.com/andrea1999-wq/posta-ios) | the version for iPhone and iPad: from Safari to the Home Screen · [how to install it](https://github.com/andrea1999-wq/posta-ios#install) |
 
 ## What it does
 
-A native app: it draws its own screens and gets only the data from your server. It has [everything Posta does](https://github.com/andrea1999-wq/posta-api#everything-it-does); passkeys, registration and accepting an invitation to the server go through the browser. It adds:
+A native app: it draws its own screens and gets only the data from your server. It has [everything Posta does](https://github.com/andrea1999-wq/posta-webui#everything-it-does); passkeys, registration and accepting an invitation to the server go through the browser. It adds:
 
 | | |
 |---|---|
@@ -75,9 +74,9 @@ Without a key in `app/firma/`, building on your own PC creates one: keep it safe
 
 ## License
 
-AGPL-3.0. Part of [Posta](https://github.com/andrea1999-wq/posta-api), derived from [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
+AGPL-3.0. Part of [Posta](https://github.com/andrea1999-wq/posta-webui), derived from [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
 This app, the search filters, the recent searches, part of the fraud check and the adjustable interface size come from the work of [vinciraia99](https://github.com/vinciraia99), who maintains [a version of their own](https://github.com/vinciraia99/posta-webui).
-Found a security problem? [Report it privately](https://github.com/andrea1999-wq/posta-api/security/advisories/new).
+Found a security problem? [Report it privately](https://github.com/andrea1999-wq/posta-webui/security/advisories/new).
 
 ---
 
@@ -109,7 +108,7 @@ Found a security problem? [Report it privately](https://github.com/andrea1999-wq
 
 ## Installazione
 
-Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://github.com/andrea1999-wq/posta-api#installazione)). A 64 bit, senza permessi di amministratore.
+Serve un server di Posta: senza, l'app non fa nulla ([come si installa](https://github.com/andrea1999-wq/posta-webui#installazione)). A 64 bit, senza permessi di amministratore.
 
 - **Windows 10 e 11**: **[scarica l'installer](https://github.com/andrea1999-wq/posta-windows/releases/latest)**, aprilo e scrivi l'indirizzo del tuo server. La firma è fatta in casa, quindi SmartScreen avvisa la prima volta.
 - **Linux** (Ubuntu 22.04, Debian 12 o più recenti): dalla [stessa pagina](https://github.com/andrea1999-wq/posta-windows/releases/latest) prendi il pacchetto `.deb`, `.rpm` o Arch e aprilo con il programma che installa le app. Per gli altri c'è l'`.AppImage`: rendila eseguibile (`chmod +x Posta-*.AppImage`) e aprila; si aggiorna da sola se sta in una cartella in cui puoi scrivere.
@@ -118,15 +117,14 @@ Dalla versione 0.37 o precedenti si rifà l'accesso una volta: l'app è nuova.
 
 | La famiglia | |
 |---|---|
-| [posta-api](https://github.com/andrea1999-wq/posta-api) | il server, con la guida all’installazione |
-| [posta-webui](https://github.com/andrea1999-wq/posta-webui) | l’interfaccia, già compresa nel server |
+| [posta-webui](https://github.com/andrea1999-wq/posta-webui) | server e interfaccia, con la guida all’installazione |
 | **posta-windows** | l’app per Windows e Linux (questo) · [scarica](https://github.com/andrea1999-wq/posta-windows/releases/latest) |
 | [posta-android](https://github.com/andrea1999-wq/posta-android) | l’app per Android · [scarica](https://github.com/andrea1999-wq/posta-android/releases/latest) |
 | [posta-ios](https://github.com/andrea1999-wq/posta-ios) | la versione per iPhone e iPad: da Safari alla schermata Home · [come si installa](https://github.com/andrea1999-wq/posta-ios#installazione) |
 
 ## Che cosa fa
 
-Un'app nativa: disegna da sé le sue schermate e prende dal server solo i dati. Ha [tutto quello che fa Posta](https://github.com/andrea1999-wq/posta-api#tutto-quello-che-fa); passkey, registrazione e inviti al server si aprono nel browser. In più:
+Un'app nativa: disegna da sé le sue schermate e prende dal server solo i dati. Ha [tutto quello che fa Posta](https://github.com/andrea1999-wq/posta-webui#tutto-quello-che-fa); passkey, registrazione e inviti al server si aprono nel browser. In più:
 
 | | |
 |---|---|
@@ -158,6 +156,6 @@ Senza una chiave in `app/firma/`, compilando sul proprio PC se ne crea una: va c
 
 ## Licenza
 
-AGPL-3.0. Fa parte di [Posta](https://github.com/andrea1999-wq/posta-api), derivata da [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
+AGPL-3.0. Fa parte di [Posta](https://github.com/andrea1999-wq/posta-webui), derivata da [Ratatoskr](https://github.com/magnuspihl/Ratatoskr).
 Quest’app, i filtri e le ultime ricerche, parte del controllo antitruffa e la dimensione dell’interfaccia vengono dal lavoro di [vinciraia99](https://github.com/vinciraia99), che mantiene [una propria versione](https://github.com/vinciraia99/posta-webui).
-Un problema di sicurezza? [Segnalazione privata](https://github.com/andrea1999-wq/posta-api/security/advisories/new).
+Un problema di sicurezza? [Segnalazione privata](https://github.com/andrea1999-wq/posta-webui/security/advisories/new).

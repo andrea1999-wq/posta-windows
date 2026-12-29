@@ -3,14 +3,14 @@ import { Glyph, IconButton, Button, Field, Avatar, MenuEntry, Splitter, Dots } f
 import { ListView, ScrollView, Palette } from "std-widgets.slint";
 import { Sheet, Action, Piece, Meter, TabCard, SectionTab, CalendarItem, Day, Lock, G } from "sheet.slint";
 import { Notices, NoticeCard, NoticeLine } from "popup.slint";
-import { Write, Ready, Suggestion, Chip } from "compose.slint";
-export { Suggestion, Action, Piece, Meter, TabCard, CalendarItem, Day, Lock, G, Ready, Chip, Notices, NoticeCard, NoticeLine }
+import { Write, Ready, Suggestion, Chip, TextLook } from "compose.slint";
+export { Suggestion, Action, Piece, Meter, TabCard, CalendarItem, Day, Lock, G, Ready, Chip, TextLook, Notices, NoticeCard, NoticeLine }
 export { C, T, I }
 
 export struct FolderEntry { variant: string, id: string, mail-folder: string, glyph: string, label: string, number: int, chosen: bool, red: bool, indent: int, tint: color, opened: bool,
     // Where it stands in the card of its mailbox: 0 none, 1 alone, 2 first, 3 in between, 4 last.
     card: int, fresh: bool, leaving: bool }
-export struct ListRow { key: string, who: string, subject-line: string, preview: string, data: string, how-many: int, is-read: bool, star: bool, answer: bool, attachments: bool, draft: bool, suspicious: bool, initials: string, tint: color, photo: image, mailbox: color, chosen: bool, marked-one: bool,
+export struct ListRow { key: string, who: string, subject-line: string, preview: string, data: string, how-many: int, is-read: bool, star: bool, answer: bool, attachments: bool, draft: bool, suspicious: bool, initials: string, tint: color, photo: image, mailbox: color, logo: string, chosen: bool, marked-one: bool,
     // On the first row of a group: which one, its name and how many.
     group: string, group-label: string, group-count: int, fresh: bool, leaving: bool }
 export struct ThreadEntry { key: string, who: string, a: string, data: string, preview: string, initials: string, tint: color, photo: image, is-read: bool }
@@ -47,7 +47,6 @@ component MailRow inherits Rectangle {
         }
         VerticalLayout { spacing: 2px; alignment: center; horizontal-stretch: 1;
             HorizontalLayout { spacing: 6px;
-                if many: Rectangle { width: 3px; border-radius: 1.5px; background: r.mailbox; }
                 if r.draft: Text { text: T.t("Bozza"); color: C.danger; font-weight: C.semi; font-size: 14px; }
                 Text { text: r.who; font-size: 15px; font-weight: r.is-read ? C.plain : C.strong; color: C.caption; overflow: elide; horizontal-stretch: 1; min-width: 20px; }
                 if r.how-many > 1: Text { text: r.how-many; font-size: 12px; color: C.muted; vertical-alignment: center; }
@@ -59,6 +58,8 @@ component MailRow inherits Rectangle {
             HorizontalLayout { spacing: 6px;
                 if r.suspicious: VerticalLayout { alignment: center; Glyph { label: "i_shield_warning"; measure: 14px; tint: C.notification; } }
                 Text { text: r.subject-line; font-size: 14.5px; font-weight: r.is-read ? C.plain : C.strong; color: C.caption; overflow: elide; horizontal-stretch: 1; min-width: 20px; }
+                // Whose mailbox it is, as on the site and on Android: the logo of its service, in its colour.
+                if many && r.logo != "": VerticalLayout { alignment: center; Glyph { label: r.logo; measure: 16px; tint: r.mailbox; } }
             }
             if lines > 0: Text { text: r.preview; height: lines * 19px; font-size: 13.5px; color: C.muted; wrap: lines > 1 ? word-wrap : no-wrap; overflow: elide; min-width: 20px; }
         }
@@ -120,7 +121,7 @@ export component MainWindow inherits Window {
     in property <Notice> notice; in-out property <bool> notice-open; callback notice-tap();
     // Whether the computer itself is in the dark.
     out property <bool> pc-dark: Palette.color-scheme == ColorScheme.dark; callback pc-changed(); changed pc-dark => { pc-changed(); }
-    callback icon-button(string, bool, bool) -> bool;
+    callback icon-button(string, bool) -> bool;
     public function continue-search() { search-open = true; c.to-end(); }
     public function focus-search() { search-open = true; c.take-focus(); }
     public function focus-list() { buttons.focus(); }
@@ -135,8 +136,9 @@ export component MainWindow inherits Window {
     in-out property <bool> sheet-open; in property <string> sheet-title; in property <bool> sheet-back; in property <bool> sheet-wide; in property <bool> sheet-busy; in property <int> sheet-round; /** For the tests: how far down the page is. */ in-out property <length> sheet-down; in property <[TabCard]> sheet-cards; in property <[Piece]> sheet-above; in property <[Piece]> sheet-footer;
     in property <[SectionTab]> sheet-sections; in property <int> sheet-section; in property <[TabCard]> sheet-leaving; in property <int> sheet-left; in property <int> sheet-way;
     callback sheet-action(string, string, length, length); callback sheet-typed(string, string); callback sheet-close();
-    // The message being written (src/composer.rs).
-    in-out property <bool> composing; in-out property <string> s-a; in-out property <string> s-cc; in-out property <string> s-ccn; in property <[Chip]> s-a-chips; in property <[Chip]> s-cc-chips; in property <[Chip]> s-ccn-chips; /** A menu (1) or a question (2) is drawn over the text, inside its page. */ in property <int> s-veil; in-out property <string> s-subject; in-out property <bool> s-more; in property <string> s-from; in property <string> s-title; in property <string> s-state; in property <string> s-weight; in property <bool> s-too-heavy; in property <int> s-pixel; in property <bool> s-eye; in property <bool> s-frozen; in property <bool> s-ready; in property <[Suggestion]> s-suggestions; in property <[Ready]> s-attachments;
+    // The message being written (src/writing/composer/).
+    in-out property <bool> repaint; in property <TextLook> s-look;
+    in-out property <bool> composing; in property <bool> s-signing; in property <bool> s-template; in property <bool> s-signs; in-out property <string> s-a; in-out property <string> s-cc; in-out property <string> s-ccn; in property <[Chip]> s-a-chips; in property <[Chip]> s-cc-chips; in property <[Chip]> s-ccn-chips; /** A menu (1) or a question (2) is drawn over the text, inside its page. */ in property <int> s-veil; in-out property <string> s-subject; in-out property <bool> s-more; in property <string> s-from; in property <string> s-title; in property <string> s-state; in property <string> s-weight; in property <bool> s-too-heavy; in property <int> s-pixel; in property <bool> s-eye; in property <bool> s-frozen; in property <bool> s-ready; in property <[Suggestion]> s-suggestions; in property <[Ready]> s-attachments;
     callback s-action(string, length, length); callback s-typed(string, string); callback s-contact(string); callback s-remove(int);
     // A menu of ours that comes down over the text pushes it, instead of making it vanish.
     property <length> pushed: menu-is-open && menu-sx + 260px > sc.text-x && menu-top < sc.text-y + sc.text-h ? max(0px, menu-top + menu-height + 8px - sc.text-y) : 0px;
@@ -186,7 +188,7 @@ export component MainWindow inherits Window {
     // ---- the mail ----
     buttons := FocusScope {
         visible: screen == "posta";
-        key-pressed(e) => { return icon-button(e.text, e.modifiers.control, e.modifiers.shift) ? accept : reject; }
+        key-pressed(e) => { return icon-button(e.text, e.modifiers.control) ? accept : reject; }
         HorizontalLayout { x: 0; y: 0; width: root.width; height: root.height;
             // folders
             Rectangle { width: menu-w; background: C.bottom;
@@ -309,7 +311,7 @@ export component MainWindow inherits Window {
     }
 
     sc := Write { visible: screen == "posta" && composing; x: menu-w + 7px; width: root.width - self.x; height: root.height;
-        a <=> s-a; cc <=> s-cc; ccn <=> s-ccn; a-chips: s-a-chips; cc-chips: s-cc-chips; ccn-chips: s-ccn-chips; subject-line <=> s-subject; rest <=> s-more; origin: s-from; heading: s-title; status: s-state; weight: s-weight; too-heavy: s-too-heavy; pixel: s-pixel; eye: s-eye; still: s-frozen; suggestions: s-suggestions; attachments: s-attachments;
+        look: s-look; signing: s-signing; template: s-template; signs: s-signs; a <=> s-a; cc <=> s-cc; ccn <=> s-ccn; a-chips: s-a-chips; cc-chips: s-cc-chips; ccn-chips: s-ccn-chips; subject-line <=> s-subject; rest <=> s-more; origin: s-from; heading: s-title; status: s-state; weight: s-weight; too-heavy: s-too-heavy; pixel: s-pixel; eye: s-eye; still: s-frozen; suggestions: s-suggestions; attachments: s-attachments;
         run(q, x, y) => { s-action(q, x, y); } written(q, t) => { s-typed(q, t); } contact(t) => { s-contact(t); } remove(n) => { s-remove(n); } }
     if screen == "posta" && sheet-open: Sheet { property <float> k: 0; init => { k = 1; sheet-down = self.down; } animate k { duration: 200ms; easing: ease-out; } opacity: k; x: menu-w + 7px + (1 - k) * 36px; width: root.width - menu-w - 7px; height: root.height;
         heading: sheet-title; back: sheet-back; wide: sheet-wide; waiting: sheet-busy; cards: sheet-cards; above: sheet-above; footer: sheet-footer; run(a, b, x, y) => { sheet-action(a, b, x, y); } written(a, b) => { sheet-typed(a, b); } close => { sheet-close(); } round: sheet-round;
@@ -339,4 +341,6 @@ export component MainWindow inherits Window {
                 Text { text: question; font-size: 19px; font-weight: C.bold; letter-spacing: -0.19px; color: C.caption; wrap: word-wrap; }
                 Text { text: question-text; font-size: 14px; color: C.text2; wrap: word-wrap; }
                 HorizontalLayout { spacing: 10px; padding-top: 8px; Button { caption: T.t("Annulla"); primary: false; horizontal-stretch: 1; run => { question-open = false; answer(false); } } Button { caption: question-yes; red: question-danger; horizontal-stretch: 1; run => { question-open = false; answer(true); } } } } } }
+    // Nothing to see: it changes, so the whole window is painted again (`uncovered` in src/reading/page.rs).
+    Rectangle { width: 100%; height: 100%; background: root.repaint ? #ffffff00 : #00000000; }
 }

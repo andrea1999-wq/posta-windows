@@ -1,4 +1,4 @@
-"""Tries src/pinch.js in a real browser: python with Playwright, from the root of the repo."""
+"""Tries src/reading/pinch.js in a real browser: python with Playwright, from the root of the repo."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -6,7 +6,7 @@ PAGE = """<!doctype html><html><head><meta http-equiv="Content-Security-Policy" 
 <posta-header><template shadowrootmode="open"><div id="h" style="height:120px">Header</div></template></posta-header><div style="position:relative!important;contain:layout!important;overflow-x:auto!important"><div data-zoom="1.1" style="box-sizing:border-box!important;margin:0 auto!important;padding:18px 24px 84px!important;zoom:1.1"><p id="t">Some words of the message, long enough to go on a second line in a narrow window, and then further.</p><div id="b" style="max-width:100%;width:900px;height:1500px;background:#ccc"></div><script>window.broken=1</script></div></div></body></html>"""
 with sync_playwright() as w:
     b = w.chromium.launch(); p = b.new_page(viewport={'width': 500, 'height': 600})
-    p.add_init_script(Path('src/pinch.js').read_text())
+    p.add_init_script(Path('src/reading/pinch.js').read_text())
     p.route('**/*', lambda r: r.fulfill(body=PAGE, content_type='text/html')); p.goto('http://prova.test/')
     s = p.context.new_cdp_session(p)
     size = lambda: p.evaluate("(()=>{const q=i=>document.getElementById(i).getBoundingClientRect(),h=document.querySelector('posta-header').shadowRoot.getElementById('h').getBoundingClientRect();return {b:q('b').width,top:q('b').top,left:q('b').left,h:h.width,hh:h.height,page:visualViewport.scale,dpr:devicePixelRatio,sw:document.documentElement.scrollWidth}})()")

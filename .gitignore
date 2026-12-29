@@ -28,8 +28,10 @@ client_secret*.json
 
 server/target/
 app/target/
+app/foto*/
+__pycache__/
 
-# Chiavi di firma e pacchetti: mai nel repo
+# Signing keys and packages: never in the repo
 android/firma
 app/firma
 uscita/

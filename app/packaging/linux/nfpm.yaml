@@ -16,6 +16,7 @@ contents:
   - { src: "../uscita/kind-${KIND}", dst: /usr/lib/posta-app/kind, expand: true, file_info: { mode: 0644 } }
   - { src: packaging/linux/it.posta.app.policy, dst: /usr/share/polkit-1/actions/it.posta.app.policy, file_info: { mode: 0644 } }
   - { src: packaging/linux/posta-app.desktop, dst: /usr/share/applications/posta-app.desktop, file_info: { mode: 0644 } }
+  - { src: packaging/linux/it.posta.app.metainfo.xml, dst: /usr/share/metainfo/it.posta.app.metainfo.xml, file_info: { mode: 0644 } }
   - { src: icons/icon-256.png, dst: /usr/share/icons/hicolor/256x256/apps/posta-app.png, file_info: { mode: 0644 } }
   - { src: ../LICENSE, dst: /usr/share/licenses/posta-app/LICENSE, file_info: { mode: 0644 } }
 overrides:

@@ -4,6 +4,8 @@ import { Glyph, IconButton, Button, Avatar } from "parts.slint";
 
 export struct Suggestion { variant: string, caption: string, hint: string, initials: string, tint: color, photo: image }
 export struct Chip { label: string, address: string, wrong: bool }
+/** How the text at the cursor looks: the bar shows it. */
+export struct TextLook { font: string, size: string, bold: bool, italic: bool, underline: bool, strike: bool, align: string, title: bool, table: bool, /** How wide the picture chosen is; empty: there is none. */ photo: string, place: string }
 export struct Ready { label: string, weight: string, glyph: string }
 
 component Row inherits Rectangle {
@@ -20,7 +22,7 @@ component Row inherits Rectangle {
     }
     Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; }
 }
-/** Addresses: each one, once written, is a box with its own ×. As web/src/components/Recipients.tsx. */
+/** Addresses: each one, once written, is a box with its own ×. As web/src/writing/components/Recipients.tsx. */
 component People inherits Rectangle {
     in property <string> label; in property <string> name; in-out property <string> caption <=> i.text; in property <[Chip]> chips; in property <bool> still; in property <bool> proposing;
     // Who gets the keyboard: `turn` changes every time it's asked.
@@ -57,7 +59,22 @@ component People inherits Rectangle {
     }
     Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; }
 }
+/** A button that says what is chosen now, and opens the others. */
+component Pick inherits Rectangle {
+    in property <string> caption; in property <string> hint; in property <bool> still; callback run();
+    height: 36px; border-radius: 12px; background: t.has-hover && !still ? C.above : C.veil; opacity: still ? 0.4 : 1;
+    accessible-role: button; accessible-label: hint + ": " + caption; accessible-action-default => { run(); }
+    t := TouchArea { enabled: !still; mouse-cursor: pointer; clicked => { run(); } }
+    f := FocusScope { enabled: !still; focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { run(); return accept; } return reject; } }
+    if f.has-focus: Rectangle { border-radius: parent.border-radius; border-width: 2px; border-color: C.accent; }
+    HorizontalLayout { padding-left: 11px; padding-right: 7px; spacing: 3px;
+        Text { text: caption; font-size: 13.5px; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+        VerticalLayout { alignment: center; Glyph { label: "i_down"; measure: 13px; } } }
+}
 export component Write inherits Rectangle {
+    in property <TextLook> look;
+    /** `signing`: a signature is being made, not a message; `template`: a model of one; `signs`: there are some to choose. */
+    in property <bool> signing; in property <bool> template; in property <bool> signs;
     in-out property <string> a; in-out property <string> cc; in-out property <string> ccn; in property <[Chip]> a-chips; in property <[Chip]> cc-chips; in property <[Chip]> ccn-chips; in-out property <string> subject-line <=> ro.caption; in-out property <bool> rest; in property <string> origin; in property <string> heading; in property <string> status; in property <string> weight; in property <bool> too-heavy; in property <int> pixel; in property <bool> eye; in property <bool> still; in property <[Suggestion]> suggestions; in property <[Ready]> attachments;
     callback run(string, length, length); callback written(string, string); callback contact(string); callback remove(int);
     out property <length> text-x: spot.absolute-position.x; out property <length> text-y: spot.absolute-position.y; out property <length> text-w: spot.width; out property <length> text-h: spot.height;
@@ -71,20 +88,20 @@ export component Write inherits Rectangle {
         HorizontalLayout { height: 56px; padding-left: 22px; padding-right: 12px; spacing: 6px;
             Text { text: heading; font-size: 18px; font-weight: C.bold; letter-spacing: -0.18px; color: C.caption; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
             Text { text: status; font-size: 13px; color: C.muted; vertical-alignment: center; }
-            VerticalLayout { alignment: center; IconButton { glyph: "i_drafts"; hint: T.t("Salva bozza"); disabled: still; run => { root.run("bozza", 0, 0); } } }
+            if !signing: VerticalLayout { alignment: center; IconButton { glyph: "i_drafts"; hint: T.t("Salva bozza"); disabled: still; run => { root.run("bozza", 0, 0); } } }
             VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Chiudi"); run => { root.run("chiudi", 0, 0); } } } }
-        Rectangle { height: 44px;
+        if !signing: Rectangle { height: 44px;
             HorizontalLayout { padding-left: 22px; padding-right: 14px; spacing: 10px;
                 Text { text: T.t("Da"); width: 66px; font-size: 14px; color: C.muted; vertical-alignment: center; }
                 d := Rectangle { horizontal-stretch: 1; dt := TouchArea { mouse-cursor: pointer; clicked => { root.run("da", d.absolute-position.x, d.absolute-position.y + 40px); } }
                     HorizontalLayout { alignment: start; spacing: 7px; Text { text: origin; font-size: 15px; color: C.caption; vertical-alignment: center; overflow: elide; } VerticalLayout { alignment: center; Glyph { label: "i_down"; measure: 14px; } } } } }
             Rectangle { y: parent.height - 1px; x: 22px; width: parent.width - 44px; height: 1px; background: C.border; } }
-        People { name: "a"; label: T.t("A"); still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: a-chips; caption <=> a; written => { root.pick = 0; root.written("a", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("a"); }
+        if !signing: People { name: "a"; label: T.t("A"); still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: a-chips; caption <=> a; written => { root.pick = 0; root.written("a", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("a"); }
             if !rest: VerticalLayout { alignment: start; padding-top: 8px; Rectangle { height: 28px; border-radius: 14px; background: ct.has-hover ? C.veil : transparent; accessible-role: button; accessible-label: T.t("Cc/Ccn"); accessible-action-default => { rest = true; root.take-focus("cc"); }
                 HorizontalLayout { padding-left: 10px; padding-right: 10px; Text { text: T.t("Cc/Ccn"); font-size: 14px; font-weight: C.semi; color: C.accent; vertical-alignment: center; } }
                 ct := TouchArea { mouse-cursor: pointer; clicked => { rest = true; root.take-focus("cc"); } } } } }
-        if rest: People { name: "cc"; label: "Cc"; still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: cc-chips; caption <=> cc; written => { root.pick = 0; root.written("cc", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("cc"); } }
-        if rest: People { name: "ccn"; label: T.t("Ccn"); still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: ccn-chips; caption <=> ccn; written => { root.pick = 0; root.written("ccn", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("ccn"); } }
+        if rest && !signing: People { name: "cc"; label: "Cc"; still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: cc-chips; caption <=> cc; written => { root.pick = 0; root.written("cc", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("cc"); } }
+        if rest && !signing: People { name: "ccn"; label: T.t("Ccn"); still: still; want: want; turn: turn; proposing: suggestions.length > 0; chips: ccn-chips; caption <=> ccn; written => { root.pick = 0; root.written("ccn", self.caption); } run(q) => { root.run(q, 0, 0); } step(d) => { root.choose(d); } accept-one => { root.go-on("ccn"); } }
         // They push the rest down instead of covering it: the text is in a window of its own, always on top.
         for s[i] in suggestions: Rectangle { height: 42px; background: t.has-hover || i == root.pick ? C.above : transparent;
             t := TouchArea { mouse-cursor: pointer; clicked => { contact(s.hint != "" ? s.hint : s.caption); } }
@@ -92,19 +109,46 @@ export component Write inherits Rectangle {
                 VerticalLayout { alignment: center; Avatar { measure: 28px; initials: s.initials; tint: s.tint; photo: s.photo; } }
                 Text { text: s.caption; font-size: 14px; color: C.caption; vertical-alignment: center; overflow: elide; }
                 Text { text: s.hint; font-size: 13px; color: C.muted; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } } }
-        ro := Row { label: T.t("Oggetto"); still: still; written => { root.written("oggetto", self.caption); } forward => { root.run("testo", 0, 0); } }
-        HorizontalLayout { height: 42px; padding-left: 16px; padding-right: 14px; spacing: 1px; alignment: start;
-            for z in [{ i: "i_bold", n: T.t("Grassetto"), f: "bold" }, { i: "i_italic", n: T.t("Corsivo"), f: "italic" }, { i: "i_underline", n: T.t("Sottolineato"), f: "underline" }, { i: "i_strike", n: T.t("Barrato"), f: "strikeThrough" }, { i: "i_dots", n: T.t("Elenco puntato"), f: "insertUnorderedList" }, { i: "i_numbers", n: T.t("Elenco numerato"), f: "insertOrderedList" }, { i: "i_quote", n: T.t("Citazione"), f: "cita" }, { i: "i_link", n: T.t("Collegamento"), f: "link" }, { i: "i_clean", n: T.t("Togli la formattazione"), f: "removeFormat" }]: VerticalLayout { alignment: center; IconButton { glyph: z.i; hint: z.n; inner: 17px; disabled: still; run => { root.run("stile " + z.f, self.absolute-position.x, self.absolute-position.y + 40px); } } } }
+        ro := Row { label: signing ? T.t("Nome") : T.t("Oggetto"); still: still; written => { root.written("oggetto", self.caption); } forward => { root.run("testo", 0, 0); } }
+        // On as many lines as needed.
+        Rectangle { vertical-stretch: 0; min-height: 40px; HorizontalLayout { padding-left: 16px; padding-right: 14px; FlexboxLayout { horizontal-stretch: 1; padding-top: 2px; padding-bottom: 2px; spacing: 1px;
+            Pick { caption: look.font != "" ? look.font : T.t("Carattere"); hint: T.t("Carattere"); width: 128px; still: still; run => { root.run("stile carattere", self.absolute-position.x, 0); } }
+            Pick { caption: look.size != "" ? look.size : "–"; hint: T.t("Grandezza del testo"); width: 62px; still: still; run => { root.run("stile grandezza", self.absolute-position.x, 0); } }
+            for z in [
+                { i: "i_heading", n: T.t("Titolo"), f: "titolo", on: look.title },
+                { i: "i_bold", n: T.t("Grassetto"), f: "bold", on: look.bold }, { i: "i_italic", n: T.t("Corsivo"), f: "italic", on: look.italic }, { i: "i_underline", n: T.t("Sottolineato"), f: "underline", on: look.underline }, { i: "i_strike", n: T.t("Barrato"), f: "strikeThrough", on: look.strike },
+                { i: "i_text_color", n: T.t("Colore del testo"), f: "colore", on: false }, { i: "i_marker", n: T.t("Evidenziatore"), f: "evidenziatore", on: false },
+                { i: look.align == "center" ? "i_align_center" : look.align == "right" ? "i_align_right" : look.align == "justify" ? "i_align_justify" : "i_align_left", n: T.t("Allineamento e rientri"), f: "allinea", on: false },
+                { i: "i_dots", n: T.t("Elenco puntato"), f: "insertUnorderedList", on: false }, { i: "i_numbers", n: T.t("Elenco numerato"), f: "insertOrderedList", on: false }, { i: "i_quote", n: T.t("Citazione"), f: "cita", on: false }, { i: "i_link", n: T.t("Collegamento"), f: "link", on: false },
+                { i: "i_image", n: T.t("Immagine nel testo"), f: "immagine", on: false }, { i: "i_table", n: T.t("Tabella"), f: "tabella", on: look.table }, { i: "i_line", n: T.t("Linea"), f: "linea", on: false }, { i: "i_clean", n: T.t("Togli la formattazione"), f: "removeFormat", on: false }]:
+                IconButton { glyph: z.i; hint: z.n; inner: 17px; lit: z.on; disabled: still; run => { root.run("stile " + z.f, self.absolute-position.x, 0); } } } } }
+        // What can be done to the picture chosen.
+        if look.photo != "": Rectangle { height: 40px; HorizontalLayout { padding-left: 16px; padding-right: 22px; padding-bottom: 4px; spacing: 1px;
+            Pick { caption: look.photo + " px"; hint: T.t("Larghezza dell’immagine"); width: 100px; still: still; run => { root.run("stile foto", self.absolute-position.x, 0); } }
+            for z in [
+                { i: "i_align_left", n: T.t("Su una riga sua, a sinistra"), f: "left" }, { i: "i_align_center", n: T.t("Su una riga sua, al centro"), f: "center" }, { i: "i_align_right", n: T.t("Su una riga sua, a destra"), f: "right" },
+                { i: "i_wrap_left", n: T.t("A sinistra, con il testo intorno"), f: "wrapLeft" }, { i: "i_wrap_right", n: T.t("A destra, con il testo intorno"), f: "wrapRight" }]:
+                IconButton { glyph: z.i; hint: z.n; inner: 17px; lit: look.place == z.f; disabled: still; run => { root.run("stile foto posto " + z.f, 0, 0); } }
+            IconButton { glyph: "i_text"; hint: T.t("Descrizione, per chi non vede l’immagine"); inner: 17px; disabled: still; run => { root.run("stile foto descrivi", 0, 0); } }
+            IconButton { glyph: "i_delete"; hint: T.t("Togli immagine"); inner: 17px; disabled: still; run => { root.run("stile foto togli", 0, 0); } }
+            Text { text: T.t("Tira gli angoli per ridimensionarla, trascinala per spostarla."); font-size: 13px; color: C.muted; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; } } }
         // Above the text: the menus of the buttons below open right over them.
         if attachments.length > 0: Rectangle { height: 48px; Flickable { content-width: to.preferred-width; to := HorizontalLayout { padding-left: 22px; padding-right: 22px; padding-top: 8px; spacing: 8px; alignment: start;
             for x[i] in attachments: Rectangle { border-radius: 14px; background: C.veil; HorizontalLayout { padding-left: 12px; padding-right: 3px; spacing: 8px;
                 VerticalLayout { alignment: center; Glyph { label: x.glyph; measure: 16px; } } Text { text: x.label; font-size: 13px; color: C.caption; vertical-alignment: center; max-width: 240px; overflow: elide; } Text { text: x.weight; font-size: 12px; color: C.muted; vertical-alignment: center; }
                 VerticalLayout { alignment: center; IconButton { glyph: "i_close"; hint: T.t("Togli"); inner: 14px; disabled: still; run => { remove(i); } } } } } } } }
         spot := Rectangle { vertical-stretch: 1; min-height: 90px; background: C.surface; }
-        HorizontalLayout { height: 64px; padding-left: 22px; padding-right: 14px; spacing: 8px;
+        if signing: HorizontalLayout { height: 64px; padding-left: 22px; padding-right: 14px; spacing: 8px;
+            VerticalLayout { alignment: center; Button { caption: T.t("Fatto"); glyph: "i_done"; disabled: still; run => { root.run("chiudi", 0, 0); } } }
+            VerticalLayout { alignment: center; Button { caption: T.t("Modelli"); glyph: "i_table"; primary: false; disabled: still; run => { root.run("modelli", 0, 0); } } }
+            VerticalLayout { alignment: center; Button { caption: T.t("Icone dei social"); glyph: "i_people"; primary: false; disabled: still; run => { root.run("social", 0, 0); } } }
+            if !template: VerticalLayout { alignment: center; Button { caption: T.t("Salva come modello"); glyph: "i_drafts"; primary: false; disabled: still; run => { root.run("modello", 0, 0); } } }
+            Rectangle { horizontal-stretch: 1; } }
+        if !signing: HorizontalLayout { height: 64px; padding-left: 22px; padding-right: 14px; spacing: 8px;
             VerticalLayout { alignment: center; Button { caption: T.t("Invia"); glyph: "i_send"; disabled: still; run => { root.run("invia", 0, 0); } } }
             VerticalLayout { alignment: center; IconButton { glyph: "i_clock"; hint: T.t("Invia più tardi"); disabled: still; run => { root.run("tardi", self.absolute-position.x, 0); } } }
             VerticalLayout { alignment: center; IconButton { glyph: "i_attachment"; hint: T.t("Allega file"); disabled: still; run => { root.run("allega", 0, 0); } } }
+            if signs: VerticalLayout { alignment: center; IconButton { glyph: "i_signature"; hint: T.t("Firma"); disabled: still; run => { root.run("firma", self.absolute-position.x, 0); } } }
             if eye: VerticalLayout { alignment: center; IconButton { glyph: pixel == 0 ? "i_eye_off" : "i_eye"; hint: T.t("Pixel di lettura"); lit: pixel > 0; disabled: still; run => { root.run("pixel", self.absolute-position.x, 0); } } }
             Text { text: weight; font-size: 13px; color: too-heavy ? C.danger : C.muted; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
             VerticalLayout { alignment: center; IconButton { glyph: "i_delete"; hint: T.t("Butta via"); run => { root.run("butta", 0, 0); } } } }

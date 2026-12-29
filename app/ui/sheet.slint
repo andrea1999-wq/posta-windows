@@ -12,10 +12,11 @@ export struct Piece { variant: string, id: string, glyph: string, caption: strin
 export struct TabCard { pieces: [Piece] }
 /** A section of the settings (src/sections.rs), with its own colour. */
 export struct SectionTab { id: string, glyph: string, caption: string, hint: string, tint: color, gap: bool }
-export struct CalendarItem { movable: bool, id: string, heading: string, tint: color }
+/** `moves`: it can be dragged. */
+export struct CalendarItem { id: string, heading: string, tint: color, moves: bool }
 export struct Day { id: string, number: int, label: string, today: bool, chosen-one: bool, outside: bool, engagements: [CalendarItem], rest: int }
 /** An event in the week: day 0-6, minutes from midnight, and its place among those at the same time. */
-export struct Lock { movable: bool, id: string, heading: string, now: string, tint: color, day: int, origin: int, a: int, column: int, columns: int }
+export struct Lock { moves: bool, ends: bool, id: string, heading: string, now: string, tint: color, day: int, origin: int, a: int, column: int, columns: int }
 export global G {
     in property <[Day]> days; in property <[Lock]> blocks; in property <int> right-now; in property <int> today: -1; in property <[string]> week;
 }
@@ -25,45 +26,54 @@ component TakeOff inherits Rectangle {
     animate background { duration: 140ms; }
     Rectangle { width: 20px; height: 20px; border-radius: 10px; background: white; y: 3px; x: yes ? 21px : 3px; animate x { duration: 140ms; easing: ease-out; } }
 }
-/** Something that can be dragged. How far it went is said from where it was taken, whatever moves underneath. */
+/** An event caught with the mouse: `dx`, `dy` how far it went. Until it moves it's only a click. */
 component Grip inherits TouchArea {
-    in property <bool> can; property <length> from-x; property <length> from-y; property <bool> dragged;
-    callback pulled(length, length); callback dropped(); callback left(); callback tapped();
+    in property <bool> moves; callback tapped(); callback dropped(length, length);
+    out property <length> dx: self.mouse-x - self.pressed-x; out property <length> dy: self.mouse-y - self.pressed-y;
+    property <bool> far; out property <bool> dragging: self.pressed && far;
+    mouse-cursor: dragging ? grabbing : pointer;
+    moved => { if (moves && (abs(self.dx) > 6px || abs(self.dy) > 6px)) { far = true; } }
     pointer-event(e) => {
-        if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) { from-x = self.absolute-position.x + self.mouse-x; from-y = self.absolute-position.y + self.mouse-y; dragged = false; }
-        if (e.kind == PointerEventKind.up && dragged) { dropped(); }
-        if (e.kind == PointerEventKind.cancel && dragged) { dragged = false; left(); }
+        if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) { far = false; }
+        if (e.button == PointerEventButton.left && e.kind == PointerEventKind.up) { if (far) { far = false; root.dropped(self.dx, self.dy); } else if (self.has-hover) { root.tapped(); } }
+        if (e.kind == PointerEventKind.cancel) { far = false; }
     }
-    moved => { if (can && self.pressed) {
-        if (abs(self.absolute-position.x + self.mouse-x - from-x) > 5px || abs(self.absolute-position.y + self.mouse-y - from-y) > 5px) { dragged = true; }
-        if (dragged) { pulled(self.absolute-position.x + self.mouse-x - from-x, self.absolute-position.y + self.mouse-y - from-y); } } }
-    clicked => { if (!dragged) { tapped(); } }
+}
+/** What follows the mouse while an event is dragged. */
+component Ghost inherits Rectangle {
+    in property <string> heading; in property <color> tint;
+    border-radius: 7px; background: C.surface; border-width: 1px; border-color: tint; drop-shadow-blur: 10px; drop-shadow-color: #00000040;
+    Rectangle { border-radius: 7px; background: tint.with-alpha(35%); }
+    Text { x: 6px; y: 1px; width: parent.width - 10px; text: heading; font-size: 11px; font-weight: C.semi; color: C.caption; overflow: elide; }
 }
 component Month inherits Rectangle {
     callback run(string, string, length, length);
-    // The event being dragged, from which day, and the day under the mouse.
-    property <CalendarItem> held; property <int> from; property <int> over: -1; property <length> at-x; property <length> at-y;
-    height: 30px + 98px * ceil(G.days.length / 7);
+    property <length> wide: self.width / 7; property <length> tall: 98px; property <length> up: 30px;
+    /** The one being dragged, and where the mouse is. */
+    property <CalendarItem> held; property <bool> holding; property <length> at-x; property <length> at-y;
+    height: up + tall * ceil(G.days.length / 7);
     for g[i] in G.days: Rectangle {
-        x: parent.width / 7 * mod(i, 7); y: 30px + 98px * floor(i / 7); width: parent.width / 7; height: 98px; clip: true;
-        background: over == i ? C.active : g.chosen-one ? C.active : t.has-hover ? C.above : transparent; border-width: 0.5px; border-color: C.border;
+        x: wide * mod(i, 7); y: up + tall * floor(i / 7); width: wide; height: tall; clip: true;
+        background: g.chosen-one ? C.active : t.has-hover ? C.above : transparent; border-width: 0.5px; border-color: C.border;
         accessible-role: button; accessible-label: g.label;
         t := TouchArea { clicked => { run("giorno", g.id, 0, 0); } double-clicked => { run("nuovo", g.id, 0, 0); } }
         VerticalLayout { padding: 4px; spacing: 2px; alignment: start;
             HorizontalLayout { height: 22px; alignment: start; Rectangle { width: 22px; border-radius: 11px; background: g.today ? C.full : transparent; Text { text: g.number; font-size: 13px; font-weight: g.today || g.chosen-one ? C.bold : C.plain; color: g.today ? white : g.outside ? C.muted.with-alpha(60%) : C.caption; } } }
-            for e in g.engagements: Rectangle { height: 17px; border-radius: 5px; background: e.tint.with-alpha(22%); clip: true;
-                opacity: over >= 0 && held.id == e.id ? 0.4 : 1;
-                Grip { can: e.movable; mouse-cursor: over >= 0 ? grabbing : pointer; tapped => { run("evento", e.id, 0, 0); } left => { over = -1; }
-                    pulled(dx, dy) => { held = e; from = i; at-x = self.absolute-position.x + self.mouse-x - root.absolute-position.x; at-y = self.absolute-position.y + self.mouse-y - root.absolute-position.y;
-                        over = min(G.days.length - 1, max(0, floor(max(0px, at-y - 30px) / 98px) * 7 + min(6, max(0, floor(at-x / (root.width / 7)))))); }
-                    dropped => { run("sposta", held.id + " " + (over - from) + " 0", 0, 0); over = -1; } }
+            for e[k] in g.engagements: Rectangle { height: 17px; border-radius: 5px; background: e.tint.with-alpha(22%); clip: true;
+                grip := Grip { moves: e.moves;
+                    // Where the mouse is over the whole month: the rows are 19 pixels apart, under the number.
+                    property <length> px: wide * mod(i, 7) + 4px + self.mouse-x; property <length> py: up + tall * floor(i / 7) + 28px + k * 19px + self.mouse-y;
+                    changed dragging => { root.holding = self.dragging; if (self.dragging) { root.held = e; } }
+                    changed px => { root.at-x = self.px; } changed py => { root.at-y = self.py; }
+                    tapped => { run("evento", e.id, 0, 0); }
+                    dropped(dx, dy) => { run("sposta", e.id + " " + (floor(clamp(self.px, 0px, root.width - 1px) / wide) - mod(i, 7) + 7 * (floor(clamp(self.py - up, 0px, root.height - up - 1px) / tall) - floor(i / 7))) + " 0", 0, 0); } }
                 Text { x: 5px; width: parent.width - 8px; text: e.heading; font-size: 11px; font-weight: C.plain; color: C.caption; overflow: elide; vertical-alignment: center; } }
             if g.rest > 0: Text { text: "+" + g.rest; font-size: 11px; color: C.muted; }
         }
     }
-    if over >= 0: Rectangle { x: min(root.width - self.width, max(0px, at-x - 20px)); y: at-y - 9px; width: root.width / 7 - 8px; height: 19px; border-radius: 6px; background: C.surface; drop-shadow-blur: 8px; drop-shadow-color: #0004;
-        Rectangle { border-radius: 6px; background: held.tint.with-alpha(34%); } Text { x: 6px; width: parent.width - 8px; text: held.heading; font-size: 11px; font-weight: C.semi; color: C.caption; overflow: elide; vertical-alignment: center; } }
-    for n[i] in G.week: Text { x: parent.width / 7 * i; y: 0; width: parent.width / 7; height: 30px; text: n; font-size: 12px; font-weight: C.semi; color: C.muted; horizontal-alignment: center; vertical-alignment: center; }
+    for n[i] in G.week: Text { x: wide * i; y: 0; width: wide; height: 30px; text: n; font-size: 12px; font-weight: C.semi; color: C.muted; horizontal-alignment: center; vertical-alignment: center; }
+    if holding: Rectangle { x: wide * floor(clamp(at-x, 0px, root.width - 1px) / wide); y: up + tall * floor(clamp(at-y - up, 0px, root.height - up - 1px) / tall); width: wide; height: tall; border-width: 2px; border-color: held.tint; border-radius: 8px; }
+    if holding: Ghost { x: at-x - 20px; y: at-y - 8px; width: wide - 8px; height: 18px; heading: held.heading; tint: held.tint; }
 }
 component Week inherits Rectangle {
     callback run(string, string, length, length);
@@ -82,22 +92,19 @@ component Week inherits Rectangle {
         for d in 7: TouchArea { x: sx + wide * d; width: wide; height: now; double-clicked => { run("ora", d + " " + h, 0, 0); } } }
     for d in 7: Rectangle { x: sx + wide * d; y: up; width: 1px; height: 24 * now; background: C.border; }
     for b in G.blocks: Rectangle {
-        property <bool> mine: held == b.id && doing > 0;
-        x: sx + wide * (b.day + (mine && doing == 1 ? days : 0)) + (wide - 4px) / b.columns * b.column + 2px; y: up + now * (b.origin + (mine && doing == 1 ? minutes : 0)) / 60 + 1px;
-        width: (wide - 4px) / b.columns - 2px; height: max(15px, now * (b.a - b.origin + (mine && doing == 2 ? minutes : 0)) / 60 - 2px); opacity: mine ? 0.85 : 1;
-        border-radius: 7px; background: C.surface; clip: true;
-        Rectangle { border-radius: 7px; background: b.tint.with-alpha(26%); }
-        Rectangle { x: 0; width: 3px; background: b.tint; }
-        Grip { can: b.movable; mouse-cursor: mine ? grabbing : pointer; tapped => { run("evento", b.id, 0, 0); } left => { doing = 0; }
-            pulled(dx, dy) => { held = b.id; doing = 1; days = max(-b.day, min(6 - b.day, round(dx / wide))); minutes = max(-b.origin, min(1425 - b.origin, quarter(dy))); }
-            dropped => { run("sposta", b.id + " " + days + " " + minutes, 0, 0); doing = 0; } }
-        VerticalLayout { padding-left: 7px; padding-top: 2px; padding-right: 2px; alignment: start; Text { text: b.heading; font-size: 12px; font-weight: C.semi; color: C.caption; overflow: elide; } Text { text: b.now; font-size: 11px; color: C.text2; overflow: elide; } }
-        if b.movable: Grip { can: true; y: parent.height - 7px; height: 7px; mouse-cursor: ns-resize; tapped => { run("evento", b.id, 0, 0); } left => { doing = 0; }
-            pulled(dx, dy) => { held = b.id; doing = 2; minutes = max(b.origin - b.a + 15, min(1440 - b.a, quarter(dy))); }
-            dropped => { run("allunga", b.id + " " + minutes, 0, 0); doing = 0; } } }
+        x: sx + wide * b.day + (wide - 4px) / b.columns * b.column + 2px; y: up + now * b.origin / 60 + 1px; width: (wide - 4px) / b.columns - 2px; height: max(15px, now * (b.a - b.origin) / 60 - 2px);
+        // By whole days and quarters of an hour.
+        property <int> days: clamp(round(grip.dx / wide), -b.day, 6 - b.day); property <int> quarters: round(grip.dy / (now / 4)); property <int> longer: round(edge.dy / (now / 4));
+        Rectangle { border-radius: 7px; background: C.surface; clip: true; opacity: grip.dragging ? 0.45 : 1;
+            Rectangle { border-radius: 7px; background: b.tint.with-alpha(26%); }
+            Rectangle { x: 0; width: 3px; background: b.tint; }
+            VerticalLayout { padding-left: 7px; padding-top: 2px; padding-right: 2px; alignment: start; Text { text: b.heading; font-size: 12px; font-weight: C.semi; color: C.caption; overflow: elide; } Text { text: b.now; font-size: 11px; color: C.text2; overflow: elide; } } }
+        if grip.dragging: Ghost { x: wide * days; y: now / 4 * quarters; width: parent.width; height: parent.height; heading: b.heading; tint: b.tint; }
+        if edge.dragging: Ghost { x: 0; y: 0; width: parent.width; height: max(now / 4, parent.height + now / 4 * longer); heading: b.heading; tint: b.tint; }
+        grip := Grip { moves: b.moves; tapped => { run("evento", b.id, 0, 0); } dropped => { run("sposta", b.id + " " + days + " " + quarters * 15, 0, 0); } }
+        edge := Grip { y: parent.height - self.height; height: b.ends ? min(7px, parent.height / 3) : 0px; moves: b.ends; mouse-cursor: ns-resize; tapped => { run("evento", b.id, 0, 0); } dropped => { run("allunga", b.id + " 0 " + longer * 15, 0, 0); } } }
     if G.today >= 0: Rectangle { x: sx + wide * G.today; y: up + now * G.right-now / 60; width: wide; height: 2px; background: C.danger; }
 }
-
 component MeterBar inherits VerticalLayout {
     in property <Meter> m; in property <bool> fresh; property <float> shown;
     animate shown { duration: fresh ? 700ms : 1ms; easing: ease-out; }
@@ -250,7 +257,7 @@ export component Sheet inherits Rectangle {
                     for q[i] in sections: VerticalLayout { padding-top: q.gap ? 13px : 0px; SectionButton { item: q; lit: i == section; run => { root.run("sezione", i, 0, 0); } } } } }
             Rectangle { clip: true; horizontal-stretch: 1;
                 s := ScrollView { x: moving ? way * (1 - k) * parent.width : 0px; y: 0; width: parent.width; height: parent.height; horizontal-scrollbar-policy: always-off;
-                    // Said by hand: with a component inside, the page would believe it's as tall as the window and wouldn't scroll. And at the top: without `y` a page shorter than the window is put in the middle of its own height, that is cut above.
+                    // Said by hand: with a component inside, the page would believe it's as tall as the window and wouldn't scroll.
                     content-height: page.preferred-height;
                     // The place too: without it a page shorter than the window is put in the middle of it, and its top goes out of sight.
                     page := Column { x: 0; y: 0; width: s.visible-width; height: max(self.preferred-height, s.visible-height); cards: root.cards; wide: root.wide; parted: root.parted; head: root.sections[root.section]; run(a, b, x, y) => { root.run(a, b, x, y); } written(a, b) => { root.written(a, b); } } }

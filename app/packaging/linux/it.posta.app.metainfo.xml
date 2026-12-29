@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What software centres and appimagetool read about Posta: in the AppImage and in the packages. -->
+<component type="desktop-application">
+  <id>it.posta.app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <name>Posta</name>
+  <summary>Mail client for a Posta server</summary>
+  <summary xml:lang="it">Programma per la posta di un server Posta</summary>
+  <summary xml:lang="de">Mailprogramm für einen Posta-Server</summary>
+  <description>
+    <p>Posta reads and writes the mail of your own Posta server: every mailbox in one list, notifications next to the clock, the calendar, and messages kept encrypted on the computer so that they open at once.</p>
+    <p xml:lang="it">Posta legge e scrive la posta del tuo server Posta: tutte le caselle in un elenco, le notifiche accanto all'orologio, il calendario, e le mail tenute cifrate sul computer così si aprono subito.</p>
+    <p xml:lang="de">Posta liest und schreibt die Mails deines eigenen Posta-Servers: alle Postfächer in einer Liste, Benachrichtigungen neben der Uhr, der Kalender und verschlüsselt auf dem Computer gespeicherte Mails, die sofort aufgehen.</p>
+  </description>
+  <launchable type="desktop-id">posta-app.desktop</launchable>
+  <url type="homepage">https://github.com/andrea1999-wq/posta-windows</url>
+  <url type="bugtracker">https://github.com/andrea1999-wq/posta-windows/issues</url>
+  <developer_name>andrea1999-wq</developer_name>
+  <categories>
+    <category>Network</category>
+    <category>Email</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>

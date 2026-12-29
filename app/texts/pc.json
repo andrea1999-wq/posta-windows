@@ -1,51 +1,31 @@
 {
+  "Allineamento e rientri": [
+    "Alignment and indents",
+    "Ausrichtung und Einzüge"
+  ],
+  "Usa questa grandezza": [
+    "Use this size",
+    "Diese Größe verwenden"
+  ],
+  "Usa questo colore": [
+    "Use this colour",
+    "Diese Farbe verwenden"
+  ],
+  "Usa questa larghezza": [
+    "Use this width",
+    "Diese Breite verwenden"
+  ],
+  "Righe": [
+    "Rows",
+    "Zeilen"
+  ],
+  "Inserisci": [
+    "Insert",
+    "Einfügen"
+  ],
   "Conferma che sei tu": [
     "Confirm it’s you",
     "Bestätige, dass du es bist"
-  ],
-  "Impronta, volto o PIN di Windows.": [
-    "Fingerprint, face or Windows PIN.",
-    "Fingerabdruck, Gesicht oder Windows-PIN."
-  ],
-  "Sblocca": [
-    "Unlock",
-    "Entsperren"
-  ],
-  "Collega il tuo server": [
-    "Connect your server",
-    "Verbinde deinen Server"
-  ],
-  "Indirizzo di Posta": [
-    "Posta address",
-    "Adresse von Posta"
-  ],
-  "È lo stesso indirizzo che apriresti nel browser.": [
-    "It’s the same address you would open in the browser.",
-    "Es ist dieselbe Adresse, die du im Browser öffnen würdest."
-  ],
-  "Riconosci questo server?": [
-    "Do you recognise this server?",
-    "Erkennst du diesen Server?"
-  ],
-  "Il suo certificato è fatto in casa, quindi non lo garantisce nessuno. Confronta l'impronta con quella del server: se è diversa, qualcuno potrebbe essere in mezzo.": [
-    "Its certificate is home-made, so nobody vouches for it. Compare the fingerprint with the server’s: if it’s different, someone could be in the middle.",
-    "Sein Zertifikat ist selbst erstellt, also bürgt niemand dafür. Vergleiche den Fingerabdruck mit dem des Servers: Ist er anders, könnte jemand dazwischen sitzen."
-  ],
-  "Se lo accetti, Posta si collegherà solo a chi ha questo certificato.": [
-    "If you accept it, Posta will only connect to whoever has this certificate.",
-    "Wenn du es akzeptierst, verbindet sich Posta nur mit dem, der dieses Zertifikat hat."
-  ],
-  "Collega": [
-    "Connect",
-    "Verbinden"
-  ],
-  "È il mio server, collega": [
-    "It’s my server, connect",
-    "Das ist mein Server, verbinden"
-  ],
-  "Posta – collega il server": [
-    "Posta – connect the server",
-    "Posta – Server verbinden"
   ],
   "Posta: un messaggio da leggere": [
     "Posta: one unread message",
@@ -55,37 +35,17 @@
     "Posta: {0} unread messages",
     "Posta: {0} ungelesene Nachrichten"
   ],
-  "Non permesso": [
-    "Not allowed",
-    "Nicht erlaubt"
-  ],
-  "Impronta non valida": [
-    "Invalid fingerprint",
-    "Ungültiger Fingerabdruck"
-  ],
   "Apri Posta": [
     "Open Posta",
     "Posta öffnen"
-  ],
-  "Cambia server…": [
-    "Change server…",
-    "Server ändern…"
   ],
   "Cerca aggiornamenti ({0})": [
     "Check for updates ({0})",
     "Nach Updates suchen ({0})"
   ],
-  "Esci": [
-    "Quit",
-    "Beenden"
-  ],
   "Disabilita notifiche": [
     "Disable notifications",
     "Benachrichtigungen deaktivieren"
-  ],
-  "Avvia insieme al PC": [
-    "Start with the PC",
-    "Mit dem PC starten"
   ],
   "Chiedi Windows Hello per aprire": [
     "Ask for Windows Hello to open",
@@ -175,14 +135,6 @@
     "Can’t start the update",
     "Das Update lässt sich nicht starten"
   ],
-  "La versione {0} è pronta: si installa quando chiudi la finestra": [
-    "Version {0} is ready: it installs when you close the window",
-    "Version {0} ist bereit: Sie wird installiert, wenn du das Fenster schließt"
-  ],
-  "Apri": [
-    "Open",
-    "Öffnen"
-  ],
   "io": [
     "me",
     "ich"
@@ -202,42 +154,6 @@
   "Il certificato del server non è quello confermato: collegamento bloccato": [
     "The server’s certificate isn’t the one you confirmed: connection blocked",
     "Das Zertifikat des Servers ist nicht das bestätigte: Verbindung blockiert"
-  ],
-  "Cambia server": [
-    "Change server",
-    "Server wechseln"
-  ],
-  "Cerca nella posta": [
-    "Search mail",
-    "E-Mails durchsuchen"
-  ],
-  "Chiudi la ricerca": [
-    "Close search",
-    "Suche schließen"
-  ],
-  "Il server usa un certificato fatto in casa. Confronta questa impronta con quella del server: se è diversa, qualcuno si è messo in mezzo.": [
-    "The server uses a self-made certificate. Compare this fingerprint with the server’s: if it’s different, someone is in the middle.",
-    "Der Server verwendet ein selbst erstelltes Zertifikat. Vergleiche diesen Fingerabdruck mit dem des Servers: Ist er anders, hat sich jemand dazwischengeschaltet."
-  ],
-  "Le tue ricerche recenti appariranno qui.": [
-    "Your recent searches will show up here.",
-    "Hier erscheinen deine letzten Suchen."
-  ],
-  "Rispondi": [
-    "Reply",
-    "Antworten"
-  ],
-  "Rispondi a tutti": [
-    "Reply all",
-    "Allen antworten"
-  ],
-  "Solo da leggere": [
-    "Unread only",
-    "Nur ungelesene"
-  ],
-  "È lo stesso: collega": [
-    "It’s the same: connect",
-    "Er ist gleich: verbinden"
   ],
   "Aggiornamento di Posta": [
     "Posta update",
@@ -394,10 +310,6 @@
   "Da qualunque parte arrivino, si installano solo versioni firmate con la chiave di questa app.": [
     "Wherever they come from, only versions signed with this app’s key are installed.",
     "Woher sie auch kommen: Installiert werden nur Versionen, die mit dem Schlüssel dieser App signiert sind."
-  ],
-  "Data": [
-    "Date",
-    "Datum"
   ],
   "Firma salvata": [
     "Signature saved",
@@ -559,10 +471,6 @@
     "Scan the square with your phone’s authenticator app (for example Aegis), then type the six digits.",
     "Scanne das Quadrat mit der Authenticator-App deines Telefons (zum Beispiel Aegis) und gib dann die sechs Ziffern ein."
   ],
-  "Invia più tardi": [
-    "Send later",
-    "Später senden"
-  ],
   "Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso.": [
     "External images show as soon as you open a message, without asking. They stay blocked in spam, in the trash and when the sender looks fake.",
     "Externe Bilder erscheinen, sobald du eine Nachricht öffnest, ohne Nachfrage. Im Spam, im Papierkorb und bei verdächtigem Absender bleiben sie blockiert."
@@ -635,10 +543,6 @@
     "They are almost used up: turn it off and on again to get new ones.",
     "Sie sind fast aufgebraucht: Schalte sie aus und wieder ein, um neue zu bekommen."
   ],
-  "Togli la formattazione": [
-    "Remove formatting",
-    "Formatierung entfernen"
-  ],
   "“{0}” non è una data: scrivila come 27/12/2026.": [
     "“{0}” is not a date: write it like 27/12/2026.",
     "„{0}“ ist kein Datum: Schreib es wie 27/12/2026."
@@ -655,14 +559,6 @@
     "Always, from this sender",
     "Immer, von diesem Absender"
   ],
-  "Nessuna": [
-    "None",
-    "Keine"
-  ],
-  "Categoria": [
-    "Category",
-    "Kategorie"
-  ],
   "Al posto di quello scelto qui sopra, e lo segue quando lo cambi. Solo su questo computer.": [
     "Instead of the one chosen above, and it follows it when you change it. On this computer only.",
     "Statt der oben gewählten, und sie folgt ihr, wenn du sie änderst. Nur auf diesem Computer."
@@ -675,9 +571,9 @@
     "I can’t find updates here: check the name of the repository.",
     "Hier finde ich keine Updates: Prüfe den Namen des Repositorys."
   ],
-  "Con due colonne la mail aperta prende il posto dell'elenco.": [
-    "With two columns the open message takes the place of the list.",
-    "Mit zwei Spalten nimmt die geöffnete Mail den Platz der Liste ein."
+  "Con due colonne la mail aperta prende il posto dell'elenco: chiudendola torni lì. Con tre, un tasto accanto al titolo nasconde l'elenco per il momento. In una finestra stretta succede da sé.": [
+    "With two columns the open message takes the place of the list: close it to go back there. With three, a button next to the title hides the list for the moment. In a narrow window this happens by itself.",
+    "Mit zwei Spalten nimmt die geöffnete Mail den Platz der Liste ein: Schließt du sie, bist du wieder dort. Bei drei blendet eine Schaltfläche neben dem Titel die Liste vorübergehend aus. In einem schmalen Fenster passiert das von selbst."
   ],
   "Colonne": [
     "Columns",
@@ -1007,105 +903,109 @@
     "The version you have and how to update it",
     "Deine Version und wie du sie aktualisierst"
   ],
-  "Mostra l'elenco accanto al messaggio": [
-    "Show the list next to the message",
-    "Liste neben der Nachricht anzeigen"
-  ],
-  "Nascondi l'elenco accanto al messaggio": [
-    "Hide the list next to the message",
-    "Liste neben der Nachricht ausblenden"
-  ],
   "Disegno della finestra": [
     "Drawing the window",
     "Fensterdarstellung"
   ],
   "Il processore": [
     "The processor",
-    "Der Prozessor"
+    "Dem Prozessor"
   ],
   "La scheda grafica": [
     "The graphics card",
-    "Die Grafikkarte"
+    "Der Grafikkarte"
+  ],
+  "Cerca il luogo": [
+    "Search for the place",
+    "Ort suchen"
+  ],
+  "La ricerca dei luoghi è spenta su questo server.": [
+    "Searching for places is off on this server.",
+    "Die Ortssuche ist auf diesem Server ausgeschaltet."
+  ],
+  "Scrivi prima un luogo.": [
+    "Write a place first.",
+    "Gib zuerst einen Ort ein."
+  ],
+  "Scrivi almeno tre lettere.": [
+    "Write at least three letters.",
+    "Gib mindestens drei Buchstaben ein."
+  ],
+  "“{0}” non è un indirizzo.": [
+    "“{0}” is not an address.",
+    "„{0}“ ist keine Adresse."
+  ],
+  "Arrivano anche con Posta chiusa accanto all’orologio. Non dipendono dalle notifiche della posta.": [
+    "They also come with Posta closed next to the clock. They don’t depend on the mail notifications.",
+    "Sie kommen auch, wenn Posta neben der Uhr läuft. Sie hängen nicht von den E-Mail-Benachrichtigungen ab."
+  ],
+  "Su tutti i dispositivi": [
+    "On every device",
+    "Auf allen Geräten"
+  ],
+  "Avvisi degli appuntamenti": [
+    "Appointment reminders",
+    "Terminerinnerungen"
+  ],
+  "Spenti qui, non arrivano da nessuna parte.": [
+    "Turned off here, they come nowhere.",
+    "Hier ausgeschaltet, kommen sie nirgends an."
+  ],
+  "Casella della firma": [
+    "Mailbox for the signature",
+    "Postfach für die Signatur"
+  ],
+  "Ci sono invitati: Posta non li avvisa dei cambiamenti. Il servizio del calendario potrebbe farlo da solo.": [
+    "There are guests: Posta doesn’t tell them about changes. The calendar provider may do so itself.",
+    "Es gibt Gäste: Posta informiert sie nicht über Änderungen. Der Kalenderdienst macht das vielleicht selbst."
+  ],
+  "Firma diversa per questa casella": [
+    "Different signature for this mailbox",
+    "Eigene Signatur für dieses Postfach"
+  ],
+  "I link devono iniziare con https://, http:// o mailto:": [
+    "Links must start with https://, http:// or mailto:",
+    "Links müssen mit https://, http:// oder mailto: beginnen"
+  ],
+  "Invitati": [
+    "Guests",
+    "Gäste"
+  ],
+  "Per creare un evento collega prima un calendario, dal menu Calendario.": [
+    "To create an event connect a calendar first, from the Calendar menu.",
+    "Verbinde zuerst einen Kalender im Menü „Kalender“, um einen Termin zu erstellen."
+  ],
+  "Non riesco a leggere le firme.": [
+    "Can’t read the signatures.",
+    "Die Signaturen lassen sich nicht laden."
+  ],
+  "Occupa {0} su {1}.": [
+    "It takes {0} of {1}.",
+    "Belegt {0} von {1}."
+  ],
+  "Server non raggiungibile: vedi la copia di questo computer, aggiornata {0}.": [
+    "The server can’t be reached: this is the copy on this computer, updated {0}.",
+    "Der Server ist nicht erreichbar: Du siehst die Kopie auf diesem Computer, Stand {0}."
+  ],
+  "Spazio massimo": [
+    "Most space",
+    "Höchstens belegter Platz"
+  ],
+  "Tiene su questo computer, cifrati, posta in arrivo, inviati e ciò che apri nelle altre cartelle, con gli allegati già aperti. Si cancella quando esci o la spegni.": [
+    "Keeps on this computer, encrypted, the inbox, sent mail and what you open in the other folders, with the attachments already opened. It is erased when you sign out or turn it off.",
+    "Behält auf diesem Computer verschlüsselt den Posteingang, Gesendetes und was du in den anderen Ordnern öffnest, mit den schon geöffneten Anhängen. Beim Abmelden oder Ausschalten wird alles gelöscht."
+  ],
+  "Cartella": [
+    "Folder",
+    "Ordner"
+  ],
+  "Tutti i file": [
+    "All files",
+    "Alle Dateien"
   ],
   "Con il processore Posta usa meno memoria, ma le scritte vengono meno curate. Vale dal prossimo avvio.": [
     "With the processor Posta uses less memory, but the letters look less refined. It applies from the next start.",
     "Mit dem Prozessor braucht Posta weniger Speicher, aber die Schrift wirkt weniger fein. Es gilt ab dem nächsten Start."
-  ],
-  "Acceso, manca Google Drive": [
-    "On, Google Drive missing",
-    "An, Google Drive fehlt"
-  ],
-  "Aspetta un paio di minuti, poi premi «Ricontrolla».": [
-    "Wait a couple of minutes, then press “Check again”.",
-    "Warte ein paar Minuten und klicke dann auf „Erneut prüfen“."
-  ],
-  "Chiudi il messaggio": [
-    "Close the message",
-    "Nachricht schließen"
-  ],
-  "Con privacy: solo “Nuovo messaggio” e la casella": [
-    "Private: only “New message” and the mailbox",
-    "Privat: nur „Neue Nachricht“ und Postfach"
-  ],
-  "Disposizione": [
-    "Layout",
-    "Anordnung"
-  ],
-  "Due colonne": [
-    "Two columns",
-    "Zwei Spalten"
-  ],
-  "Il server non risponde. Riprova fra poco.": [
-    "The server isn’t responding. Try again in a moment.",
-    "Der Server antwortet nicht. Versuche es gleich noch einmal."
-  ],
-  "Non è una newsletter": [
-    "Not a newsletter",
-    "Kein Newsletter"
-  ],
-  "Ricontrolla": [
-    "Check again",
-    "Erneut prüfen"
-  ],
-  "Righe di anteprima nell'elenco": [
-    "Preview lines in the list",
-    "Vorschauzeilen in der Liste"
-  ],
-  "Serve per mandare con un link i file troppo grandi per una mail:": [
-    "It’s needed to send files too big for a message as a link:",
-    "Es wird gebraucht, um Dateien, die für eine Nachricht zu groß sind, als Link zu senden:"
-  ],
-  "Tre colonne": [
-    "Three columns",
-    "Drei Spalten"
-  ],
-  "Tutte le bozze": [
-    "All drafts",
-    "Alle Entwürfe"
-  ],
-  "Vale per tutte le mail di questo mittente": [
-    "Applies to all mail from this sender",
-    "Gilt für alle E-Mails dieses Absenders"
-  ],
-  "Avvio, server, aggiornamenti e uscita": [
-    "Startup, server, updates and signing out",
-    "Start, Server, Updates und Abmelden"
-  ],
-  "Fattura": [
-    "Invoice",
-    "Rechnung"
-  ],
-  "Messaggio allegato": [
-    "Attached message",
-    "Angehängte Nachricht"
-  ],
-  "Torna al messaggio": [
-    "Back to the message",
-    "Zurück zur Nachricht"
-  ],
-  "Firmata (firma non verificata)": [
-    "Signed (signature not verified)",
-    "Signiert (Signatur nicht geprüft)"
   ],
   "Leggi i PDF dentro Posta": [
     "Read PDFs inside Posta",
@@ -1122,5 +1022,41 @@
   "Chiedere a {0} di non mandarti più questi messaggi? Il mittente potrebbe essere falso. Se non lo conosci, la richiesta conferma solo che il tuo indirizzo è in uso.": [
     "Ask {0} to stop sending you these messages? The sender may be forged. If you don’t know them, asking only confirms that your address is in use.",
     "{0} bitten, dir diese Nachrichten nicht mehr zu schicken? Der Absender könnte gefälscht sein. Wenn du ihn nicht kennst, bestätigt die Anfrage nur, dass deine Adresse benutzt wird."
+  ],
+  "Cerca nella posta": [
+    "Search mail",
+    "E-Mails durchsuchen"
+  ],
+  "Cambia server": [
+    "Change server",
+    "Server wechseln"
+  ],
+  "Solo da leggere": [
+    "Unread only",
+    "Nur ungelesene"
+  ],
+  "Sblocca": [
+    "Unlock",
+    "Entsperren"
+  ],
+  "Il server usa un certificato fatto in casa. Confronta questa impronta con quella del server: se è diversa, qualcuno si è messo in mezzo.": [
+    "The server uses a self-made certificate. Compare this fingerprint with the server’s: if it’s different, someone is in the middle.",
+    "Der Server verwendet ein selbst erstelltes Zertifikat. Vergleiche diesen Fingerabdruck mit dem des Servers: Ist er anders, hat sich jemand dazwischengeschaltet."
+  ],
+  "Le tue ricerche recenti appariranno qui.": [
+    "Your recent searches will show up here.",
+    "Hier erscheinen deine letzten Suchen."
+  ],
+  "È lo stesso: collega": [
+    "It’s the same: connect",
+    "Er ist gleich: verbinden"
+  ],
+  "Togli la formattazione": [
+    "Remove formatting",
+    "Formatierung entfernen"
+  ],
+  "Invia più tardi": [
+    "Send later",
+    "Später senden"
   ]
 }

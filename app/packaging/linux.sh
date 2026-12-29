@@ -13,6 +13,8 @@ get ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 appimagetoo
 get 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d runtime https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
 export PATH=$T:$PATH APPIMAGE_EXTRACT_AND_RUN=1 DEPLOY_GTK_VERSION=3 NO_STRIP=1
 cp packaging/linux/posta-app.desktop "$U/"; cp icons/icon-256.png "$U/posta-app.png"
+# appimagetool looks for it under the name of the .desktop file, and checks it with appstreamcli.
+mkdir -p "$D/usr/share/metainfo"; cp packaging/linux/it.posta.app.metainfo.xml "$D/usr/share/metainfo/posta-app.appdata.xml"
 # The processes WebKit starts by itself, which nobody would find by looking at what the program is linked to.
 w=/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1; mkdir -p "$D$w"; cp "$w"/WebKit*Process "$D$w/"; cp -r "$w/injected-bundle" "$D$w/"
 # The program opens libxkbcommon-x11 by itself, so nobody would find it: taken from a newer system, next to our libxkbcommon, it stops the program at once.
