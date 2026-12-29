@@ -80,7 +80,7 @@ impl App {
             // Meanwhile another one may have been opened.
             if a.current().is_none_or(|x| x != r2) { return }
             a.f.set_reading(false);
-            match r { Ok(v) => { *a.read.borrow_mut() = Some(v); a.draw_reading(); a.check(false) } Err(Error::Server { expired: true, .. }) => a.f.set_reading_error(tr!("Il messaggio non è più qui.").into()), Err(e) => a.f.set_reading_error(e.explain().into()) }
+            match r { Ok(v) => { *a.read.borrow_mut() = Some(v); a.draw_reading(); a.check(false); crate::invites::look(a) } Err(Error::Server { expired: true, .. }) => a.f.set_reading_error(tr!("Il messaggio non è più qui.").into()), Err(e) => a.f.set_reading_error(e.explain().into()) }
         });
     }
     pub fn current(&self) -> Option<MailRef> { self.opened.borrow().as_ref().and_then(|r| r.thread.get(self.f.get_which() as usize)).map(|m| m.mail_ref.clone()) }
@@ -110,6 +110,7 @@ impl App {
         rest.sort(); rest.dedup();
         let with_photo = p.preference("contactPhotos") != false;
         header::Header {
+            invites: crate::invites::of(self.current().as_ref()),
             list_hidden: self.f.get_can_hide() && self.f.get_list_hidden(), word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
             backdrop: d["html"].is_string().then(|| if self.theme().dark == self.other_way.get() { ("i_moon", tr!("Messaggio su sfondo scuro")) } else { ("i_sun", tr!("Messaggio su sfondo bianco")) }),
             shield: Some(self.shield(self.current().and_then(|m| self.checker.borrow().get(&m).cloned()).as_ref())), addresses: addresses(d), when: d["date"].as_str().and_then(dates::instant).map(dates::whole_one).unwrap_or_default(),
@@ -123,7 +124,7 @@ impl App {
     /// The list next to the message, away or back: until Posta closes, or until the columns are chosen in the settings.
     pub fn hide_list(&self, yes: bool) { if self.f.get_list_hidden() != yes { self.f.set_list_hidden(yes); self.renew_header(true) } }
     pub(super) fn renew_header(&self, or_all: bool) { self.renew_open(or_all, false) }
-    pub(super) fn renew_open(&self, or_all: bool, keep: bool) {
+    pub fn renew_open(&self, or_all: bool, keep: bool) {
         let h = match self.read.borrow().as_ref() { Some(d) => self.header(d).inner(), None => return };
         if !self.page.renew(&h, keep) && or_all { self.draw_text() }
     }
@@ -190,7 +191,7 @@ impl App {
             _ => ("i_shield_warning", tr!("Fai attenzione"), c.get_notification()),
         }
     }
-    pub(super) fn about(&self, n: usize) -> Option<(MailRef, String, String)> {
+    pub fn about(&self, n: usize) -> Option<(MailRef, String, String)> {
         let (d, mail_ref) = (self.read.borrow(), self.current()?);
         let x = d.as_ref()?["attachments"].get(n)?;
         let which = match x["part"].as_str() { Some(p) => format!("part={}", q(p)), None => format!("index={}", x["index"].as_i64().unwrap_or(n as i64)) };
@@ -198,7 +199,7 @@ impl App {
         Some((mail_ref, file::safe_name(x["filename"].as_str().unwrap_or("")), via))
     }
     /// With a virus inside, only after a yes.
-    pub(super) fn attachment(self: &Rc<Self>, n: usize, how: &str) {
+    pub fn attachment(self: &Rc<Self>, n: usize, how: &str) {
         let bad = self.current().map(|r| {
             let labels: Vec<String> = self.read.borrow().as_ref().and_then(|d| d["attachments"].as_array().cloned()).unwrap_or_default().iter().enumerate()
                 .filter(|(i, a)| if how == "tutti" { a["inline"] != true } else { *i == n }).filter_map(|(_, a)| a["filename"].as_str().map(String::from)).collect();

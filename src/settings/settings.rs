@@ -10,7 +10,7 @@ pub fn open(a: &Rc<App>, which: &str) {
     sheet::slide(a, &format!("impostazioni/{k}"), before.strip_prefix("impostazioni/").map_or(0, |b| sections::way(b, k)));
     let ask = |l: &[(&str, &'static str)], redraw: fn(&Rc<App>)| for (via, k) in l { sheet::ask(a, via, k, redraw) };
     match k {
-        "aspetto" => look(a), "elenco" => list_look(a), "avvisi" => notices_tab(a), "computer" => computer(a),
+        "aspetto" => look(a), "elenco" => list_look(a), "avvisi" => notices_tab(a), "calendario" => crate::alerts::open(a), "computer" => computer(a),
         "lettura" => { reading(a); ask(&[("api/pixel-allowed", "permessi"), ("api/image-domains", "domini")], reading) }
         "scrittura" => { writing(a); ask(&[("api/drives", "dischi")], writing) }
         "filtri" => { filters(a); ask(&[("api/spam", "spam"), ("api/topics", "argomenti"), ("api/star-rules", "regole")], filters) }
@@ -22,10 +22,10 @@ pub fn open(a: &Rc<App>, which: &str) {
 }
 fn pref(a: &App, k: &str) -> Value { a.p.borrow().preference(k).clone() }
 fn is_manager(a: &App) -> bool { a.p.borrow().io["manager"] == true }
-fn card(a: &App, k: &'static str) -> Card {
+pub fn card(a: &App, k: &'static str) -> Card {
     // An older server doesn't say the role, and has no users to manage.
     let (manager, with_users) = (is_manager(a), a.p.borrow().io["role"].is_string());
-    let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| sections::shown(x.id, manager, with_users)).collect();
+    let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| sections::shown(x.id, manager, with_users, pref(a, "calendarAlerts").is_object())).collect();
     let mut c = Card::new(tr!("Impostazioni"));
     let ids: Vec<&'static str> = l.iter().map(|x| x.id).collect();
     let tabs = l.iter().map(|x| {
@@ -36,7 +36,7 @@ fn card(a: &App, k: &'static str) -> Card {
     c.sections(tabs.collect(), ids.iter().position(|x| *x == k).unwrap_or(0), move |a, i| if let Some(q) = ids.get(i) && *q != k { open(a, q) });
     c
 }
-fn show(c: Card, a: &Rc<App>, k: &str) { c.show(a, &format!("impostazioni/{k}")) }
+pub fn show(c: Card, a: &Rc<App>, k: &str) { c.show(a, &format!("impostazioni/{k}")) }
 /// A setting of Posta, on or off; an older server may not have it.
 fn yes(a: &App, c: &mut Card, t: String, hint: String, k: &'static str, redraw: fn(&Rc<App>)) { let x = pref(a, k); if !x.is_null() { c.yes(t, hint, x == true, move |a, yes| a.set_preference(k, yes.into(), redraw)); } }
 fn between(a: &App, c: &mut Card, t: String, k: &'static str, entries: Vec<(Value, String)>, redraw: fn(&Rc<App>)) {

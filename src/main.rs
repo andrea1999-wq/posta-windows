@@ -26,6 +26,18 @@ mod lock;
 mod dark;
 #[path = "calendar/calendar.rs"]
 mod calendar;
+#[path = "calendar/alerts.rs"]
+mod alerts;
+#[path = "calendar/connected.rs"]
+mod connected;
+#[path = "calendar/event.rs"]
+mod event;
+#[path = "calendar/invites.rs"]
+mod invites;
+#[path = "calendar/places.rs"]
+mod places;
+#[path = "calendar/reminders.rs"]
+mod reminders;
 #[path = "writing/uploads.rs"]
 mod uploads;
 #[path = "mailboxes/mailboxes.rs"]

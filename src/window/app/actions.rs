@@ -64,6 +64,8 @@ impl App {
         v.push(entry("sposta", "i_move", tr!("Sposta in…")));
         if !my_ones { v.push(entry("gruppo", "i_group", tr!("Gruppo del mittente"))); if !self.p.borrow().topics.is_empty() { v.push(entry("categoria", "i_categories", tr!("Categoria"))) } v.push(if usage == "junk" { entry("nospam", "i_shield", tr!("Non è spam")) } else { entry("spam", "i_spam", tr!("È spam")) }) }
         if read {
+            // An older server can't read a day in the text.
+            if !crate::event::alerts(self).is_null() { v.push(entry("evento", "i_calendar_add", tr!("Crea un evento"))) }
             v.push(entry("stampa", "i_print", tr!("Stampa")));
         }
         v.push(PopupEntry { red: true, ..entry("elimina", "i_delete", tr!("Elimina")) });
@@ -81,6 +83,7 @@ impl App {
                 let shown = { let mut l = self.notes.borrow_mut(); let n = l.len(); l.retain(|n| n.id != "esito"); l.len() < n };
                 if shown { self.renew_header(true) } else { self.check(true) }
             }
+            "evento" => if let Some(m) = self.current() { crate::event::from_message(self, state::asked_for(&m)) },
             "sfondo" => { self.other_way.set(!self.other_way.get()); self.draw_text() }
             // The header may have been drawn before the star changed.
             "stella" | "nostella" => self.command(if r.star() { "nostella" } else { "stella" }, vec![r], x, y),
@@ -105,6 +108,7 @@ impl App {
                 let address = self.read.borrow().as_ref().and_then(|d| addresses(d).into_iter().flat_map(|r| r.1).nth(n as usize)).map(|x| x.1);
                 if let Some(t) = address { self.f.invoke_copy(t.into()); self.of(&tr!("Copiato")) }
             }
+            ("invito", Ok(n)) if n >= 0 => crate::invites::command(self, n as usize, how),
             ("note", _) => self.hint(which, how == "1"),
             ("pixel", _) => self.pixel(which),
             ("colonne", _) => self.hide_list(!self.f.get_list_hidden()),

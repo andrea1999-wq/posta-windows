@@ -1,5 +1,5 @@
 //! The sums of the calendar, the same as web/src/calendar/calendar.ts: days, overlaps, and the form of an event. No windows here.
-use crate::{sheet::s, dates};
+use crate::{conversations::Person, recipients, sheet::{list, s}, dates};
 use chrono::{DateTime, Datelike, Days, Duration, Local, Months, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike};
 use serde_json::{Value, json};
 
@@ -19,6 +19,15 @@ impl EventData {
     pub fn repeats_on(&self) -> bool { self.v["recurring"] == true }
     pub fn time(&self) -> bool { self.v["recurrenceId"].is_string() }
     pub fn change(&self) -> bool { self.v["editable"] == true }
+    /// The same event some days and minutes later, or with `stretch` only its end: at least a quarter of an hour long. By the
+    /// clock on the wall, so the time stays also across clock changes.
+    pub fn moved(&self, days: i64, minutes: i64, stretch: bool) -> FormBody {
+        let (m, by) = (FormBody::of(self), Duration::days(days) + Duration::minutes(minutes));
+        if self.whole { return FormBody { from_the: m.from_the + Duration::days(days), to: m.to + Duration::days(days), ..m } }
+        if stretch { let end = (self.a + by).max(self.origin + Duration::minutes(15)); return FormBody { to: end.date(), time_to: end.time(), ..m } }
+        let start = self.origin + by;
+        m.with_start(start.date(), start.time())
+    }
     pub fn target_spot(&self) -> Value { json!({"calendarId": self.v["calendarId"], "href": self.v["href"], "etag": self.v["etag"], "recurrenceId": self.v["recurrenceId"], "occurrence": self.v["start"]}) }
     pub fn moment(&self) -> String {
         let h = |t: NaiveDateTime| t.format("%H:%M").to_string();
@@ -64,19 +73,28 @@ pub fn spots(l: &[EventData], g: NaiveDate) -> Vec<Spot> {
 
 /// The form of an event, as it's written: here the last day is included.
 #[derive(Clone, Debug, PartialEq)]
-pub struct FormBody { pub calendar: String, pub heading: String, pub whole: bool, pub from_the: NaiveDate, pub time_from: NaiveTime, pub to: NaiveDate, pub time_to: NaiveTime, pub location: String, pub notes: String, /** "", daily, weekly, monthly, yearly or custom. */ pub repeat: String, pub until_day: Option<NaiveDate> }
+pub struct FormBody { pub calendar: String, pub heading: String, pub whole: bool, pub from_the: NaiveDate, pub time_from: NaiveTime, pub to: NaiveDate, pub time_to: NaiveTime, pub location: String, pub notes: String, /** "", daily, weekly, monthly, yearly or custom. */ pub repeat: String, pub until_day: Option<NaiveDate>, /** Minutes before the start. */ pub reminders: Vec<i64>, /** As written in a message, between commas. */ pub guests: String, /** The mailbox the invitations leave from; empty: the first. */ pub sender: String }
 fn now(h: u32) -> NaiveTime { NaiveTime::from_hms_opt(h.min(23), 0, 0).unwrap() }
 impl FormBody {
     /// Today the next whole hour is offered; on other days, nine.
     pub fn newer(calendar: &str, g: NaiveDate, right_now: NaiveDateTime, at: Option<u32>) -> Self {
         let h = now(at.unwrap_or(if g == right_now.date() { right_now.hour() + 1 } else { 9 }));
         let f = g.and_time(h) + Duration::hours(1);
-        FormBody { calendar: calendar.into(), heading: String::new(), whole: false, from_the: g, time_from: h, to: f.date(), time_to: f.time(), location: String::new(), notes: String::new(), repeat: String::new(), until_day: None }
+        FormBody { calendar: calendar.into(), heading: String::new(), whole: false, from_the: g, time_from: h, to: f.date(), time_to: f.time(), location: String::new(), notes: String::new(), repeat: String::new(), until_day: None, reminders: vec![], guests: String::new(), sender: String::new() }
     }
     pub fn of(e: &EventData) -> Self {
         let t = |k: &str| s(&e.v, k).to_string();
         let (time_from, time_to) = if e.whole { (now(9), now(10)) } else { let m = |t: NaiveDateTime| t.time().with_second(0).and_then(|t| t.with_nanosecond(0)).unwrap(); (m(e.origin), m(e.a)) };
-        FormBody { calendar: t("calendarId"), heading: t("title"), whole: e.whole, from_the: e.first, time_from, to: if e.whole { e.latest } else { e.a.date() }, time_to, location: t("location"), notes: t("description"), repeat: t("repeat"), until_day: data(s(&e.v, "repeatUntil")) }
+        FormBody { calendar: t("calendarId"), heading: t("title"), whole: e.whole, from_the: e.first, time_from, to: if e.whole { e.latest } else { e.a.date() }, time_to, location: t("location"), notes: t("description"), repeat: t("repeat"), until_day: data(s(&e.v, "repeatUntil")),
+            reminders: list(&e.v["reminders"]).iter().filter_map(Value::as_i64).collect(), sender: String::new(),
+            guests: list(&e.v["guests"]).iter().map(|g| recipients::whole(&Person { name: s(g, "name").into(), address: s(g, "address").into(), photo: None })).collect::<Vec<_>>().join(", ") }
+    }
+    /// With what a message says; without a day, today and the next hour.
+    pub fn proposed<T: TimeZone>(p: &Value, calendar: &str, z: &T) -> Self {
+        let base = FormBody { heading: s(p, "title").into(), location: s(p, "location").into(), notes: s(p, "description").into(), ..FormBody::newer(calendar, today(), Local::now().naive_local(), None) };
+        let Some(e) = EventData::of(p.clone(), z) else { return base };
+        let m = FormBody::of(&e);
+        FormBody { whole: m.whole, from_the: m.from_the, to: m.to, time_from: m.time_from, time_to: m.time_to, ..base }
     }
     /// Moving the start moves the end too, so it lasts the same.
     pub fn with_start(&self, d: NaiveDate, h: NaiveTime) -> Self {
@@ -99,6 +117,9 @@ impl FormBody {
             "start": if self.whole { self.from_the.to_string() } else { ist(self.from_the, self.time_from) }, "end": if self.whole { (self.to + Days::new(1)).to_string() } else { ist(self.to, self.time_to) },
             "repeatUntil": self.until_day.filter(|_| rule.is_some()).map(|d| d.to_string()), "repeat": rule});
         if before.is_some_and(|p| self.repeat != "custom" && (self.repeat != p.repeat || !self.repeat.is_empty() && self.until_day != p.until_day)) { v["changeRepeat"] = true.into() }
+        // What wasn't touched isn't sent: the notices and the guests of other programs stay as they are.
+        if before.map_or(!self.reminders.is_empty(), |p| p.reminders != self.reminders) { v["reminders"] = self.reminders.clone().into() }
+        if before.map_or(!self.guests.is_empty(), |p| p.guests != self.guests) { v["guests"] = if self.guests.is_empty() { json!([]) } else { json!([self.guests]) }; v["from"] = self.sender.clone().into() }
         v
     }
 }
@@ -168,6 +189,31 @@ mod tests {
     #[test]
     fn forward_and_back() {
         for x in [e("Cena", "2026-03-04T18:00:00Z", "2026-03-04T20:00:00Z"), e("Ferie", "2026-03-04", "2026-03-07")] { let m = FormBody::of(&x); let j = m.json(Some(&m), &Utc, "UTC"); let y = EventData::of(j, &Utc).unwrap(); assert_eq!((x.origin, x.a, x.first, x.latest), (y.origin, y.a, y.first, y.latest)) }
+    }
+    #[test]
+    fn moved_with_the_mouse() {
+        let x = e("Cena", "2026-03-04T18:00:00Z", "2026-03-04T20:00:00Z");
+        let m = x.moved(2, -45, false); assert_eq!((m.from_the, m.time_from, m.to, m.time_to), (g(3, 6), NaiveTime::from_hms_opt(17, 15, 0).unwrap(), g(3, 6), NaiveTime::from_hms_opt(19, 15, 0).unwrap()));
+        assert_eq!(x.moved(0, 60, true).time_to, now(21));
+        // Never shorter than a quarter of an hour.
+        assert_eq!(x.moved(0, -600, true).time_to, NaiveTime::from_hms_opt(18, 15, 0).unwrap());
+        let m = e("Ferie", "2026-03-04", "2026-03-07").moved(-3, 30, false); assert_eq!((m.whole, m.from_the, m.to), (true, g(3, 1), g(3, 3)));
+    }
+    #[test]
+    fn reminders_and_guests() {
+        let v = json!({"title": "Cena", "start": "2026-03-04T18:00:00Z", "end": "2026-03-04T20:00:00Z", "allDay": false, "reminders": [30], "guests": [{"address": "a@example.com", "name": "Rossi, Ada", "state": "waiting"}, {"address": "i@example.com", "name": "", "state": "accepted"}]});
+        let m = FormBody::of(&EventData::of(v, &Utc).unwrap());
+        assert_eq!((&m.reminders[..], m.guests.as_str()), (&[30][..], "\"Rossi, Ada\" <a@example.com>, i@example.com"));
+        // Untouched they aren't sent; changed or taken off, they are.
+        let j = m.json(Some(&m), &Utc, "UTC"); assert!(j.get("reminders").is_none() && j.get("guests").is_none());
+        let j = FormBody { reminders: vec![], guests: String::new(), ..m.clone() }.json(Some(&m), &Utc, "UTC"); assert_eq!((&j["reminders"], &j["guests"]), (&json!([]), &json!([])));
+        let j = m.json(None, &Utc, "UTC"); assert_eq!((&j["reminders"], &j["guests"][0]), (&json!([30]), &json!(m.guests)));
+    }
+    #[test]
+    fn from_a_message() {
+        let m = FormBody::proposed(&json!({"title": "Visita", "start": "2026-03-04T08:30:00Z", "end": "2026-03-04T09:30:00Z", "allDay": false, "location": "Via Roma", "description": ""}), "c", &Utc);
+        assert_eq!((m.heading.as_str(), m.location.as_str(), m.from_the, m.time_from, m.calendar.as_str()), ("Visita", "Via Roma", g(3, 4), NaiveTime::from_hms_opt(8, 30, 0).unwrap(), "c"));
+        assert_eq!(FormBody::proposed(&json!({"title": "Senza giorno", "start": "", "end": "", "allDay": false}), "c", &Utc).from_the, today());
     }
     #[test]
     fn by_hand() {

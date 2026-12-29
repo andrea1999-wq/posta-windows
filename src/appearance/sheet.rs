@@ -167,10 +167,11 @@ impl Card {
         let id = self.id(Rc::new(move |a, k, _| if let Ok(n) = k.parse() { f(a, n) }));
         self.put(Piece { variant: "posto".into(), id: id.into(), chosen_one: now as i32, tint, entries: model(names.into_iter().map(Into::into).collect()), ..Default::default() })
     }
-    /// The month or the week; what is touched there arrives as "giorno", "evento", "ora", "nuovo" and its value.
+    /// The month or the week; what is touched there arrives as "giorno", "evento", "ora", "nuovo" and its value;
+    /// "sposta" and "allunga" say the event, by how many days and by how many minutes.
     pub fn grid(&mut self, variant: &str, f: impl Fn(&Rc<App>, &str, &str) + 'static) -> &mut Self {
         let f = Rc::new(f);
-        for k in ["giorno", "evento", "ora", "nuovo"] { let f = f.clone(); self.run.insert(k.into(), Rc::new(move |a, x, _| f(a, k, x))); }
+        for k in ["giorno", "evento", "ora", "nuovo", "sposta", "allunga"] { let f = f.clone(); self.run.insert(k.into(), Rc::new(move |a, x, _| f(a, k, x))); }
         self.put(Piece { variant: variant.into(), ..Default::default() })
     }
     /// `nome`: with the same name it's the same page drawn again; with another one, what was typed goes away.

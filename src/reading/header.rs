@@ -29,6 +29,8 @@ pub struct Header {
     pub list_hidden: bool,
     /// The invoice open over the message, as the server divided it.
     pub invoice: Option<(usize, serde_json::Value)>,
+    /// The appointments attached: `invites.rs` draws them.
+    pub invites: Vec<crate::invites::Invited>,
     /// bottom, caption, muted, border, accent, full, danger, veil.
     pub tints: [Color; 8], pub zoom: f32,
 }
@@ -44,7 +46,7 @@ pub fn picture(b: &[u8]) -> Option<String> {
 fn popup(button: &str, menu: &str, label: &str, i: &str, inner: &str) -> String { format!("<details class=\"p\"><summary class=\"{button}\" aria-label=\"{0}\"><span title=\"{0}\">{1}</span></summary><div class=\"{menu}\">{inner}</div></details>", esc(label), glyph(i)) }
 
 impl Header {
-    fn link(&self, class: &str, id: &str, hint: &str, inner: &str) -> String { format!("<a class=\"{class}\" tabindex=\"0\" draggable=\"false\" href=\"posta:{}/{}\" title=\"{}\">{inner}</a>", self.word, esc(id), esc(hint)) }
+    pub fn link(&self, class: &str, id: &str, hint: &str, inner: &str) -> String { format!("<a class=\"{class}\" tabindex=\"0\" draggable=\"false\" href=\"posta:{}/{}\" title=\"{}\">{inner}</a>", self.word, esc(id), esc(hint)) }
     fn entries(&self, l: &[Entry]) -> String { l.iter().map(|e| self.link(if e.red { "e red" } else { "e" }, &e.id, "", &format!("{}<span>{}</span>", glyph(&e.glyph), esc(&e.label)))).collect() }
     fn person(&self, p: &Person, chosen: bool) -> String {
         let face = match p.photo.as_deref().and_then(picture) { Some(u) => format!("<img class=\"face\" alt=\"\" src=\"{u}\">"), None => format!("<span class=\"face\" style=\"background:{}\">{}</span>", css(p.tint), esc(&p.initials)) };
@@ -102,7 +104,8 @@ h1{{font-size:21px;line-height:1.3;font-weight:700;margin:0 0 12px;overflow-wrap
 .n small{{display:flex;align-items:center;gap:4px}}.n small span{{overflow:hidden;text-overflow:ellipsis}}.n small svg{{width:14px;height:14px}}.n>.z{{white-space:normal;overflow:visible}}.z>summary{{list-style:none;cursor:pointer;-webkit-user-select:none;user-select:none}}.z>summary::-webkit-details-marker{{display:none}}.z>summary>*{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}.z>summary>b{{display:block}}.z>summary:hover b{{color:{accent}}}.z[open] summary svg{{transform:rotate(180deg)}}.r:has(.z[open]){{align-items:flex-start}}\
 .z dl{{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:9px 0 5px;font-size:13.5px}}.z dt{{color:{muted};font-weight:600}}.z dd{{margin:0;min-width:0}}.z dd a{{display:block;overflow-wrap:anywhere}}.z dd b{{font-weight:600;font-size:13.5px}}.z dd a span{{color:{accent}}}.z dd a:hover span{{text-decoration:underline}}\
 .k{{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:16px;padding:9px 9px 9px 14px;margin:0 0 8px}}.k>span{{flex:1 1 200px;white-space:pre-line;font-size:13.5px}}\
-.b{{border-radius:16px;padding:6px 14px;background:{veil};font-weight:600;font-size:13.5px}}.b:hover,.c:hover,.i:hover{{filter:brightness(.93)}}\
+.b{{border-radius:16px;padding:6px 14px;background:{veil};font-weight:600;font-size:13.5px}}\
+.b.on{{background:{full};color:#fff}}.l{{color:{accent};font-weight:600;margin-right:14px}}.l:hover{{text-decoration:underline}}.b:hover,.c:hover,.i:hover{{filter:brightness(.93)}}\
 .s{{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 10px}}.c{{display:flex;align-items:center;border-radius:14px;background:{veil};max-width:100%}}.c a{{display:flex;align-items:center;gap:9px;padding:8px 6px 8px 12px;min-width:0;font-size:13px}}.c a+a{{padding:8px 6px}}.c a:last-child{{padding-right:12px}}.c a>span{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}}\
 .f{{position:fixed;z-index:2;display:flex;gap:8px}}.i{{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;outline:0;color:{caption}}}\
 .f .i,.a{{background:{bottom};border:1px solid {border};box-shadow:0 3px 12px rgba(0,0,0,.16)}}.px{{color:{accent};background:{veil};width:34px;height:34px}}.i:focus-visible,a:focus-visible{{outline:2px solid {accent};outline-offset:1px}}\
@@ -129,6 +132,7 @@ h1{{font-size:21px;line-height:1.3;font-weight:700;margin:0 0 12px;overflow-wrap
             let act = |t: &str, w: u8| if t.is_empty() { String::new() } else { self.link("b", &format!("note/{}/{w}", n.id), "", &esc(t)) };
             let _ = write!(o, "<div class=\"k\" style=\"background:{}\"><i style=\"color:{}\">{}</i><span>{}</span>{}{}</div>", css(n.tint.with_alpha(0.12)), css(n.tint), glyph(&n.glyph), esc(&n.caption), act(&n.other, 1), act(&n.action, 0));
         }
+        for (n, i) in self.invites.iter().enumerate() { o += &crate::invites::html(self, n, i) }
         if !self.attachments.is_empty() {
             o += "<div class=\"s\">";
             for a in &self.attachments {

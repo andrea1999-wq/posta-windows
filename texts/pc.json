@@ -1050,5 +1050,65 @@
   "La scheda grafica": [
     "The graphics card",
     "Der Grafikkarte"
+  ],
+  "Cerca il luogo": [
+    "Search for the place",
+    "Ort suchen"
+  ],
+  "La ricerca dei luoghi è spenta su questo server.": [
+    "Searching for places is off on this server.",
+    "Die Ortssuche ist auf diesem Server ausgeschaltet."
+  ],
+  "Scrivi prima un luogo.": [
+    "Write a place first.",
+    "Gib zuerst einen Ort ein."
+  ],
+  "Scrivi almeno tre lettere.": [
+    "Write at least three letters.",
+    "Gib mindestens drei Buchstaben ein."
+  ],
+  "“{0}” non è un indirizzo.": [
+    "“{0}” is not an address.",
+    "„{0}“ ist keine Adresse."
+  ],
+  "Arrivano anche con Posta chiusa accanto all’orologio. Non dipendono dalle notifiche della posta.": [
+    "They also come with Posta closed next to the clock. They don’t depend on the mail notifications.",
+    "Sie kommen auch, wenn Posta neben der Uhr läuft. Sie hängen nicht von den E-Mail-Benachrichtigungen ab."
+  ],
+  "Su tutti i dispositivi": [
+    "On every device",
+    "Auf allen Geräten"
+  ],
+  "Avvisi degli appuntamenti": [
+    "Appointment reminders",
+    "Terminerinnerungen"
+  ],
+  "Spenti qui, non arrivano da nessuna parte.": [
+    "Turned off here, they come nowhere.",
+    "Hier ausgeschaltet, kommen sie nirgends an."
+  ],
+  "Casella della firma": [
+    "Mailbox for the signature",
+    "Postfach für die Signatur"
+  ],
+  "Ci sono invitati: Posta non li avvisa dei cambiamenti. Il servizio del calendario potrebbe farlo da solo.": [
+    "There are guests: Posta doesn’t tell them about changes. The calendar provider may do so itself.",
+    "Es gibt Gäste: Posta informiert sie nicht über Änderungen. Der Kalenderdienst macht das vielleicht selbst."
+  ],
+  "Firma diversa per questa casella": [
+    "Different signature for this mailbox",
+    "Eigene Signatur für dieses Postfach"
+  ],
+  "I link devono iniziare con https://, http:// o mailto:": [
+    "Links must start with https://, http:// or mailto:",
+    "Links müssen mit https://, http:// oder mailto: beginnen"
+  ],
+  "Invitati": [
+    "Guests",
+    "Gäste"
+  ],
+  "Per creare un evento collega prima un calendario, dal menu Calendario.": [
+    "To create an event connect a calendar first, from the Calendar menu.",
+    "Verbinde zuerst einen Kalender im Menü „Kalender“, um einen Termin zu erstellen."
   ]
 }

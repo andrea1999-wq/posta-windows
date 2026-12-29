@@ -36,7 +36,7 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 | `list/` | `state.rs`, `conversations.rs`, `filters.rs`, `smart.rs`, `more.rs` |
 | `reading/` | `page.rs`, `header.rs`, `document.rs`, `dark.rs`, `file.rs`, `pinch.js` |
 | `writing/` | `composer/mod.rs`, `composer/start.rs`, `composer/opening.rs`, `composer/fields.rs`, `composer/menus.rs`, `composer/bar.rs`, `composer/files.rs`, `composer/sending.rs`, `recipients.rs`, `uploads.rs`, `panel.rs`, `editor.js`, `formatting.js` |
-| `calendar/` | `calendar.rs`, `events.rs` |
+| `calendar/` | `calendar.rs`, `event.rs`, `events.rs`, `reminders.rs`, `places.rs`, `invites.rs`, `connected.rs`, `alerts.rs` |
 | `notices/` | `notices.rs`, `notifications.rs`, `popups.rs` |
 | `settings/` | `settings.rs`, `sections.rs`, `security.rs`, `users.rs` |
 | `updates/` | `update.rs` |

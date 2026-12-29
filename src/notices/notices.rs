@@ -29,6 +29,11 @@ pub fn events(remainder: &mut Vec<u8>, piece: &[u8]) -> Vec<(String, String)> {
     if remainder.len() > 256 * 1024 { remainder.clear() }
     out
 }
+/// From the latest one seen; those of the appointments only if they're wanted here. An older server ignores that.
+fn address(latest: i64, calendar: bool) -> String {
+    let l: Vec<String> = [(latest > 0).then(|| format!("da={latest}")), calendar.then(|| "appuntamenti=1".into())].into_iter().flatten().collect();
+    format!("api/notifications{}{}", if l.is_empty() { "" } else { "?" }, l.join("&"))
+}
 enum End { SignedOut, Dropped }
 
 pub fn spin(a: &Rc<App>) {
@@ -40,7 +45,7 @@ pub fn spin(a: &Rc<App>) {
             let listen = async {
                 let c = store.load();
                 if store.sign_in().is_none() { return End::SignedOut }
-                let via = if c.latest > 0 { format!("api/notifications?da={}", c.latest) } else { "api/notifications".into() };
+                let via = address(c.latest, c.calendar_notices);
                 let r = match api.open("GET", &via, Body::Nothing, 7 * 86400).await { Ok(r) => r, Err(Error::GoneOut) => return End::SignedOut, Err(_) => return End::Dropped };
                 let (mut flow, mut remainder) = (r.bytes_stream(), vec![]);
                 while let Ok(Some(Ok(p))) = timeout(SILENCE, flow.next()).await {
@@ -53,7 +58,7 @@ pub fn spin(a: &Rc<App>) {
                         if let Some(n) = v["id"].as_i64() { store.change(|c| c.latest = n) }
                         let d = &v["data"];
                         if d["type"] == "clear" { for t in d["tags"].as_array().into_iter().flatten().filter_map(|t| t.as_str()) { popups::clear(t) } }
-                        else if store.load().notices { popups::arrive(d.clone()) }
+                        else if { let c = store.load(); if d["event"] == true { c.calendar_notices } else { c.notices } } { popups::arrive(d.clone()) }
                         then(|a| a.refresh_later());
                     }
                 }
@@ -69,6 +74,8 @@ pub fn spin(a: &Rc<App>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn what_is_asked() { assert_eq!((address(0, false), address(0, true), address(7, true)), ("api/notifications".into(), "api/notifications?appuntamenti=1".into(), "api/notifications?da=7&appuntamenti=1".into())) }
     #[test]
     fn events_in_pieces() {
         let mut r = vec![];
