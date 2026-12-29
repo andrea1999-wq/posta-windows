@@ -53,6 +53,7 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "apri" => f.invoke_open(arg.parse().unwrap_or(0), false),
         "destro" => f.invoke_row_context(arg.parse().unwrap_or(0), 420.0, 260.0),
         "chiudi" => { f.set_menu_is_open(false); f.set_search_open(false); f.set_question_open(false); crate::more::close(a) }
+        "domanda" => { f.set_question_open(false); f.invoke_answer(arg == "sì"); }
         "ricerca" => { f.invoke_focus_search(); f.set_search(arg.into()); f.invoke_searching(arg.into()) }
         "cerca" => f.invoke_search_now(arg.into()),
         "tutto" => f.invoke_close_search(),
