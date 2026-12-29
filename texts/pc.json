@@ -1110,5 +1110,9 @@
   "Per creare un evento collega prima un calendario, dal menu Calendario.": [
     "To create an event connect a calendar first, from the Calendar menu.",
     "Verbinde zuerst einen Kalender im Menü „Kalender“, um einen Termin zu erstellen."
+  ],
+  "Non riesco a leggere le firme.": [
+    "Can’t read the signatures.",
+    "Die Signaturen lassen sich nicht laden."
   ]
 }

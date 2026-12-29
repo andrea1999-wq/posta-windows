@@ -15,6 +15,7 @@ mod menus;
 mod bar;
 mod files;
 mod sending;
+mod signature;
 #[cfg(test)]
 mod tests;
 
@@ -25,6 +26,7 @@ pub use menus::*;
 use bar::*;
 pub use files::*;
 pub use sending::*;
+pub use signature::sign;
 
 const EVERY: Duration = Duration::from_secs(10);
 #[derive(Clone, Debug, PartialEq)]
@@ -42,6 +44,7 @@ struct State {
     /** Its automatic save on the server. */ id: String, new_all: Vec<Newer>, linked: Vec<Link>, /** In no draft and no message sent. */ orphans: Vec<String>, rises: Option<Rises>, pixel: i32,
     /** Bytes the attachments can weigh in all with each mailbox; an older server doesn't say it. */ limits: HashMap<String, i64>,
     field: String, found: Vec<Person>, search: u64, waiting: Option<(u64, Box<dyn FnOnce(&Rc<App>)>)>, readings: u64, /** How the text at the cursor looks, as the page last said it. */ look: Value,
+    /** A signature is being made, and this is the one. */ signature: Option<Value>,
     /** The recipients already in their boxes: To, Cc, Bcc. What is being written after them is in the window. */ chips: [Vec<String>; 3],
     /** What to do with the answer to the menu or question open over the text. */ panel: Option<(u64, Answer)>,
 }

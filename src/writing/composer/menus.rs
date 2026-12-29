@@ -46,6 +46,7 @@ pub(super) fn link_up(a: &Rc<App>, value: String, mistake: String) {
 }
 pub fn tap(a: &Rc<App>, what: &str, x: f32, y: f32) {
     if !is_open() { return }
+    if signature::tap(a, what) { return }
     let (what, remainder) = what.split_once(' ').unwrap_or((what, ""));
     match what {
         "chiudi" => close(a),
@@ -62,6 +63,7 @@ pub fn tap(a: &Rc<App>, what: &str, x: f32, y: f32) {
         "invia" => send(a, None),
         "tardi" => later(a, x),
         "allega" => a.run(async { Ok(rfd::AsyncFileDialog::new().pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect::<Vec<_>>()) }, |a, r| if let Ok(l) = r { add(a, l) }),
+        "firma" => signature::menu(a, x),
         "pixel" => question_pixel(a, x, st(|s| s.pixel), |a, n| { st(|s| s.pixel = n); a.f.set_s_pixel(n) }),
         "testo" => in_text(),
         "link" => link_up(a, String::new(), String::new()),
@@ -69,7 +71,7 @@ pub fn tap(a: &Rc<App>, what: &str, x: f32, y: f32) {
         "da" => {
             let now = st(|s| s.i.mailbox.clone()).unwrap_or_default();
             let l: Vec<_> = a.p.borrow().mailboxes.iter().map(|c| crate::PopupEntry { tick: c.id == now, ..entry(&c.id, "i_mailboxes", c.email.clone()) }).collect();
-            if l.len() > 1 { a.open_menu(x, y, l, |a, id| { st(|s| s.i.mailbox = id.into()); if st(|s| s.i.draft.is_none()).unwrap_or(false) { js(&format!("posta.firma({})", text_js(&signature_html(&signature_of(&preferences(a), id))))) } of_mailbox(a) }) }
+            if l.len() > 1 { a.open_menu(x, y, l, |a, id| { st(|s| s.i.mailbox = id.into()); signature::renew(a); signature::refresh(a); of_mailbox(a) }) }
         }
         "avanti" => {
             // The first proposal, if someone is being written; otherwise the next field.

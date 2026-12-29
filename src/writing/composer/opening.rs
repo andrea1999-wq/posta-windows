@@ -11,14 +11,14 @@ pub(super) fn free(a: &Rc<App>) -> bool {
 }
 pub(super) fn preferences(a: &App) -> Value { a.p.borrow().io["preferences"].clone() }
 pub(super) fn current_mailbox(a: &App) -> Option<String> { let p = a.p.borrow(); p.place.mailbox.clone().filter(|c| p.mailboxes.iter().any(|x| x.id == *c)).or_else(|| p.mailboxes.first().map(|c| c.id.clone())) }
-pub fn newer(a: &Rc<App>) { if free(a) { let c = current_mailbox(a).unwrap_or_default(); let html = format!("<p><br></p>{}", signature_html(&signature_of(&preferences(a), &c))); begin(a, Start { mailbox: c, html, ..Default::default() }, None) } }
-pub fn to_whom(a: &Rc<App>, mailto: &str) { if free(a) { let c = current_mailbox(a).unwrap_or_default(); let i = from_mailto(mailto, &signature_of(&preferences(a), &c)); begin(a, Start { mailbox: c, ..i }, None) } }
+pub fn newer(a: &Rc<App>) { if free(a) { let c = current_mailbox(a).unwrap_or_default(); let html = format!("<p><br></p>{}", signature::under(a, &c, false)); begin(a, Start { mailbox: c, html, ..Default::default() }, None) } }
+pub fn to_whom(a: &Rc<App>, mailto: &str) { if free(a) { let c = current_mailbox(a).unwrap_or_default(); let i = from_mailto(mailto, &signature::under(a, &c, false)); begin(a, Start { mailbox: c, ..i }, None) } }
 pub fn draft(a: &Rc<App>, mail_ref: &MailRef) { from_message(a, mail_ref.clone(), from_draft_of) }
 pub(super) fn from_draft_of(_: &App, d: &Value) -> Start { from_draft(d) }
 pub fn reply(a: &Rc<App>, id: &str, r: &Row) {
     // The message open in the conversation, or the last of the row.
     let mail_ref = a.current().filter(|c| r.has(c)).unwrap_or_else(|| r.lead.mail_ref.clone());
-    fn ago(a: &App, d: &Value, way: &str) -> Start { let c = s(d, "accountId"); let my = a.p.borrow().mailboxes.iter().find(|x| x.id == c).map(|x| x.email.clone()).unwrap_or_default(); answer(way, d, &my, &signature_of(&preferences(a), c)) }
+    fn ago(a: &App, d: &Value, way: &str) -> Start { let c = s(d, "accountId"); let my = a.p.borrow().mailboxes.iter().find(|x| x.id == c).map(|x| x.email.clone()).unwrap_or_default(); answer(way, d, &my, &signature::under(a, c, true)) }
     from_message(a, mail_ref, match id { "tutti" => |a, d| ago(a, d, "tutti"), "inoltra" => |a, d| ago(a, d, "inoltra"), _ => |a, d| ago(a, d, "rispondi") })
 }
 pub(super) fn from_message(a: &Rc<App>, mail_ref: MailRef, how: fn(&App, &Value) -> Start) {
@@ -59,6 +59,7 @@ pub(super) fn placeholder(a: &Rc<App>) -> u64 {
     f.set_s_title(tr!("Nuovo messaggio").into()); f.set_s_more(false); f.set_s_frozen(true); f.set_s_ready(false); f.set_s_pixel(0); f.set_s_suggestions(model(vec![])); f.set_s_attachments(model(vec![])); f.set_s_veil(0); looks(a, &Value::Null);
     for x in [MainWindow::set_s_a_chips, MainWindow::set_s_cc_chips, MainWindow::set_s_ccn_chips] { x(f, model(vec![])) }
     f.set_s_eye(preferences(a)["askTracking"] == false);
+    f.set_s_signing(false); f.set_s_signs(false);
     f.set_composing(true);
     round
 }
@@ -71,7 +72,7 @@ pub(super) fn fill(a: &Rc<App>, mut i: Start) {
     heading(a);
     if !i.lacking.is_empty() { a.of(&tr!("Riallega questi file: {0}", i.lacking.join(", "))) }
     st(|s| { s.html = i.html.clone(); s.i = i });
-    of_mailbox(a); draw(a);
+    of_mailbox(a); draw(a); signature::refresh(a);
     // From here the page is made (`segui`); once ready it says so.
     f.set_s_ready(true);
 }
@@ -102,14 +103,15 @@ pub fn follow(a: &Rc<App>) {
         if yes && (v.hits > 0 || place != v.place) { if place != v.place { uncovered() } move_to(&v.v, place); v.place = place; v.hits = v.hits.saturating_sub(1) }
         if yes != v.yes { let _ = v.v.set_visible(yes); v.yes = yes; v.hits = HITS; uncovered(); if !yes { let _ = v.v.focus_parent(); } }
     });
+    if signature::signing() { return signature::follow(a) }
     if st(|s| s.ready && !s.sending && s.latest.is_none_or(|t| t.elapsed() > EVERY)).unwrap_or(false) { st(|s| s.latest = Some(Instant::now())); autosave(a) }
 }
 pub(super) fn create(a: &Rc<App>, round: u64, place: Spot, html: &str) -> wry::Result<WebView> {
     let i = a.store.load();
     let t = a.theme();
-    let page = document::document(html, "body>p{margin:0 0 .35em}", if t.dark { Way::Dark } else { Way::Light }, false, &t.sheet(), i.text_zoom());
+    let page = document::document(html, concat!("body>p{margin:0 0 .35em}\n", include_str!("../pictures.css")), if t.dark { Way::Dark } else { Way::Light }, false, &t.sheet(), i.text_zoom());
     WebViewBuilder::new().with_bounds(spot(place)).with_incognito(true).with_devtools(false).with_focused(false).with_hotkeys_zoom(false).with_back_forward_navigation_gestures(false).with_html(page)
-        .with_initialization_script(concat!(include_str!("../formatting.js"), "\n", include_str!("../editor.js")))
+        .with_initialization_script(script())
         .with_ipc_handler(move |r| { let t = r.into_body(); then(move |a| arrived(a, round, &t)) })
         .with_navigation_handler(|u| u.starts_with("about:") || u.starts_with("data:"))
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
@@ -117,6 +119,8 @@ pub(super) fn create(a: &Rc<App>, round: u64, place: Spot, html: &str) -> wry::R
         .with_drag_drop_handler(|e| { if let DragDropEvent::Drop { paths, .. } = e { then(move |a| add(a, paths)) } true })
         .build_as_child(&a.f.window().window_handle())
 }
+/// Everything the page of the text runs. The first three are made from the files of the site.
+fn script() -> String { [&format!("window.postaWords={};", signature::words()), include_str!("../formatting.js"), include_str!("../pictures.js"), include_str!("../signatures.js"), include_str!("../signature_panels.js"), include_str!("../editor.js")].join("\n") }
 pub(super) fn focus(a: &App, k: &str) { pressed(); a.f.invoke_s_focus(k.into()) }
 /// The window was pressed: the keyboard goes back from the page to it. Neither Windows nor X11 do it by themselves.
 pub fn pressed() { V.with_borrow(|v| if let Some(v) = v { let _ = v.v.focus_parent(); }) }
@@ -128,13 +132,16 @@ pub(super) fn arrived(a: &Rc<App>, round: u64, t: &str) {
             st(|s| { s.html = v["v"].as_str().unwrap_or("").into(); s.ready = true; s.latest = Some(Instant::now()) });
             a.f.set_s_frozen(false);
             let now = fingerprint(a); st(|s| { s.saved = now.clone(); s.before = now });
-            if field(a, "a").is_empty() { focus(a, "a") } else { in_text() }
+            if signature::signing() { signature::begun(a) } else if field(a, "a").is_empty() { focus(a, "a") } else { in_text() }
         }
         "html" => { st(|s| s.html = v["v"].as_str().unwrap_or("").into()); }
         "letto" => { let f = st(|s| { if s.waiting.as_ref().is_none_or(|x| Some(x.0) != v["v"]["n"].as_u64()) { return None } s.html = v["v"]["html"].as_str().unwrap_or("").into(); s.waiting.take() }).flatten(); if let Some((_, f)) = f { f(a) } }
         "scelto" => { let v = &v["v"]; answered(a, v["n"].as_u64(), s(v, "id"), &v["v"]) }
         "aspetto" => looks(a, &v["v"]),
-        "foto" => photo(a, v["v"].as_i64().unwrap_or(0)),
+        "firmata" => signature::signed(a, s(&v, "v").into()),
+        "disegno" => signature::designed(v["v"].clone()),
+        "scegliFoto" => signature::pick_picture(a),
+        "illeggibile" => a.of(&tr!("Immagine non leggibile: {0}", "")),
         "tasto" => tap(a, s(&v, "v"), 0.0, 0.0),
         _ => {}
     }

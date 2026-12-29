@@ -141,7 +141,10 @@ pub(super) fn leave(a: &App) {
     if let Some(l) = st(|s| std::mem::take(&mut s.orphans)).filter(|l| !l.is_empty()) { let api = a.api.clone(); a.rt.spawn(async move { for x in l { uploads::remove(&api, &x).await } }); }
     drop(a); via(a)
 }
+/// Elsewhere in the program: a signature is saved, a message asks.
+pub fn go_away(a: &Rc<App>) { if signature::signing() { signature::finish(a, false) } else { close(a) } }
 pub fn close(a: &Rc<App>) {
+    if signature::signing() { return signature::finish(a, true) }
     if st(|s| s.sending).unwrap_or(true) { return }
     if !st(|s| s.ready).unwrap_or(false) { return via(a) }
     with_text(|a| {

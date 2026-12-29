@@ -12,7 +12,7 @@ pub(super) const WIDTHS: [i64; 3] = [200, 400, 600];
 /// The cursor moved, or the text under it changed.
 pub(super) fn looks(a: &App, v: &Value) {
     let (t, yes) = (|k: &str| s(v, k).to_string(), |k: &str| v[k] == true);
-    a.f.set_s_look(TextLook { font: t("font").into(), size: v["size"].as_i64().map(|n| n.to_string()).unwrap_or_default().into(), bold: yes("bold"), italic: yes("italic"), underline: yes("underline"), strike: yes("strike"), align: t("align").into(), title: matches!(s(v, "block"), "h1" | "h2"), table: yes("table") });
+    a.f.set_s_look(TextLook { font: t("font").into(), size: v["size"].as_i64().map(|n| n.to_string()).unwrap_or_default().into(), bold: yes("bold"), italic: yes("italic"), underline: yes("underline"), strike: yes("strike"), align: t("align").into(), title: matches!(s(v, "block"), "h1" | "h2"), table: yes("table"), photo: v["image"].as_i64().map(|n| n.to_string()).unwrap_or_default().into(), place: t("place").into() });
     st(|s| s.look = v.clone());
 }
 /// Back to the text, where the cursor was, and there it's done.
@@ -66,22 +66,21 @@ pub(super) fn bar(a: &Rc<App>, what: &str, at: f32) -> bool {
             let l = vec![choice("inserisci", "i_table", tr!("Inserisci")).look("first"), choice("", "i_close", tr!("Annulla"))];
             panel(a, 0.0, Panel { heading: tr!("Tabella"), fields, choices: l, ..Default::default() }, |_, id, v| match (id, number(s(v, "righe"), 1, 50), number(s(v, "colonne"), 1, 20)) { ("inserisci", Some(r), Some(c)) => shape("table", json!([r, c])), _ => in_text() });
         }
-        "immagine" => a.run(async {
-            let Some(f) = rfd::AsyncFileDialog::new().add_filter(tr!("Immagine nel testo"), &["png", "jpg", "jpeg", "gif", "webp"]).pick_file().await else { return Ok(None) };
-            Ok(Some((f.file_name(), crate::header::picture(&f.read().await))))
-        }, |a, r| match r { Ok(Some((_, Some(src)))) => shape("insertImage", json!([src])), Ok(Some((n, None))) => a.of(&tr!("Immagine non leggibile: {0}", n)), _ => in_text() }),
+        "immagine" => a.run(signature::chosen_file(), |a, r| match r { Ok(Some((_, Some(src)))) => { let (most, start) = signature::measures(a); in_text(); js(&format!("posta.immagine({},{most},{start})", text_js(&src))) } Ok(Some((n, None))) => a.of(&tr!("Immagine non leggibile: {0}", n)), _ => in_text() }),
         "linea" => shape("line", json!([])),
+        "foto" => photo(a, at, look["image"].as_i64().unwrap_or(0)),
+        x if x.starts_with("foto ") => signature::picture(a, &x[5..]),
         _ => return false,
     }
     true
 }
-/// A picture in the text was pressed: how wide it has to be.
-pub(super) fn photo(a: &Rc<App>, now: i64) {
+/// How wide the picture chosen has to be.
+fn photo(a: &Rc<App>, at: f32, now: i64) {
     let mut l = vec![choice("scritta", "i_done", tr!("Usa questa larghezza")).look("first")];
     l.extend(WIDTHS.iter().map(|n| Choice { tick: *n == now, ..choice(&n.to_string(), "i_image", n.to_string()) }));
     l.push(choice("originale", "i_refresh", tr!("Originale")));
     let fields = vec![Field { id: "numero", label: tr!("Larghezza dell’immagine"), value: now.to_string(), kind: "number" }];
-    panel(a, a.f.get_editor_x() + 8.0, Panel { menu: true, top: true, fields, choices: l, ..Default::default() }, |_, id, v| match id {
+    panel(a, at, Panel { menu: true, top: true, fields, choices: l, ..Default::default() }, |_, id, v| match id {
         "originale" => shape("resize", json!([null])),
         _ => match number(if id == "scritta" { s(v, "numero") } else { id }, 10, 2000) { Some(n) => shape("resize", json!([n])), None => in_text() },
     });

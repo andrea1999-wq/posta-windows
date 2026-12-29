@@ -24,12 +24,12 @@ impl App {
         self.empty_out();
         self.f.set_screen("accesso".into());
     }
-    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.photo.borrow_mut().clear(); self.photo_bytes.borrow_mut().clear(); self.model.set_vec(vec![]); self.folders_shown.set_vec(vec![]); }
+    pub fn empty_out(self: &Rc<Self>) { crate::composer::let_go(self); crate::signatures::empty_out(); crate::more::close(self); RESUMED.set(false); self.stash.empty_out(); *self.p.borrow_mut() = Mail::default(); self.close_reading(); self.photo.borrow_mut().clear(); self.photo_bytes.borrow_mut().clear(); self.model.set_vec(vec![]); self.folders_shown.set_vec(vec![]); }
     pub(super) fn io(self: &Rc<Self>) {
         let api = self.api.clone();
         let s = self.stash.clone();
         self.run(async move { let g = s.round(); let v = api.load("api/me").await?; s.write_down("io", v.to_string().as_bytes(), g); Ok(v) }, |a, r| match r {
-            Ok(v) => { a.f.set_user_name(v["name"].as_str().unwrap_or("").into()); a.p.borrow_mut().io = v; a.follow(); a.folders() }
+            Ok(v) => { a.f.set_user_name(v["name"].as_str().unwrap_or("").into()); a.p.borrow_mut().io = v; a.follow(); a.folders(); crate::signatures::ahead(a) }
             Err(e) => a.mistake(&e),
         });
     }

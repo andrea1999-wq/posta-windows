@@ -77,6 +77,7 @@ A folder for each component, with a README that says what every file does. No co
 | [`calendar/`](src/calendar/README.md) | The calendar and the ones connected. |
 | [`notices/`](src/notices/README.md) | Saying that mail has arrived. |
 | [`settings/`](src/settings/README.md) | The same sections as the web page and the Android app, plus “This computer”. |
+| [`signatures/`](src/signatures/README.md) | Signatures with pictures and icons, and which one goes where. |
 | [`updates/`](src/updates/README.md) | New versions, from the GitHub releases. |
 
 ## Build it
@@ -159,6 +160,7 @@ Una cartella per ogni componente, con un README che dice che cosa fa ogni file. 
 | [`calendar/`](src/calendar/README.md) | Il calendario e quelli collegati. |
 | [`notices/`](src/notices/README.md) | Dire che è arrivata posta. |
 | [`settings/`](src/settings/README.md) | Le stesse sezioni della pagina web e dell’app Android, più “Questo computer”. |
+| [`signatures/`](src/signatures/README.md) | Le firme con foto e icone, e quale va dove. |
 | [`updates/`](src/updates/README.md) | Le versioni nuove, dalle release di GitHub. |
 
 ## Compilare

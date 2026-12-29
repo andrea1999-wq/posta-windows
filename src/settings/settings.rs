@@ -10,7 +10,7 @@ pub fn open(a: &Rc<App>, which: &str) {
     sheet::slide(a, &format!("impostazioni/{k}"), before.strip_prefix("impostazioni/").map_or(0, |b| sections::way(b, k)));
     let ask = |l: &[(&str, &'static str)], redraw: fn(&Rc<App>)| for (via, k) in l { sheet::ask(a, via, k, redraw) };
     match k {
-        "aspetto" => look(a), "elenco" => list_look(a), "avvisi" => notices_tab(a), "calendario" => crate::alerts::open(a), "computer" => computer(a),
+        "aspetto" => look(a), "elenco" => list_look(a), "avvisi" => notices_tab(a), "calendario" => crate::alerts::open(a), "firme" => crate::signatures::open(a), "computer" => computer(a),
         "lettura" => { reading(a); ask(&[("api/pixel-allowed", "permessi"), ("api/image-domains", "domini")], reading) }
         "scrittura" => { writing(a); ask(&[("api/drives", "dischi")], writing) }
         "filtri" => { filters(a); ask(&[("api/spam", "spam"), ("api/topics", "argomenti"), ("api/star-rules", "regole")], filters) }
@@ -25,7 +25,8 @@ fn is_manager(a: &App) -> bool { a.p.borrow().io["manager"] == true }
 pub fn card(a: &App, k: &'static str) -> Card {
     // An older server doesn't say the role, and has no users to manage.
     let (manager, with_users) = (is_manager(a), a.p.borrow().io["role"].is_string());
-    let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| sections::shown(x.id, manager, with_users, pref(a, "calendarAlerts").is_object())).collect();
+    let has = sections::Has { manager, users: with_users, alerts: pref(a, "calendarAlerts").is_object(), signatures: crate::choose::known(a) };
+    let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| sections::shown(x.id, &has)).collect();
     let mut c = Card::new(tr!("Impostazioni"));
     let ids: Vec<&'static str> = l.iter().map(|x| x.id).collect();
     let tabs = l.iter().map(|x| {
@@ -118,7 +119,7 @@ fn reading(a: &Rc<App>) {
 }
 fn writing(a: &Rc<App>) {
     let mut c = card(a, "scrittura");
-    c.mistakes(); signatures(a, &mut c); c.tab();
+    c.mistakes(); if !crate::choose::known(a) { signatures(a, &mut c) } c.tab();
     let now = pref(a, "undoSendSeconds").as_i64().unwrap_or(10);
     let mut l = vec![0, 5, 10, 20, 30, 40, 50, 60, 120, 300, 600, now]; l.sort(); l.dedup();
     between(a, &mut c, tr!("Dopo “Invia” aspetta"), "undoSendSeconds", l.into_iter().map(|n| (n.into(), waiting(n))).collect(), writing);

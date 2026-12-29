@@ -6,10 +6,10 @@ fn d() -> Value {
 }
 #[test]
 fn answers_list() {
-    let r = answer("rispondi", &d(), "io@example.com", "Ada <3");
+    let r = answer("rispondi", &d(), "io@example.com", &signature_html("Ada <3"));
     assert_eq!((r.a.as_str(), r.cc.as_str(), r.subject_line.as_str()), ("\"Rossi, Ida\" <ida@example.com>, ", "", "Re: Città"));
     assert_eq!((r.answers.as_deref(), r.chain.len(), r.reply_to_of.as_ref().unwrap()["uid"].as_i64()), (Some("<x@y>"), 2, Some(7)));
-    assert!(r.html.contains("<div data-firma=\"\">-- <br>Ada &lt;3</div>") && r.html.contains("<blockquote type=\"cite\"><p>ciao</p></blockquote>") && !r.html.contains("posta-avviso") && r.old.is_empty());
+    assert!(r.html.contains("<div class=\"posta-firma\">-- <br>Ada &lt;3</div>") && r.html.contains("<blockquote type=\"cite\"><p>ciao</p></blockquote>") && !r.html.contains("posta-avviso") && r.old.is_empty());
     let t = answer("tutti", &d(), "io@example.com", "");
     assert_eq!((t.a.as_str(), t.cc.as_str()), ("\"Rossi, Ida\" <ida@example.com>, ugo@example.com, ", "eva@example.com, "));
     // One's own message: to those it was for.
@@ -63,4 +63,13 @@ fn bar_and_script_agree() {
     assert!(line("TINTS").ends_with(&colors(&bar::TINTS)) && line("MARKERS").ends_with(&colors(&bar::MARKERS)));
     for f in bar::FONTS { assert!(js.contains(&format!("'{f}': ")) || js.contains(&format!("    {f}: ")), "{f}") }
     assert_eq!((bar::number(" 12,6 ", 6, 120), bar::number("900", 6, 120), bar::number("x", 6, 120), bar::number("", 6, 120)), (Some(13), Some(120), None, None));
+}
+/// Every word the scripts of the page look for is among those they are given.
+#[test]
+fn words_of_the_page() {
+    let given = signature::words();
+    let ours = Regex::new(r"\btr\('([^']+)'").unwrap(); let site = Regex::new(r"\btr `([^`]+)`").unwrap();
+    let l: Vec<String> = ours.captures_iter(include_str!("../signature_panels.js")).chain(site.captures_iter(include_str!("../signatures.js"))).map(|c| c[1].to_string()).collect();
+    assert!(l.len() > 40, "{}", l.len());
+    for x in l { assert!(given[&x].is_string(), "{x}") }
 }

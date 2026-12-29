@@ -1,0 +1,18 @@
+/* The frame around the picture chosen in the text, as styles/signatures.css on the site. */
+.picture-frame, .picture-drop { position: absolute; z-index: 2; pointer-events: none; }
+.picture-frame { outline: 2px solid #1c7ed6; outline-offset: 1px; }
+.picture-frame[hidden], .picture-drop[hidden] { display: none; }
+.picture-drop { border-radius: 2px; background: #1c7ed6; }
+.picture-corner { position: absolute; width: 24px; height: 24px; display: grid; place-items: center; pointer-events: auto; touch-action: none; }
+.picture-corner::after { content: ''; width: 11px; height: 11px; border: 2px solid #1c7ed6; border-radius: 50%; background: #fff; }
+.picture-corner.nw { left: -12px; top: -12px; cursor: nwse-resize; }
+.picture-corner.ne { right: -12px; top: -12px; cursor: nesw-resize; }
+.picture-corner.sw { left: -12px; bottom: -12px; cursor: nesw-resize; }
+.picture-corner.se { right: -12px; bottom: -12px; cursor: nwse-resize; }
+.picture-size { position: absolute; left: 50%; bottom: -26px; padding: 1px 8px; border-radius: 999px; background: #1c7ed6; color: #fff; font: 11.5px system-ui, sans-serif; white-space: nowrap; transform: translateX(-50%); opacity: 0; }
+.picture-frame.busy .picture-size { opacity: 1; }
+.picture-move { display: none; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; border-radius: 50%; background: #1c7ed6; pointer-events: auto; touch-action: none; transform: translate(-50%, -50%); }
+.picture-move::after { content: '✥'; display: grid; place-items: center; height: 100%; color: #fff; font-size: 20px; }
+@media (pointer: coarse) { .picture-move { display: block; opacity: .85; } }
+.picture-moving { opacity: .4; }
+body img { cursor: move; }

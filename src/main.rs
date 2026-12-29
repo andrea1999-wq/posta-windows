@@ -79,6 +79,10 @@ mod walkthrough;
 mod net;
 #[path = "core/stash.rs"]
 mod stash;
+#[path = "signatures/choose.rs"]
+mod choose;
+#[path = "signatures/settings.rs"]
+mod signatures;
 #[path = "writing/composer/mod.rs"]
 mod composer;
 #[path = "writing/panel.rs"]

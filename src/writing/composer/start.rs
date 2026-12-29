@@ -4,7 +4,7 @@ use super::*;
 pub(super) fn people(d: &Value, k: &str) -> Vec<Person> { serde_json::from_value(d[k].clone()).unwrap_or_default() }
 pub(super) fn in_row(l: &[Person]) -> String { l.iter().map(dest::whole).collect::<Vec<_>>().join(", ") }
 pub(super) fn in_rows(t: &str) -> String { document::caption(t).replace("\r\n", "\n").replace('\n', "<br>") }
-pub(super) fn signature_html(f: &str) -> String { if f.trim().is_empty() { String::new() } else { format!("<div data-firma=\"\">-- <br>{}</div>", in_rows(f.trim())) } }
+pub(super) fn signature_html(f: &str) -> String { if f.trim().is_empty() { String::new() } else { format!("<div class=\"posta-firma\">-- <br>{}</div>", in_rows(f.trim())) } }
 pub(super) fn signature_of(p: &Value, mailbox: &str) -> String { p["signatures"][mailbox].as_str().or_else(|| p["signature"].as_str()).unwrap_or("").into() }
 /// The line announcing the pixel applies to that send, not to a resumed draft or a quote.
 pub(super) fn original(d: &Value) -> String {
@@ -23,7 +23,7 @@ pub(super) fn answer(way: &str, d: &Value, my: &str, sign_off: &str) -> Start {
     let mut chain = list(&d["references"]); if d["messageId"].is_string() { chain.push(d["messageId"].clone()) }
     let moment = dates::instant(s(d, "date")).map(dates::whole_one).unwrap_or_default();
     let mut i = Start { mailbox: s(d, "accountId").into(), chain, ..Default::default() };
-    let above = format!("<p><br></p>{}", signature_html(sign_off));
+    let above = format!("<p><br></p>{sign_off}");
     if way == "inoltra" {
         let mut t = vec![format!("---------- {} ----------", tr!("Messaggio inoltrato")), format!("{}: {}", tr!("Da"), in_row(&senders)), format!("{}: {moment}", tr!("Data")), format!("{}: {o}", tr!("Oggetto")), format!("{}: {}", tr!("A"), in_row(&a0))];
         let cc = in_row(&people(d, "cc")); if !cc.is_empty() { t.push(format!("Cc: {cc}")) }
@@ -65,6 +65,6 @@ pub(super) fn from_mailto(u: &str, sign_off: &str) -> Start {
         match k.to_lowercase().as_str() { "to" => { if !i.a.is_empty() { i.a += ", " } i.a += &row() } "cc" => i.cc = row(), "bcc" => i.ccn = row(), "subject" => i.subject_line = row(), "body" => body = v, _ => {} }
     }
     i.a = i.a.replace(['\r', '\n'], " "); if !i.a.trim().is_empty() { i.a = dest::clean(&i.a) + ", " }
-    i.html = if body.is_empty() { "<p><br></p>".into() } else { format!("<p>{}</p>", in_rows(&body)) } + &signature_html(sign_off);
+    i.html = if body.is_empty() { "<p><br></p>".into() } else { format!("<p>{}</p>", in_rows(&body)) } + sign_off;
     i
 }

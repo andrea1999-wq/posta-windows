@@ -45,7 +45,7 @@ impl App {
         f.on_columns(|| with(|a| a.hide_list(!a.f.get_list_hidden())));
         f.on_room_changed(|| with(|a| a.renew_header(true)));
         f.on_widths(|| with(|a| { let (m, e) = (a.f.get_menu_width(), a.f.get_list_width()); a.store.change(|i| { i.menu_width = m; i.list_width = e }) }));
-        f.on_go(|v| with(|a| { if crate::composer::is_open() { crate::composer::close(a) } a.entry_menu(v) }));
+        f.on_go(|v| with(|a| { if crate::composer::is_open() { crate::composer::go_away(a) } a.entry_menu(v) }));
         f.on_folder_context(|v, x, y| with(|a| a.folder_menu(v, x, y)));
         f.on_tint_chosen(|n| with(|a| a.choose_tint(n as usize, |_| {})));
         f.on_footer(|q| with(|a| a.footer(&q)));

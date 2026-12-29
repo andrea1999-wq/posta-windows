@@ -2,7 +2,7 @@
 use super::*;
 
 pub fn add(a: &Rc<App>, vie: Vec<PathBuf>) {
-    if !st(|s| s.ready && !s.sending).unwrap_or(false) { return }
+    if !st(|s| s.ready && !s.sending && s.signature.is_none()).unwrap_or(false) { return }
     let chosen_ones: Vec<Newer> = vie.into_iter().filter_map(|via| { let m = std::fs::metadata(&via).ok().filter(|m| m.is_file())?; Some(Newer { label: via.file_name()?.to_string_lossy().into_owned(), weight: m.len(), via }) }).collect();
     let Some((outside, max)) = st(|s| {
         let max = limit(s);

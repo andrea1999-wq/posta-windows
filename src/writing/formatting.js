@@ -1,4 +1,4 @@
-// Made from `webui/web/src/writing/formatting.ts` of posta-webui, with `tsc`: it's changed there, not here (see CLAUDE.md).
+// Made from `writing/formatting.ts` of posta-webui by `packaging/from_site.py`: changed there, not here (see CLAUDE.md).
 /**
  * What the writing bar does to the text: fonts, sizes, colours, alignment, titles, tables and pictures.
  *
@@ -305,11 +305,12 @@ class Formatting {
         this.run('insertHTML', x.outerHTML);
         const image = [...this.root.querySelectorAll('img')].find((i) => !old.has(i));
         if (!image)
-            return;
+            return null;
         await image.decode().catch(() => { });
         const page = WIDTHS[WIDTHS.length - 1];
         if (image.naturalWidth > page)
             this.resize(page, image);
+        return image;
     }
     /** In pixels; null: as large as it is. The attribute is for Outlook, which doesn't read the style. */
     resize(width, image = this.image()) {
