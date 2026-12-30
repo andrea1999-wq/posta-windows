@@ -991,9 +991,9 @@
     "Most space",
     "Höchstens belegter Platz"
   ],
-  "Tiene su questo computer, cifrati, posta in arrivo, inviati e ciò che apri nelle altre cartelle, con gli allegati già aperti. Si cancella quando esci o la spegni.": [
-    "Keeps on this computer, encrypted, the inbox, sent mail and what you open in the other folders, with the attachments already opened. It is erased when you sign out or turn it off.",
-    "Behält auf diesem Computer verschlüsselt den Posteingang, Gesendetes und was du in den anderen Ordnern öffnest, mit den schon geöffneten Anhängen. Beim Abmelden oder Ausschalten wird alles gelöscht."
+  "Tiene su questo computer, cifrati, gli ultimi 90 giorni di posta in arrivo e inviati, e ciò che apri nelle altre cartelle con i suoi allegati. Si aggiorna ogni ora. Si cancella quando esci.": [
+    "Keeps on this computer, encrypted, the last 90 days of your inbox and sent mail, and what you open in other folders with its attachments. It is updated every hour. It is erased when you sign out.",
+    "Behält auf diesem Computer verschlüsselt die letzten 90 Tage von Posteingang und Gesendetem und was du in anderen Ordnern öffnest, mit den Anhängen. Wird stündlich aktualisiert. Beim Abmelden wird alles gelöscht."
   ],
   "Cartella": [
     "Folder",

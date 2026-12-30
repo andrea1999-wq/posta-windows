@@ -1,17 +1,15 @@
-Certified mail opens in Posta again, a sound for each mailbox, and the assistant’s text straight into your message
+Your mail also without the server, always; and pictures in every message, if you want
 
-- **Attached messages open here again.** An attached message (.eml), and the original that comes with a certified mail (PEC) receipt, is read inside Posta with its own attachments, instead of only being downloaded. “Back to the message” brings you back.
-- **A sound for each mailbox**, in Settings → Notifications and while adding one. It needs the server from 1.32.
-- **Direct answer.** What you ask your assistant to write goes straight into the message. “Cancel” brings your text back, and nothing is sent by itself. It can be turned off in Settings → Assistants.
-- **Private window.** “Continue with Google” and “Continue with Microsoft” open in a private window of your browser: the account doesn’t stay signed in there. “Use the normal browser” is still one click away.
-- **Lighter when you don’t use it**: after a minute out of sight the page of the message is closed and its memory given back; it is made again when you return.
+- **Reading without the server is always on.** The last 90 days of mail stay on each device and are updated every hour. In Settings → Reading you only choose how much space they may take: 1 GB unless you change it. On the phone you can still download them only over Wi-Fi.
+- **Pictures in every message, no exceptions**: a new option under “Always show images”. It also covers spam, the trash and senders that look forged. It is off until you turn it on, and tracking pixels stay blocked.
+- **Tracking pixels**: those hidden in parts of a message that Posta throws away are now reported too, and more senders appear with their name.
+- **Pane widths** (web and PC): the button that restores the default widths is now in Settings → Appearance, and tells you what it did.
 
 ---
 
-Le PEC si aprono di nuovo in Posta, un suono per ogni casella, e il testo dell’assistente subito nel messaggio
+La posta anche senza server, sempre; e le immagini in tutte le mail, se vuoi
 
-- **I messaggi allegati si aprono di nuovo qui.** Un messaggio allegato (.eml), e l’originale che arriva con la ricevuta di una PEC, si legge dentro Posta con i suoi allegati, invece di essere solo scaricato. «Torna al messaggio» ti riporta indietro.
-- **Un suono per ogni casella**, in Impostazioni → Notifiche e mentre ne aggiungi una. Serve il server dalla 1.32.
-- **Risposta diretta.** Quello che chiedi di scrivere all’assistente finisce subito nel messaggio. Con «Annulla» torna il tuo testo, e non parte mai niente da solo. Si spegne in Impostazioni → Assistenti.
-- **Finestra privata.** «Continua con Google» e «Continua con Microsoft» si aprono in una finestra privata del tuo browser: l’account non resta collegato lì. «Usa il browser normale» è sempre a un clic.
-- **Più leggera quando non la usi**: dopo un minuto che non la guardi, la pagina del messaggio si chiude e restituisce la sua memoria; quando torni si riapre da sola.
+- **Leggere senza server è sempre acceso.** La posta degli ultimi 90 giorni resta su ogni dispositivo e si aggiorna ogni ora. In Impostazioni → Lettura scegli solo quanto spazio può occupare: 1 GB se non lo cambi. Sul telefono puoi ancora scaricarla solo con il Wi-Fi.
+- **Immagini in tutte le mail, senza eccezioni**: una scelta nuova sotto “Mostra sempre le immagini”. Vale anche per lo spam, il cestino e i mittenti che sembrano falsi. È spenta finché non la accendi, e i pixel di tracciamento restano bloccati.
+- **Pixel di tracciamento**: ora si segnalano anche quelli nascosti nelle parti di mail che Posta butta via, e più mittenti compaiono con il loro nome.
+- **Larghezza dei riquadri** (sito e PC): il tasto che rimette quella di serie è in Impostazioni → Aspetto, e dice che cosa ha fatto.

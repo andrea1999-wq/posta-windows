@@ -5,14 +5,18 @@ use std::{cell::Cell, collections::HashSet, rc::Rc, time::{Duration, Instant}};
 
 thread_local!(static ROUND: Cell<(bool, Option<Instant>)> = const { Cell::new((false, None)) });
 pub fn working() -> bool { ROUND.get().0 }
+/// How often, in seconds.
+const EVERY: u64 = 3600;
 /// Every few seconds: when it's time. With the server away it's tried again a little sooner.
 pub fn tick(a: &Rc<App>) {
-    if !a.kept.on() || a.store.sign_in().is_none() { return }
-    let every = Duration::from_secs(if a.kept.is_away() { 60 } else { 60 * u64::from(a.store.load().offline_minutes) });
+    // An older server doesn't give the messages for the copy.
+    let older = { let p = a.p.borrow(); p.io["version"].as_str().is_some_and(|v| !crate::state::has(v, (1, 25), (0, 40))) };
+    if older || a.store.sign_in().is_none() { return }
+    let every = Duration::from_secs(if a.kept.is_away() { 60 } else { EVERY });
     if ROUND.get().1.is_none_or(|t| t.elapsed() >= every) { now(a) }
 }
 pub fn now(a: &Rc<App>) {
-    if working() || !a.kept.on() { return }
+    if working() { return }
     ROUND.set((true, Some(Instant::now())));
     let (api, k) = (a.api.clone(), a.kept.clone());
     a.rt.spawn(async move {
@@ -53,8 +57,8 @@ async fn round(api: &Api, k: &Kept) -> Outcome<()> {
     }
     Ok(())
 }
-/// Turned off or signed out meanwhile.
-fn still(k: &Kept, g: u64) -> Outcome<()> { if k.on() && k.stash.round() == g { Ok(()) } else { Err(Error::Slow) } }
+/// Signed out meanwhile.
+fn still(k: &Kept, g: u64) -> Outcome<()> { if k.stash.round() == g { Ok(()) } else { Err(Error::Slow) } }
 /// The server doesn't take it as opened.
 async fn one(api: &Api, r: &MailRef) -> Outcome<Value> {
     let mut v = api.load(&format!("api/offline/message?{}", asked_for(r))).await?;

@@ -24,7 +24,7 @@ impl App {
         self.rt.spawn(async move {
             // Too slow: the copy, while it goes on waiting.
             let mut asked = Box::pin(page(&api, &via));
-            let mut r = match tokio::time::timeout(if kept.on() && !fresh { kept.wait() } else { Duration::from_secs(600) }, &mut asked).await { Ok(r) => r, Err(_) => { let d2 = d.clone(); then(move |a| if a.p.borrow().place == d2 { a.from_copy(true); }); asked.await } };
+            let mut r = match tokio::time::timeout(if !fresh { kept.wait() } else { Duration::from_secs(600) }, &mut asked).await { Ok(r) => r, Err(_) => { let d2 = d.clone(); then(move |a| if a.p.borrow().place == d2 { a.from_copy(true); }); asked.await } };
             let soon = matches!(&r, Ok(p) if p.stale);
             if soon { let (d2, p) = (d.clone(), r.as_ref().ok().cloned().unwrap_or_default()); then(move |a| a.arrives(&d2, round, p)); r = page(&api, &real).await }
             if let Ok(p) = &r && !p.stale && let Ok(b) = serde_json::to_vec(p) { s.write_down(&key, &b, s.round()); kept.remember(p) }

@@ -62,21 +62,23 @@ pub struct Settings {
     /// 0 month, 1 week, 2 list.
     #[serde(rename = "vista_calendario")] pub calendar_view: usize,
     #[serde(rename = "ultimo_calendario")] pub latest_calendar: String,
-    /// The copy of the mail kept here (`offline/`): days, megabytes, minutes between two rounds, seconds before using it, and when it was last filled.
-    #[serde(rename = "copia")] pub offline: bool,
-    #[serde(rename = "copia_giorni")] pub offline_days: u32,
-    #[serde(rename = "copia_mb")] pub offline_mb: u32,
-    #[serde(rename = "copia_minuti")] pub offline_minutes: u32,
-    #[serde(rename = "copia_attesa")] pub offline_wait: u32,
+    /// The copy of the mail kept here (`offline/`): how many megabytes it may take, and when it was last filled.
+    #[serde(rename = "copia_spazio")] pub offline_room: u32,
+    /// Up to 1.27 the room was written here even when nobody had chosen it: only read.
+    #[serde(rename = "copia_mb", skip_serializing)] pub older_room: u32,
     #[serde(rename = "copia_del")] pub offline_at: i64,
     /// The message left half written, kept on the server under this name.
     pub a_meta: Option<String>,
 }
 impl Default for Settings {
     fn default() -> Self {
-        Settings { renderer: CARD.into(), folder: None, open_pdf: true, pdf_inside: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, offline: false, offline_days: 90, offline_mb: 500, offline_minutes: 10, offline_wait: 5, offline_at: 0, notices: true, calendar_notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: 240.0, list_width: 400.0, window: (1280, 820), open_large: false, repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
+        Settings { renderer: CARD.into(), folder: None, open_pdf: true, pdf_inside: true, open_office: false, open_programs: false, open_archives: false, addr: String::new(), key: None, offline_room: ROOM, older_room: 0, offline_at: 0, notices: true, calendar_notices: true, notice_style: "sistema".into(), notice_groups: "casella".into(), notice_seconds: 8, notice_stays: false, notice_rows: 4, notice_place: 5, notice_waits: true, latest: 0, lock: false, language: None, theme: "system".into(), tint: "blue".into(), pc_tint: false, interface: 100, preview_lines: 1, two_columns: false, zoom: 100, menu_below: false, menu_width: WIDTHS.0, list_width: WIDTHS.1, window: (1280, 820), open_large: false, repo: None, calendar_view: 0, latest_calendar: String::new(), a_meta: None }
     }
 }
+/// Of the menu and of the list, until one drags their border.
+pub const WIDTHS: (f32, f32) = (240.0, 400.0);
+/// Megabytes for the copy of the mail, until chosen.
+pub const ROOM: u32 = 1024;
 pub const SOFTWARE: &str = "software";
 pub const CARD: &str = "scheda";
 impl Settings {
@@ -102,6 +104,8 @@ impl Store {
         i.key = i.key.filter(|k| net::valid_key(k));
         i.zoom = i.zoom.clamp(80, 130); i.interface = i.interface.clamp(80, 130); i.preview_lines = i.preview_lines.min(5);
         i.notice_seconds = i.notice_seconds.clamp(2, 3600); i.notice_rows = i.notice_rows.clamp(1, 20); i.notice_place = i.notice_place.min(5);
+        // A room chosen in an older version stays; 500 was the one nobody had touched.
+        i.offline_room = match i.older_room { 0 | 500 => i.offline_room, 1000 => 1024, 2000 => 2048, 5000 => 5120, n => n }.clamp(50, 5120);
         let s = std::fs::read(dir.join("accesso")).ok().and_then(|b| reopen(&b)).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Store { dir, i: Mutex::new(i), s: Arc::new(Mutex::new(s)), writing: Default::default() }
     }
@@ -253,6 +257,13 @@ mod tests {
         // From then on its own count.
         d.change(|i| i.latest = 9);
         assert_eq!(Store::open_from(dir.clone(), Some(&older)).load().latest, 9);
+        // The room of the copy: the old usual one becomes the new, one chosen stays, and what is chosen now wins.
+        for (written, room) in [(r#"{"copia":false,"copia_mb":500}"#, 1024), (r#"{"copia":true,"copia_mb":250}"#, 250), (r#"{"copia_mb":5000}"#, 5120)] {
+            std::fs::write(dir.join("impostazioni.json"), written).unwrap();
+            assert_eq!(Store::open(dir.clone()).load().offline_room, room);
+        }
+        Store::open(dir.clone()).change(|i| i.offline_room = 500);
+        assert_eq!(Store::open(dir.clone()).load().offline_room, 500);
         for d in [dir, older] { std::fs::remove_dir_all(d).unwrap() }
     }
     #[test]

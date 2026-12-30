@@ -1,5 +1,5 @@
 //! The settings. Those of Posta live on the server and apply everywhere; those under "Questo computer" stay here.
-use crate::{update, popups, app::App, sections, sounds, startup, store, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, themes, tray, users as people};
+use crate::{update, popups, app::App, sections, sounds, startup, store, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, store::WIDTHS, themes, tray, users as people};
 use serde_json::{Value, json};
 use slint::Color;
 use std::rc::Rc;
@@ -62,7 +62,16 @@ fn look(a: &Rc<App>) {
     c.chosen(tr!("Dimensione dell’interfaccia"), percent(), &i.interface.to_string(), |a, k| arrange(a, |i| i.interface = k.parse().unwrap_or(100)));
     c.caption(tr!("Rimpicciolisce o ingrandisce tutto insieme: icone, spazi e testo. Solo su questo dispositivo."));
     c.chosen(tr!("Dimensione del testo delle mail"), percent(), &i.zoom.to_string(), |a, k| arrange(a, |i| i.zoom = k.parse().unwrap_or(100)));
+    c.tab(); c.heading(tr!("Larghezza dei riquadri"));
+    c.caption(if (i.menu_width, i.list_width) == WIDTHS { tr!("Menu ed elenco sono già alla larghezza di serie. Per cambiarla trascina il loro bordo.") } else { tr!("Trascina il bordo fra menu, elenco e messaggio. Vale solo su questo dispositivo.") });
+    c.icon_button("tasto2", "", tr!("Rimetti le larghezze di serie"), usual_widths);
     show(c, a, "aspetto");
+}
+/// The settings cover the panes: it is said, or it would look as if nothing happened.
+pub fn usual_widths(a: &Rc<App>) {
+    let already = { let i = a.store.load(); (i.menu_width, i.list_width) == WIDTHS };
+    arrange(a, |i| (i.menu_width, i.list_width) = WIDTHS);
+    a.of(&if already { tr!("Menu ed elenco sono già alla larghezza di serie. Per cambiarla trascina il loro bordo.") } else { tr!("Fatto: menu ed elenco sono tornati alla larghezza di serie.") });
 }
 fn list_look(a: &Rc<App>) {
     let (mut c, i) = (card(a, "elenco"), a.store.load());
@@ -75,7 +84,6 @@ fn list_look(a: &Rc<App>) {
     c.caption(tr!("Con due colonne la mail aperta prende il posto dell'elenco: chiudendola torni lì. Con tre, un tasto accanto al titolo nasconde l'elenco per il momento. In una finestra stretta succede da sé."));
     c.chosen(tr!("Voci comuni del menu"), vec![("0".into(), tr!("Sopra le caselle")), ("1".into(), tr!("Sotto le caselle"))], if i.menu_below { "1" } else { "0" }, |a, k| arrange(a, |i| i.menu_below = k == "1"));
     c.caption(tr!("Dove stanno Tutte le caselle, Contrassegnate e le altre voci comuni, solo su questo dispositivo."));
-    c.icon_button("tasto2", "", tr!("Rimetti le larghezze di serie"), |a| arrange(a, |i| { i.menu_width = 240.0; i.list_width = 400.0 }));
     show(c, a, "elenco");
 }
 
@@ -95,6 +103,7 @@ pub fn reading(a: &Rc<App>) {
     yes(a, &mut c, tr!("Segna come letti i messaggi aperti"), String::new(), "markReadOnOpen", reading);
     c.tab();
     yes(a, &mut c, tr!("Mostra sempre le immagini"), tr!("Le immagini esterne si vedono appena apri un messaggio, senza chiedere. Restano bloccate nello spam, nel cestino e quando il mittente sembra falso."), "alwaysShowImages", reading);
+    if pref(a, "alwaysShowImages") == true { yes(a, &mut c, tr!("Per tutte le mail, senza eccezioni"), tr!("Anche nello spam, nel cestino e quando il mittente sembra falso. Chi manda spam può capire che il tuo indirizzo è attivo. I pixel di tracciamento restano bloccati, se lo hai scelto qui sotto."), "imagesEverywhere", reading); }
     yes(a, &mut c, tr!("Blocca i pixel di tracciamento degli altri"), tr!("Le immagini invisibili di Amazon, Google, Mailchimp e simili non si scaricano mai, nemmeno quando mostri le immagini."), "blockTrackers", reading);
     if pref(a, "blockTrackers") == true { removable_list(&mut c, tr!("Possono sapere quando apri i loro messaggi"), "permessi", "api/pixel-allowed"); }
     if pref(a, "alwaysShowImages") != true {

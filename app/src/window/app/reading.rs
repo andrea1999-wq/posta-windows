@@ -70,7 +70,7 @@ impl App {
         self.show(n as i32, None);
         if mark && !already && self.p.borrow().preference("markReadOnOpen") != false { self.mark_read(&[r], true) } else { self.draw() }
     }
-    pub(super) fn read_key(&self, r: &MailRef) -> String { let p = self.p.borrow(); format!("m {} {} {} {}", state::asked_for(r), language::right_now(), p.preference("alwaysShowImages"), p.preference("blockTrackers")) }
+    pub(super) fn read_key(&self, r: &MailRef) -> String { let p = self.p.borrow(); format!("m {} {} {} {} {}", state::asked_for(r), language::right_now(), p.preference("alwaysShowImages"), p.preference("imagesEverywhere"), p.preference("blockTrackers")) }
     /// The message on screen, or kept on this computer since it was opened, as the server sent it: a reply quotes it without asking again.
     pub fn at_hand(&self, r: &MailRef) -> Option<Value> {
         let shown = if self.current().as_ref() == Some(r) { self.read.borrow().clone() } else { None };

@@ -49,7 +49,7 @@ A native app: it draws its own screens and gets only the data from your server. 
 | 🔔 **Notifications** | straight from your server, also with the window closed: it stays next to the clock and can start with the PC |
 | 🔒 **Lock** | with Windows Hello, after five minutes without use (Windows only) |
 | 🔄 **Updates** | from this page, while its window is closed; it installs only what is signed with this project's key |
-| ✈️ **Without the server** | the messages of the last 7, 30 or 90 days, encrypted on the PC, to read and search: turn it on in Settings → Reading |
+| ✈️ **Without the server** | the messages of the last 90 days, encrypted on the PC, to read and search; how much space they take is in Settings → Reading |
 | 🛡️ **Private** | no address, account or key inside; a self-made certificate is accepted only after you compare its fingerprint |
 | 🪶 **Small** | Rust with Slint: the Windows installer is about 8 MB. The system's web component (WebView2, WebKitGTK) only shows the text of the messages, with scripts turned off |
 
@@ -131,7 +131,7 @@ Un'app nativa: disegna da sé le sue schermate e prende dal server solo i dati. 
 | 🔔 **Avvisi** | direttamente dal server, anche a finestra chiusa: resta vicino all'orologio e può partire con il PC |
 | 🔒 **Blocco** | con Windows Hello, dopo cinque minuti senza usarla (solo su Windows) |
 | 🔄 **Aggiornamenti** | da questa pagina, a finestra chiusa; installa solo ciò che è firmato con la chiave di questo progetto |
-| ✈️ **Senza server** | i messaggi degli ultimi 7, 30 o 90 giorni, cifrati sul PC, da leggere e cercare: si accende in Impostazioni → Lettura |
+| ✈️ **Senza server** | i messaggi degli ultimi 90 giorni, cifrati sul PC, da leggere e cercare; quanto spazio occupano si sceglie in Impostazioni → Lettura |
 | 🛡️ **Privata** | dentro non ci sono indirizzi, account né chiavi; un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta |
 | 🪶 **Piccola** | Rust con Slint: l'installer per Windows pesa circa 8 MB. Il componente web del sistema (WebView2, WebKitGTK) mostra solo il testo dei messaggi, con i programmi spenti |
 
