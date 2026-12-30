@@ -79,5 +79,10 @@ with sync_playwright() as w:
     p.evaluate("posta.riscrivi('Ciao <b>\\nriga\\n\\nfine')"); h = testo(p)
     assert "<p>Ciao &lt;b&gt;<br>riga</p><p>fine</p>" in h and "uno" not in h and "<img" in h and h.index("fine") < h.index("<img") < h.index("https://d/1") < h.index("Ada") < h.index("altri"), h
     p.evaluate("document.body.innerHTML='<p>Solo</p>'"); p.evaluate("posta.riscrivi('Nuovo')"); assert testo(p) == "<p>Nuovo</p>", testo(p)
+    # A ready-made reply: in place of the empty line, then where one is writing, never in the signature or in the quote.
+    p.evaluate("document.body.innerHTML='<p><br></p><div class=\"posta-firma\">Ada</div><blockquote type=\"cite\"><p>altri</p></blockquote>'"); p.evaluate("posta.pronta('<div>Pronta</div>')")
+    h = testo(p); assert h.startswith("<div>Pronta</div><div class=\"posta-firma\">Ada</div>") and "altri" in h, h
+    p.evaluate("document.body.innerHTML='<p>uno</p><p>due</p><div class=\"posta-firma\">Ada</div>'"); p.evaluate("getSelection().collapse(document.body.firstChild.firstChild, 2)"); p.evaluate("posta.pronta('<div>Pronta</div>')")
+    h = testo(p); assert "<p>uno</p><div>Pronta</div><p>due</p>" in h, h
     b.close()
 print("editore: tutto bene")

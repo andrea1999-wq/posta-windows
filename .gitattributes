@@ -1,2 +1,4 @@
 *.eml -text
 *.sh text eol=lf
+# Written by others: not counted among the languages of this code.
+app/pdf/lib/** linguist-vendored

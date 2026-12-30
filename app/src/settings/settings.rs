@@ -10,7 +10,7 @@ pub fn open(a: &Rc<App>, which: &str) {
     sheet::slide(a, &format!("impostazioni/{k}"), before.strip_prefix("impostazioni/").map_or(0, |b| sections::way(b, k)));
     let ask = |l: &[(&str, &'static str)], redraw: fn(&Rc<App>)| for (via, k) in l { sheet::ask(a, via, k, redraw) };
     match k {
-        "aspetto" => look(a), "elenco" => list_look(a), "avvisi" => notices_tab(a), "calendario" => crate::alerts::open(a), "firme" => crate::signatures::open(a), "trasferimenti" => crate::transfer::open(a), "computer" => computer(a),
+        "aspetto" => look(a), "elenco" => list_look(a), "avvisi" => notices_tab(a), "calendario" => crate::alerts::open(a), "firme" => crate::signatures::open(a), "risposte" => crate::replies::open(a), "trasferimenti" => crate::transfer::open(a), "computer" => computer(a),
         "lettura" => { reading(a); ask(&[("api/pixel-allowed", "permessi"), ("api/image-domains", "domini")], reading) }
         "scrittura" => { writing(a); ask(&[("api/drives", "dischi")], writing) }
         "filtri" => { filters(a); ask(&[("api/spam", "spam"), ("api/topics", "argomenti"), ("api/star-rules", "regole")], filters) }
@@ -25,7 +25,7 @@ fn is_manager(a: &App) -> bool { a.p.borrow().io["manager"] == true }
 pub fn card(a: &App, k: &'static str) -> Card {
     // An older server doesn't say the role, and has no users to manage.
     let (manager, with_users) = (is_manager(a), a.p.borrow().io["role"].is_string());
-    let has = sections::Has { manager, users: with_users, alerts: pref(a, "calendarAlerts").is_object(), signatures: crate::choose::known(a), transfers: crate::state::has(a.p.borrow().io["version"].as_str().unwrap_or(""), (1, 26), (0, 40)) };
+    let has = sections::Has { manager, users: with_users, alerts: pref(a, "calendarAlerts").is_object(), signatures: crate::choose::known(a), transfers: crate::state::has(a.p.borrow().io["version"].as_str().unwrap_or(""), (1, 26), (0, 40)), answers: crate::waiting::known(a) };
     let l: Vec<&sections::Section> = sections::ALL.iter().filter(|x| sections::shown(x.id, &has)).collect();
     let mut c = Card::new(tr!("Impostazioni"));
     let ids: Vec<&'static str> = l.iter().map(|x| x.id).collect();

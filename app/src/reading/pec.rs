@@ -41,6 +41,8 @@ fn put(d: &mut Value, a: &Value, mut v: Value) {
     d["other"] = CONTENTS.iter().map(|k| (k.to_string(), v[*k].take())).collect::<serde_json::Map<_, _>>().into();
     turn(d);
 }
+/// The message as it arrived, whichever of the two is in view.
+pub fn envelope(mut d: Value) -> Value { if d["inside"] == true { turn(&mut d) } d }
 /// From the message to its envelope, and back.
 pub fn turn(d: &mut Value) {
     let mut o = d["other"].take();
@@ -60,6 +62,7 @@ mod tests {
         assert_eq!((s(&d, "text"), d["inside"] == true, &d["attachments"][0]), ("vero", true, &json!({"filename": "a.pdf", "inside": 3, "index": 1, "part": "2"})));
         turn(&mut d); assert_eq!((s(&d, "text"), d["inside"] == true, list(&d["attachments"]).len(), s(&d, "subject")), ("busta", false, 2, "POSTA CERTIFICATA"));
         turn(&mut d); assert_eq!(s(&d, "text"), "vero");
+        assert_eq!((s(&envelope(d.clone()), "text"), s(&envelope(envelope(d.clone())), "text")), ("busta", "busta"));
     }
     #[test]
     fn receipts() {

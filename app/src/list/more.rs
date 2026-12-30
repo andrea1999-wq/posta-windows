@@ -13,6 +13,7 @@ pub fn open(a: &Rc<App>, which: &str) {
         "iscrizioni" => { page(a, "iscrizioni"); subscriptions(a); read_subscriptions(a) }
         "pixel" => { page(a, "pixel"); sheet::write_down("quali", "0"); pixel(a); sheet::ask(a, "api/tracked", "tutte", pixel) }
         "uscita" => { page(a, "uscita"); sheet::put("uscita", a.p.borrow().outbox.clone().into()); outbox(a); read_outbox(a); beat(a) }
+        "attesa" => crate::waiting::open(a),
         "impostazioni" => crate::settings::open(a, ""),
         q => if let Some(t) = q.strip_prefix("impostazioni ") { crate::settings::open(a, t) },
     }
@@ -20,7 +21,7 @@ pub fn open(a: &Rc<App>, which: &str) {
 /// The language changed: the page on the screen starts again, unless something is being typed there.
 pub fn reload(a: &Rc<App>) {
     let n = sheet::label(a);
-    match n.split_once('/') { Some(("impostazioni", k)) => crate::settings::open(a, k), None if ["calendario", "caselle", "iscrizioni", "pixel", "uscita"].contains(&n.as_str()) => open(a, &n), _ => {} }
+    match n.split_once('/') { Some(("impostazioni", k)) => crate::settings::open(a, k), None if ["calendario", "caselle", "iscrizioni", "pixel", "uscita", "attesa"].contains(&n.as_str()) => open(a, &n), _ => {} }
 }
 pub fn close(a: &Rc<App>) { crate::calendar::via(); sheet::close(a) }
 /// "it" 1234 -> "1.234".
@@ -32,8 +33,8 @@ pub fn number(x: i64) -> String {
     o
 }
 pub fn mailbox_name(a: &App, id: &str) -> String { a.p.borrow().mailboxes.iter().find(|c| c.id == id).map_or_else(|| tr!("Casella"), |c| c.view().into()) }
-fn many(a: &App) -> bool { a.p.borrow().mailboxes.len() > 1 }
-fn moment(t: &str) -> String { dates::instant(t).map(|t| dates::short(t, chrono::Local::now())).unwrap_or_default() }
+pub fn many(a: &App) -> bool { a.p.borrow().mailboxes.len() > 1 }
+pub fn moment(t: &str) -> String { dates::instant(t).map(|t| dates::short(t, chrono::Local::now())).unwrap_or_default() }
 pub fn people(v: &Value) -> Vec<Person> { serde_json::from_value(v.clone()).unwrap_or_default() }
 
 // ---- subscriptions ----

@@ -44,6 +44,15 @@ impl App {
         let p = self.p.borrow();
         for m in r.thread.iter_mut().chain(&mut r.members).chain([&mut r.lead]) { if let Some(x) = p.mails.iter().chain(&p.rest).find(|x| x.mail_ref == m.mail_ref) { *m = x.clone() } }
     }
+    /// Whoever received it may have opened it while it's on screen here.
+    pub(super) fn follow_reads(&self) {
+        let Some(at) = self.current() else { return };
+        let Some(reads) = ({ let p = self.p.borrow(); p.mails.iter().chain(&p.rest).find(|x| x.mail_ref == at).and_then(|m| m.reads.clone()) }) else { return };
+        match self.read.borrow_mut().as_mut() { Some(d) if d["reads"].is_object() && d["reads"] != reads => d["reads"] = reads, _ => return }
+        let l = self.read.borrow().as_ref().map(|d| self.notes_for(d)).unwrap_or_default();
+        *self.notes.borrow_mut() = l;
+        self.renew_header(false);
+    }
     pub fn open_row(self: &Rc<Self>, r: Row, mark: bool) {
         if r.lead.draft { return crate::composer::draft(self, &r.lead.mail_ref) }
         // The same one again, already there or on its way: drawing it all again would only make it flicker. After an error it's asked again.
@@ -62,6 +71,12 @@ impl App {
         if mark && !already && self.p.borrow().preference("markReadOnOpen") != false { self.mark_read(&[r], true) } else { self.draw() }
     }
     pub(super) fn read_key(&self, r: &MailRef) -> String { let p = self.p.borrow(); format!("m {} {} {} {}", state::asked_for(r), language::right_now(), p.preference("alwaysShowImages"), p.preference("blockTrackers")) }
+    /// The message on screen, or kept on this computer since it was opened, as the server sent it: a reply quotes it without asking again.
+    pub fn at_hand(&self, r: &MailRef) -> Option<Value> {
+        let shown = if self.current().as_ref() == Some(r) { self.read.borrow().clone() } else { None };
+        let d = shown.or_else(|| self.stash.load(&self.read_key(r), 30 * stash::DAY).and_then(|b| serde_json::from_slice(&b).ok())).or_else(|| self.kept.message(r))?;
+        Some(crate::pec::envelope(d))
+    }
     /// `modo`: "&remote=1" with the pictures; None: as the settings say.
     pub(super) fn show(self: &Rc<Self>, n: i32, way: Option<&'static str>) {
         let Some(m) = self.opened.borrow().as_ref().and_then(|r| r.thread.get(n as usize).cloned()) else { return };
@@ -100,6 +115,10 @@ impl App {
         let hint = |id: &str, i: &str, t: String, tint: Color, action: String, other: String| header::Note { id: id.into(), glyph: i.into(), caption: t, tint, action, other };
         if let Some(t) = d["snoozedUntil"].as_str().and_then(dates::instant) { notes.push(hint("riporta", "i_alarm", tr!("Posticipato: torna nella posta in arrivo {0}.", dates::come_back(t)), c.get_accent(), tr!("Riporta ora"), String::new())) }
         if let Some(s) = d["spam"].as_array().filter(|s| !s.is_empty()) { notes.push(hint("spam", "i_shield_warning", s.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(" "), c.get_notification(), tr!("È spam"), tr!("Non è spam"))) }
+        if d["reads"].is_object() {
+            let (seen, to) = (d["reads"]["opens"].as_i64().unwrap_or(0) > 0, ["to", "cc", "bcc"].iter().map(|k| d[*k].as_array().map_or(0, Vec::len)).sum::<usize>());
+            notes.push(hint("letture", if seen { "i_eye" } else { "i_eye_off" }, crate::more::openings(&d["reads"], to > 1), if seen { c.get_accent() } else { c.get_muted() }, String::new(), String::new()))
+        }
         if let Some(k) = d["code"].as_str() { notes.push(hint("codice", "i_key", tr!("Codice: {0}", k), c.get_accent(), tr!("Copia"), String::new())) }
         if d["pec"].is_object() { let bad = crate::pec::trouble(&d["pec"]); notes.push(hint("busta", if bad { "i_warning" } else { "i_help" }, crate::pec::label(&d["pec"]), if bad { c.get_danger() } else { c.get_muted() }, if d["other"].is_null() { String::new() } else if d["inside"] == true { tr!("Mostra la busta") } else { tr!("Nascondi la busta") }, String::new())) }
         if d["remoteContentBlocked"].as_i64().unwrap_or(0) > 0 && d["remoteContentLoaded"] != true {
@@ -124,7 +143,7 @@ impl App {
         let with_photo = p.preference("contactPhotos") != false;
         header::Header {
             invites: crate::invites::of(self.current().as_ref()),
-            list_hidden: self.f.get_can_hide() && self.f.get_list_hidden(), word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
+            long: crate::summary::offered(self, r.thread.len()), list_hidden: self.f.get_can_hide() && self.f.get_list_hidden(), word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
             backdrop: d["html"].is_string().then(|| if self.theme().dark == self.other_way.get() { ("i_moon", tr!("Messaggio su sfondo scuro")) } else { ("i_sun", tr!("Messaggio su sfondo bianco")) }),
             shield: Some(self.shield(self.current().and_then(|m| self.checker.borrow().get(&m).cloned()).as_ref())), addresses: addresses(d), when: d["date"].as_str().and_then(dates::instant).map(dates::whole_one).unwrap_or_default(),
             people: r.thread.iter().zip(self.f.get_thread().iter()).map(|(m, x)| { let f = m.from.first().cloned().unwrap_or_default();
@@ -157,7 +176,7 @@ impl App {
     pub fn for_paper(&self) -> Option<(String, String, bool, String, String)> {
         let l = self.read.borrow(); let d = l.as_ref()?;
         let (html, drawn) = match d["html"].as_str() { Some(h) => (h.to_string(), d["htmlStyle"] == "designed"), None => (document::from_text(d["text"].as_str().unwrap_or("")), false) };
-        let h = header::Header { tints: themes::theme("light", false).paper(), zoom: 1.0, notes: vec![], invoice: None, ..self.header(d) };
+        let h = header::Header { tints: themes::theme("light", false).paper(), zoom: 1.0, notes: vec![], invoice: None, long: false, ..self.header(d) };
         Some((html, d["css"].as_str().unwrap_or("").into(), drawn, h.html(), d["subject"].as_str().unwrap_or("").into()))
     }
     pub(super) fn hint(self: &Rc<Self>, id: &str, other: bool) {

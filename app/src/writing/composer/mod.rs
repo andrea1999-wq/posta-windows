@@ -17,6 +17,7 @@ mod files;
 mod sending;
 mod signature;
 mod helping;
+mod ready;
 #[cfg(test)]
 mod tests;
 
@@ -42,7 +43,7 @@ type Answer = Box<dyn FnOnce(&Rc<App>, &str, &Value)>;
 struct State {
     round: u64, i: Start, /** The text as the page last said it. */ html: String, ready: bool, sending: bool, resumed: bool,
     /** As it was at the start, or at the last draft saved. */ before: String, /** As it was at the last automatic save. */ saved: String, latest: Option<Instant>,
-    /** Its automatic save on the server. */ id: String, new_all: Vec<Newer>, linked: Vec<Link>, /** In no draft and no message sent. */ orphans: Vec<String>, rises: Option<Rises>, pixel: i32,
+    /** Its automatic save on the server. */ id: String, new_all: Vec<Newer>, linked: Vec<Link>, /** In no draft and no message sent. */ orphans: Vec<String>, rises: Option<Rises>, /** Chosen with the eye; None: not yet. */ pixel: Option<i32>, /** After how many without an answer to be told; 0 never. */ days: i64,
     /** Bytes the attachments can weigh in all with each mailbox; an older server doesn't say it. */ limits: HashMap<String, i64>,
     field: String, found: Vec<Person>, search: u64, waiting: Option<(u64, Box<dyn FnOnce(&Rc<App>)>)>, readings: u64, /** How the text at the cursor looks, as the page last said it. */ look: Value,
     /** A signature is being made, and this is the one. */ signature: Option<Value>,

@@ -32,7 +32,6 @@ pub fn all(sign_ins: &[String]) -> Vec<Provider> {
         f("ionosde", tr!("IONOS (Germania)"), &[], ("imap.ionos.de", 993, T), ("smtp.ionos.de", 465, T)),
         f("mailbox", "mailbox.org", &["mailbox.org"], ("imap.mailbox.org", 993, T), ("smtp.mailbox.org", 465, T)),
         f("posteo", "Posteo", &["posteo.de", "posteo.net", "posteo.eu"], ("posteo.de", 993, T), ("posteo.de", 465, T)),
-        Provider { id: "proton", label: "Proton Mail".into(), domains: &["proton.me", "protonmail.com", "pm.me"], closed: tr!("Proton non lascia entrare i programmi di posta: serve il suo Bridge, che gira solo sul computer. Da un server come Posta non si può collegare."), ..Default::default() },
         f("strato", "Strato", &[], ("imap.strato.de", 993, T), ("smtp.strato.de", 465, T)),
         Provider { hint: tr!("Serve la “Passwort für E-Mail-Programme”, diversa da quella del sito."), ..f("tonline", "T-Online", &["t-online.de", "magenta.de"], ("secureimap.t-online.de", 993, T), ("securesmtp.t-online.de", 465, T)) },
         f("tim", "TIM", &["tim.it"], ("imap.tim.it", 143, S), ("smtp.tim.it", 587, S)),

@@ -85,6 +85,7 @@ impl App {
                 if shown { self.renew_header(true) } else { self.check(true) }
             }
             "evento" => if let Some(m) = self.current() { crate::event::from_message(self, state::asked_for(&m)) },
+            "riassunto" => crate::summary::start(self),
             "sfondo" => { self.other_way.set(!self.other_way.get()); self.draw_text() }
             // The header may have been drawn before the star changed.
             "stella" | "nostella" => self.command(if r.star() { "nostella" } else { "stella" }, vec![r], x, y),
@@ -117,7 +118,7 @@ impl App {
             _ => {
                 self.open_command(what_is, self.f.get_mail_x() + self.f.get_mail_w() - 276.0, self.f.get_mail_y() + 58.0);
                 // The menu closes, and it says what can be done now.
-                if self.opened.borrow().is_some() && !matches!(what_is, "rispondi" | "tutti" | "inoltra" | "sfondo" | "controlla") { self.renew_header(!matches!(what_is, "stampa" | "esporta")) }
+                if self.opened.borrow().is_some() && !matches!(what_is, "rispondi" | "tutti" | "inoltra" | "sfondo" | "controlla" | "riassunto") { self.renew_header(!matches!(what_is, "stampa" | "esporta")) }
             }
         }
     }

@@ -39,13 +39,13 @@ pub(super) fn send(a: &Rc<App>, moment: Option<i64>) {
     // With another mailbox chosen, what was fine before may be too much.
     if let Some((now, max)) = st(|s| limit(s).map(|m| (weight(s), m))).flatten().filter(|x| x.0 > x.1) { return a.of(&tr!("Gli allegati pesano {0}: con questa casella possono pesare al massimo {1} in tutto.", file::weight(now), file::weight(max))) }
     // Over the button that sends, the first below the text.
-    let question = move |a: &Rc<App>| if asks_pixel(a) { question_pixel(a, a.f.get_editor_x() + 22.0, None, move |a, n| parts(a, moment, n)) } else { parts(a, moment, st(|s| s.pixel).unwrap_or(0)) };
+    let question = move |a: &Rc<App>| { let chosen = st(|s| s.pixel).flatten(); if chosen.is_none() && asks_pixel(a) { question_pixel(a, a.f.get_editor_x() + 22.0, None, move |a, n| parts(a, moment, n)) } else { parts(a, moment, chosen.unwrap_or(0)) } };
     if !c[3].trim().is_empty() { return question(a) }
     let p = Panel { heading: tr!("Senza oggetto?"), caption: tr!("Il messaggio non ha un oggetto."), choices: vec![choice("invia", "i_send", tr!("Invia lo stesso")).look("first"), choice("", "i_write", tr!("Continua a scrivere"))], ..Default::default() };
     panel(a, 0.0, p, move |a, id, _| if id == "invia" { question(a) } else { focus(a, "oggetto") });
 }
 pub(super) fn asks_pixel(a: &App) -> bool { preferences(a)["askTracking"] != false }
-/// `now`: the choice in use, when it isn't asked at every send.
+/// `now`: the choice in use, from the eye; None: asked while sending.
 pub(super) fn question_pixel(a: &Rc<App>, at: f32, now: Option<i32>, f: impl FnOnce(&Rc<App>, i32) + 'static) {
     let no = if now.is_some() { ("i_eye_off", tr!("No, senza pixel")) } else { ("i_send", tr!("No, invia e basta")) };
     let l = [(no.0, no.1, tr!("Nessun tracciamento.")), ("i_eye_off", tr!("Sì, nascosto"), tr!("Chi riceve non viene avvisato, ma può scoprirlo.")), ("i_eye", tr!("Sì, con un avviso"), tr!("Una riga in fondo al messaggio lo dice a chi riceve."))];
@@ -60,6 +60,7 @@ pub(super) fn parts(a: &Rc<App>, moment: Option<i64>, pixel: i32) {
         let waiting = preferences(a)["undoSendSeconds"].as_i64().unwrap_or(10);
         let (mut c, l) = to_send(a);
         c["undoSeconds"] = waiting.into(); c["sendAt"] = json!(moment.map(dates::iso)); c["track"] = (pixel > 0).into(); c["trackNotice"] = (pixel == 2).into();
+        c["awaitUntil"] = json!(crate::waiting::answer_by(moment.unwrap_or_else(|| chrono::Local::now().timestamp_millis() + waiting * 1000), st(|s| s.days).unwrap_or(0)));
         let api = a.api.clone();
         let round = st(|s| s.round);
         a.run(form(api, "api/send", c, l), move |a, r| {

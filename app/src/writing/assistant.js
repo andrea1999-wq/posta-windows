@@ -40,5 +40,24 @@ function putText(editor, text) {
     for (const n of old) n.remove();
     for (const n of [...box.childNodes]) editor.insertBefore(n, end);
 }
-return { writtenSoFar, putText };
+/** Ready-made blocks where the cursor is, or before one's own text; never inside the signature or the quote. Gives where to go on writing. */
+function putHtml(editor, html, at) {
+    const own = mine(editor);
+    const box = editor.ownerDocument.createElement('div');
+    box.innerHTML = html;
+    const fresh = [...box.childNodes];
+    const here = at && own.find((n) => n === at.startContainer || n.contains(at.startContainer));
+    const empty = (n) => !n.textContent?.trim() && !(n instanceof HTMLImageElement) && !(n instanceof Element && n.querySelector('img'));
+    // The empty line one starts from isn't left above.
+    const place = here ?? (own[0] && empty(own[0]) ? own[0] : null);
+    if (place && empty(place)) {
+        for (const n of fresh) editor.insertBefore(n, place);
+        place.remove();
+    } else {
+        const next = place ? place.nextSibling : (own[0] ?? edge(editor));
+        for (const n of fresh) editor.insertBefore(n, next);
+    }
+    return fresh.at(-1) ?? null;
+}
+return { writtenSoFar, putText, putHtml };
 })();

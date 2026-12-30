@@ -13,7 +13,7 @@ export const anonimi = () => [[process.env.CARGO_HOME ?? join(homedir(), '.cargo
 /** Ogni parte ha la sua: nel codice comune stanno insieme in versions.json, nei repo pubblici ognuno ha la propria in package.json. */
 export const versioni = () => JSON.parse(readFileSync(join(R, 'versions.json'), 'utf8'))
 export const versione = parte => existsSync(join(R, 'versions.json')) ? versioni()[parte] : JSON.parse(readFileSync(join(R, 'package.json'), 'utf8')).version
-/** Android ne ha due (1.31), le altre tre (1.24.0). */
+/** Android ne ha due (1.32), le altre tre (1.25.0). */
 export const FORMA = { webui: /^\d{1,2}\.\d{1,2}\.\d{1,2}$/, windows: /^\d{1,2}\.\d{1,2}\.\d{1,2}$/, android: /^\d{1,2}\.\d{1,2}$/ }
 export function canale() {
   const { POSTA_AGG_BASE: base, POSTA_AGG_CHIAVE: chiave } = process.env

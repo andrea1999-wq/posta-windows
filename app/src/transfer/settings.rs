@@ -40,11 +40,11 @@ fn status(a: &App, c: &mut Card, kind: &str, mailbox: &str) {
     let id = crate::api::q(s(&t, "id"));
     c.icon_button("tasto2", "", if t["state"] == "running" { tr!("Ferma") } else { tr!("Chiudi") }, move |a| sheet::submit(a, "DELETE", format!("api/transfers/{id}"), Value::Null, draw, |a, _| again(a)));
 }
-fn draw(a: &Rc<App>) {
+pub fn draw(a: &Rc<App>) {
     let mut c = card(a, "trasferimenti");
     c.mistakes(); c.tab();
     let boxes: Vec<(String, String)> = a.p.borrow().mailboxes.iter().map(|c| (c.id.clone(), if c.name.is_empty() { c.email.clone() } else { format!("{} – {}", c.name, c.email) })).collect();
-    let Some(first) = boxes.first() else { c.caption(tr!("Collega prima una casella.")); return show(c, a, "trasferimenti") };
+    let Some(first) = boxes.first() else { c.caption(tr!("Collega prima una casella.")); crate::options::draw(a, &mut c); return show(c, a, "trasferimenti") };
     let mailbox = boxes.iter().find(|b| b.0 == v("casella da portare")).unwrap_or(first).0.clone();
     if boxes.len() > 1 { c.chosen(tr!("Casella"), boxes, &mailbox, |a, k| { for x in ["esporta da", "importa in"] { remove(x) } write_down("casella da portare", k); draw(a) }); }
     let folders: Vec<(String, String)> = a.p.borrow().mailboxes.iter().find(|c| c.id == mailbox).map(|c| c.sorted().iter().map(|f| (f.path.clone(), if f.usage().is_empty() { f.path.clone() } else { f.label() })).collect()).unwrap_or_default();
@@ -71,6 +71,7 @@ fn draw(a: &Rc<App>) {
         Sending::Nothing => { if !running("import") { let m = mailbox.clone(); c.icon_button("tasto", "i_attachment", tr!("Scegli il file"), move |a| import(a, m.clone())); } status(a, &mut c, "import", &mailbox) }
     }
     c.caption(format!("{} {}", tr!("Va bene uno ZIP, un MBOX o un EML, anche da Thunderbird o Google Takeout. Le cartelle che mancano vengono create e i messaggi che ci sono già non si ripetono. Una volta caricato il file, puoi chiudere Posta."), tr!("Finché importa, il file resta sul server: si cancella appena ha finito.")));
+    crate::options::draw(a, &mut c);
     show(c, a, "trasferimenti");
 }
 fn set(x: Sending) { S.with_borrow_mut(|s| s.0 = x) }

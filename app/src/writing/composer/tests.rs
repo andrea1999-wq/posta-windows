@@ -73,3 +73,9 @@ fn words_of_the_page() {
     assert!(l.len() > 40, "{}", l.len());
     for x in l { assert!(given[&x].is_string(), "{x}") }
 }
+#[test]
+fn replies_for_this_mailbox() {
+    let v = json!({"own": [{"id": "1", "name": "Mia"}], "shared": [{"id": "2", "name": "Di tutti", "accounts": ["a", "b"]}, {"id": "3", "name": "Altrove", "accounts": ["b"]}]});
+    assert_eq!(ready::usable(&v, "a"), [("1".into(), "Mia".into(), false), ("2".into(), "Di tutti".into(), true)]);
+    assert!(ready::usable(&Value::Null, "a").is_empty());
+}

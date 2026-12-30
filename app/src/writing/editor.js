@@ -87,6 +87,8 @@
     // The text written so far, for the assistant; and what it proposes, in its place.
     mio() { di('mio', Assistant.writtenSoFar(corpo())); },
     riscrivi(t) { Assistant.putText(corpo(), t); cambiato(); this.fuoco(); },
+    // A ready-made reply, where one was writing.
+    pronta(h) { torna(); const r = getSelection(), l = Assistant.putHtml(corpo(), h, r.rangeCount && corpo().contains(r.anchorNode) ? r.getRangeAt(0) : null); cambiato(); if (l) getSelection().collapse(l, l.childNodes.length); },
     togliLink(u) { for (const a of [...corpo().querySelectorAll('a')]) if (a.getAttribute('href') === u) (a.closest('[data-file]') ?? a).remove(); cambiato(); },
   };
   const pronto = () => {

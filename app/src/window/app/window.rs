@@ -97,6 +97,7 @@ impl App {
         self.front();
         if self.f.get_screen() != "posta" { return }
         if let Some(day) = u.strip_prefix("/calendar?day=") { crate::more::close(self); return crate::calendar::open_at(self, day) }
+        if u == "/?awaited=1" { return crate::more::open(self, "attesa") }
         let Some(x) = state::from_notification(u) else { return };
         if x.settings { return crate::more::open(self, "impostazioni") }
         let Some((mailbox, validity, uid)) = x.which else { return };

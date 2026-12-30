@@ -74,8 +74,8 @@ component Pick inherits Rectangle {
 export component Write inherits Rectangle {
     in property <TextLook> look;
     /** `signing`: a signature is being made, not a message; `template`: a model of one; `signs`: there are some to choose. */
-    in property <bool> signing; in property <bool> template; in property <bool> signs; /** The server passes requests to one's own assistant. */ in property <bool> helps; /** The signature that will be added when it leaves. */ in property <string> office;
-    in-out property <string> a; in-out property <string> cc; in-out property <string> ccn; in property <[Chip]> a-chips; in property <[Chip]> cc-chips; in property <[Chip]> ccn-chips; in-out property <string> subject-line <=> ro.caption; in-out property <bool> rest; in property <string> origin; in property <string> heading; in property <string> status; in property <string> weight; in property <bool> too-heavy; in property <int> pixel; in property <bool> eye; in property <bool> still; in property <[Suggestion]> suggestions; in property <[Ready]> attachments;
+    in property <bool> signing; in property <bool> template; in property <bool> signs; /** The server passes requests to one's own assistant. */ in property <bool> helps; /** It keeps ready-made replies, and tells when nobody has answered. */ in property <bool> waits; in property <bool> wait; /** The signature that will be added when it leaves. */ in property <string> office;
+    in-out property <string> a; in-out property <string> cc; in-out property <string> ccn; in property <[Chip]> a-chips; in property <[Chip]> cc-chips; in property <[Chip]> ccn-chips; in-out property <string> subject-line <=> ro.caption; in-out property <bool> rest; in property <string> origin; in property <string> heading; in property <string> status; in property <string> weight; in property <bool> too-heavy; in property <int> pixel; in property <bool> still; in property <[Suggestion]> suggestions; in property <[Ready]> attachments;
     callback run(string, length, length); callback written(string, string); callback contact(string); callback remove(int);
     out property <length> text-x: spot.absolute-position.x; out property <length> text-y: spot.absolute-position.y; out property <length> text-w: spot.width; out property <length> text-h: spot.height;
     property <string> want; property <int> turn; property <int> pick;
@@ -152,8 +152,10 @@ export component Write inherits Rectangle {
             VerticalLayout { alignment: center; IconButton { glyph: "i_clock"; hint: T.t("Invia più tardi"); disabled: still; run => { root.run("tardi", self.absolute-position.x, 0); } } }
             VerticalLayout { alignment: center; IconButton { glyph: "i_attachment"; hint: T.t("Allega file"); disabled: still; run => { root.run("allega", 0, 0); } } }
             if signs: VerticalLayout { alignment: center; IconButton { glyph: "i_signature"; hint: T.t("Firma"); disabled: still; run => { root.run("firma", self.absolute-position.x, 0); } } }
+            if waits: VerticalLayout { alignment: center; IconButton { glyph: "i_ready"; hint: T.t("Risposte pronte"); disabled: still; run => { root.run("pronte", self.absolute-position.x, 0); } } }
+            if waits: VerticalLayout { alignment: center; IconButton { glyph: "i_hourglass"; hint: T.t("Aspetto risposta"); lit: wait; disabled: still; run => { root.run("attesa", self.absolute-position.x, 0); } } }
             if helps: VerticalLayout { alignment: center; IconButton { glyph: "i_assistant"; hint: T.t("Assistente: scrivi o migliora il testo"); disabled: still; run => { root.run("aiuto", 0, 0); } } }
-            if eye: VerticalLayout { alignment: center; IconButton { glyph: pixel == 0 ? "i_eye_off" : "i_eye"; hint: T.t("Pixel di lettura"); lit: pixel > 0; disabled: still; run => { root.run("pixel", self.absolute-position.x, 0); } } }
+            VerticalLayout { alignment: center; IconButton { glyph: pixel == 0 ? "i_eye_off" : "i_eye"; hint: T.t("Pixel di lettura"); lit: pixel > 0; disabled: still; run => { root.run("pixel", self.absolute-position.x, 0); } } }
             Text { text: weight; font-size: 13px; color: too-heavy ? C.danger : C.muted; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
             VerticalLayout { alignment: center; IconButton { glyph: "i_delete"; hint: T.t("Butta via"); run => { root.run("butta", 0, 0); } } } }
     }

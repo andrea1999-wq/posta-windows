@@ -19,7 +19,10 @@ pub fn reply(a: &Rc<App>, id: &str, r: &Row) {
     // The message open in the conversation, or the last of the row.
     let mail_ref = a.current().filter(|c| r.has(c)).unwrap_or_else(|| r.lead.mail_ref.clone());
     fn ago(a: &App, d: &Value, way: &str) -> Start { let c = s(d, "accountId"); let my = a.p.borrow().mailboxes.iter().find(|x| x.id == c).map(|x| x.email.clone()).unwrap_or_default(); answer(way, d, &my, &signature::under(a, c, true)) }
-    from_message(a, mail_ref, match id { "tutti" => |a, d| ago(a, d, "tutti"), "inoltra" => |a, d| ago(a, d, "inoltra"), _ => |a, d| ago(a, d, "rispondi") })
+    let how: fn(&App, &Value) -> Start = match id { "tutti" => |a, d| ago(a, d, "tutti"), "inoltra" => |a, d| ago(a, d, "inoltra"), _ => |a, d| ago(a, d, "rispondi") };
+    // The one already here is quoted as it is; the server is asked only for a message never opened.
+    let Some(d) = a.at_hand(&mail_ref) else { return from_message(a, mail_ref, how) };
+    if free(a) { let i = how(a, &d); begin(a, i, None) }
 }
 pub(super) fn from_message(a: &Rc<App>, mail_ref: MailRef, how: fn(&App, &Value) -> Start) {
     if !free(a) { return }
@@ -58,8 +61,7 @@ pub(super) fn placeholder(a: &Rc<App>) -> u64 {
     for x in [MainWindow::set_s_a, MainWindow::set_s_cc, MainWindow::set_s_ccn, MainWindow::set_s_subject, MainWindow::set_s_state, MainWindow::set_s_weight, MainWindow::set_s_from] { x(f, "".into()) }
     f.set_s_title(tr!("Nuovo messaggio").into()); f.set_s_more(false); f.set_s_frozen(true); f.set_s_ready(false); f.set_s_pixel(0); f.set_s_suggestions(model(vec![])); f.set_s_attachments(model(vec![])); f.set_s_veil(0); looks(a, &Value::Null);
     for x in [MainWindow::set_s_a_chips, MainWindow::set_s_cc_chips, MainWindow::set_s_ccn_chips] { x(f, model(vec![])) }
-    f.set_s_eye(preferences(a)["askTracking"] == false);
-    f.set_s_signing(false); f.set_s_signs(false); f.set_s_office("".into()); f.set_s_helps(helping::known(a));
+    f.set_s_signing(false); f.set_s_signs(false); f.set_s_office("".into()); f.set_s_helps(helping::known(a)); f.set_s_waits(crate::waiting::known(a)); f.set_s_wait(false);
     f.set_composing(true);
     round
 }

@@ -16,6 +16,7 @@ From the empty message to the one that has left.
 | `composer/sending.rs` | sending, drafts, automatic saves, closing |
 | `composer/signature.rs` | signatures while writing, the window where one is made, and the pictures |
 | `composer/helping.rs` | a reply or a better text from one’s own assistant |
+| `composer/ready.rs` | a ready-made reply where the cursor is, and being told if nobody answers |
 | `recipients.rs` | the addresses of the recipients |
 | `uploads.rs` | big files, a piece at a time to the drive |
 | `wait.rs` | the seconds to change one’s mind after sending |
@@ -48,6 +49,7 @@ Dal messaggio vuoto a quello partito.
 | `composer/sending.rs` | invio, bozze, salvataggi automatici, chiusura |
 | `composer/signature.rs` | le firme mentre si scrive, la finestra dove se ne fa una, e le foto |
 | `composer/helping.rs` | una risposta o un testo migliore dal proprio assistente |
+| `composer/ready.rs` | una risposta pronta dov’è il cursore, e l’avviso se nessuno risponde |
 | `recipients.rs` | gli indirizzi dei destinatari |
 | `uploads.rs` | file grandi, un pezzo alla volta sul drive |
 | `wait.rs` | i secondi per ripensarci dopo l’invio |

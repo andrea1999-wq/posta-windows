@@ -28,12 +28,13 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 | `core/` | `api.rs`, `net.rs`, `store.rs`, `keyring.rs`, `stash.rs`, `language.rs`, `dates.rs` |
 | `mailboxes/` | `mailboxes.rs`, `providers.rs`, `site_sign_in.rs` |
 | `list/` | `state.rs`, `conversations.rs`, `filters.rs`, `smart.rs`, `more.rs` |
-| `reading/` | `page.rs`, `header.rs`, `document.rs`, `dark.rs`, `pec.rs`, `file.rs`, `pinch.js` |
+| `reading/` | `page.rs`, `header.rs`, `document.rs`, `dark.rs`, `pec.rs`, `summary.rs`, `file.rs`, `pinch.js` |
 | `pdf/` | `reader.rs`, `export.rs` |
 | `signatures/` | `choose.rs`, `settings.rs` |
-| `writing/` | `composer/mod.rs`, `composer/start.rs`, `composer/opening.rs`, `composer/fields.rs`, `composer/menus.rs`, `composer/bar.rs`, `composer/files.rs`, `composer/sending.rs`, `composer/signature.rs`, `composer/helping.rs`, `recipients.rs`, `uploads.rs`, `wait.rs`, `panel.rs`, `editor.js`, `formatting.js`, `pictures.js`, `signatures.js`, `signature_panels.js`, `assistant.js`, `pictures.css` |
+| `writing/` | `composer/mod.rs`, `composer/start.rs`, `composer/opening.rs`, `composer/fields.rs`, `composer/menus.rs`, `composer/bar.rs`, `composer/files.rs`, `composer/sending.rs`, `composer/signature.rs`, `composer/helping.rs`, `composer/ready.rs`, `recipients.rs`, `uploads.rs`, `wait.rs`, `panel.rs`, `editor.js`, `formatting.js`, `pictures.js`, `signatures.js`, `signature_panels.js`, `assistant.js`, `pictures.css` |
 | `offline/` | `kept.rs`, `search.rs`, `collect.rs`, `offline.rs` |
-| `transfer/` | `files.rs`, `settings.rs` |
+| `transfer/` | `files.rs`, `settings.rs`, `options.rs` |
+| `answers/` | `replies.rs`, `away.rs`, `waiting.rs` |
 | `calendar/` | `calendar.rs`, `event.rs`, `events.rs`, `reminders.rs`, `places.rs`, `invites.rs`, `connected.rs`, `alerts.rs` |
 | `notices/` | `notices.rs`, `notifications.rs`, `popups.rs` |
 | `settings/` | `settings.rs`, `sections.rs`, `security.rs`, `users.rs` |
@@ -62,6 +63,7 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 - PEC (1.23.0, `reading/pec.rs`): il messaggio vero prende il posto della busta dentro lo stesso `Value` letto (`other` tiene l'altra metà, `inside` dice quale si vede), e i suoi allegati hanno `inside`. Mai scrivere "certificata" come garanzia nostra: la firma del gestore non è verificata.
 - Esporta e importa (1.23.0, `transfer/`): sezione `trasferimenti`, dal server 1.26. L'export va su disco mentre arriva (`.part`), l'import usa i pezzi di `uploads::submit`; se il file ha una password il server risponde 423 e il file resta lì finché non la si scrive o si annulla.
 - Dove una WebView sparisce o si sposta, il disegno col processore non ridipinge da solo ciò che c'era sotto: `page::uncovered()` lo fa rifare a tutta la finestra per qualche giro (`repaint` in `mail.slint`). Va chiamata ogni volta che si nasconde, sposta o butta una WebView. `tests/screenshots.sh` ferma la build se in `rispondi` o `invia` resta del nero.
+- Dal server 1.30 (`waiting::known`): risposte pronte, attese, risposta automatica, riassunti, impostazioni in un file. Qui si riscrivono solo le risposte pronte senza stile proprio (`replies::plain`): le altre, e quelle per tutti, si aprono sul sito con `/?settings=risposte`.
 - Destinatari: ogni indirizzo finito è un riquadro (`chips` in `writing/composer/fields.rs`, `People` in `compose.slint`), nella finestra resta solo quello che si sta scrivendo.
 - Dall'elenco dei pixel di lettura si apre la mail esatta (`see_sent` in `more.rs`, `/api/tracked/open`, dal server 1.19.2); l'oggetto si cerca solo se il server non risponde o non la trova.
 - La testata della mail (`header.rs`: tasto indietro, "Altro", pixel, risposte, avvisi) è disegnata dentro la pagina, in uno shadow root, perché niente di nativo può stare sopra una WebView. Non ha script: i menu sono `<details>` e i comandi sono collegamenti `posta:<parola>/<comando>`, con una parola casuale che la mail non può conoscere (`App::header_command`).

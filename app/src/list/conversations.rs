@@ -29,6 +29,8 @@ pub struct Message {
     pub seen: bool, pub flagged: bool, pub answered: bool, pub draft: bool, pub has_attachments: bool,
     pub size: i64, pub arrived: i64, pub category: String,
     pub topic: Option<String>, pub spam: Option<Vec<String>>, pub snoozed_until: Option<String>,
+    /// How many times it was opened and when, if it left with the reading pixel.
+    pub reads: Option<serde_json::Value>,
 }
 /// The newest listed message of a conversation, standing for all of it.
 #[derive(Clone, Default, Debug)]

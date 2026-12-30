@@ -27,6 +27,8 @@ pub struct Header {
     pub addresses: Vec<(String, Vec<(String, String)>)>, pub when: String,
     /// The list is hidden by its button: here is the one that brings it back. Side by side it's only over the list.
     pub list_hidden: bool,
+    /// Long enough to be summed up by one's own assistant.
+    pub long: bool,
     /// The invoice open over the message, as the server divided it.
     pub invoice: Option<(usize, serde_json::Value)>,
     /// The appointments attached: `invites.rs` draws them.
@@ -122,6 +124,7 @@ h1{{font-family:'Segoe UI Variable Display',system-ui,'Segoe UI',Roboto,sans-ser
         let answer = |class: &str, id: &str, i: &str, t: String| self.link(class, id, &t, &format!("{}<span>{}</span>", glyph(i), esc(&t)));
         let _ = write!(o, "<div class=\"f\" style=\"right:16px;bottom:16px\">{}{}{}</div>", answer("a", "inoltra", "i_forward", tr!("Inoltra")), if self.to_all { answer("a", "tutti", "i_reply_all", tr!("Rispondi a tutti")) } else { String::new() }, answer("a first", "rispondi", "i_reply", tr!("Rispondi")));
         let _ = write!(o, "<h1>{}</h1>", esc(&self.subject));
+        if self.long { let _ = write!(o, "<div class=\"s\"><div class=\"c\">{}</div></div>", self.link("", "riassunto", &tr!("Lo fa il tuo assistente, che legge questi messaggi"), &format!("{}<span>{}</span>", glyph("i_assistant"), esc(&tr!("Riassumi la conversazione"))))); }
         let rest: Vec<String> = self.people.iter().enumerate().filter(|x| x.0 != self.which).map(|(n, p)| self.link("r", &format!("show/{n}"), "", &self.person(p, false))).collect();
         // A long conversation stays folded, except its latest.
         let fold = if rest.len() > 4 { rest.len() - 2 } else { 0 };
@@ -229,6 +232,8 @@ mod tests {
         assert!(h.contains("posta:w0/colonne\"") && h.contains("Mostra l"));
         assert!(glyph("i_columns2").contains("<svg") && glyph("i_columns3").contains("<svg"));
     }
+    #[test]
+    fn only_long_ones_are_summed_up() { assert!(!sample().inner().contains("/riassunto\"") && Header { long: true, ..sample() }.inner().contains("posta:w0/riassunto\"")) }
     #[test]
     fn menus_open_without_scripts() {
         let h = sample().html();

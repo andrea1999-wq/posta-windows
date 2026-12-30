@@ -45,7 +45,9 @@ impl App {
         self.arrives(&d, round, page); true
     }
     pub(super) fn arrives(self: &Rc<Self>, d: &Where, round: u64, x: state::Page) {
+        let real = !x.stale;
         { let mut p = self.p.borrow_mut(); if p.place != *d { return } if p.round != round { drop(p); self.to_reload.set(true); return } p.first_page(x) }
+        if real { self.follow_reads() }
         self.draw();
     }
     pub(super) fn again(self: &Rc<Self>) {
@@ -78,7 +80,7 @@ impl App {
                 let own = p.mailboxes.iter().find(|c| c.id == m.mail_ref.account_id);
                 let picture = if with_photo { who.and_then(|c| self.photo_of(c, &mut photo)) } else { None };
                 ListRow { key: row_key(r).into(), who: label.into(), subject_line: if m.subject.trim().is_empty() { tr!("(senza oggetto)").into() } else { caption(&m.subject) }, preview: caption(&m.snippet),
-                    data: dates::short(m.snoozed_until.as_deref().and_then(dates::instant).or_else(|| dates::instant(&m.date)).unwrap_or(m.arrived), now).into(), how_many: r.thread.len() as i32, is_read: r.is_read(), star: r.star(), answer: r.answer(), attachments: r.attachments(), draft: m.draft, suspicious: m.spam.as_ref().is_some_and(|s| !s.is_empty()),
+                    data: dates::short(m.snoozed_until.as_deref().and_then(dates::instant).or_else(|| dates::instant(&m.date)).unwrap_or(m.arrived), now).into(), how_many: r.thread.len() as i32, is_read: r.is_read(), star: r.star(), answer: r.answer(), opened: m.reads.as_ref().map_or("", |x| if x["opens"].as_i64().unwrap_or(0) > 0 { "yes" } else { "no" }).into(), attachments: r.attachments(), draft: m.draft, suspicious: m.spam.as_ref().is_some_and(|s| !s.is_empty()),
                     initials: themes::initials(&view).into(), tint: themes::tint_of(addr), photo: picture.unwrap_or_default(), mailbox: own.map_or(NOTHING, |c| themes::from_text(&c.color)), logo: own.map_or("", |c| c.logo.as_str()).into(), chosen: opened.as_ref().is_some_and(|a| r.has(&a.lead.mail_ref)), marked_one: marked.contains(&m.mail_ref),
                     group: group.map_or("", |g| groups[g].1).into(), group_label: group.map(|g| smart::label(groups[g].1)).unwrap_or_default().into(), group_count: group.map_or(0, |g| groups.get(g + 1).map_or(rows.len(), |x| x.0) - groups[g].0) as i32, fresh: false, leaving: false }
             }).collect();

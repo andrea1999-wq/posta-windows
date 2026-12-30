@@ -5,12 +5,13 @@ impl App {
     pub fn folders(self: &Rc<Self>) {
         let (api, s) = (self.api.clone(), self.stash.clone());
         self.run(async move { let g = s.round(); let (c, f) = tokio::try_join!(api.load("api/accounts"), api.load("api/folders"))?; s.write_down("caselle", c.to_string().as_bytes(), g); s.write_down("cartelle", f.to_string().as_bytes(), g); Ok((c, f)) }, |a, r| if let Ok((c, f)) = r { a.put_mailboxes(&c); a.put_folders(&f); a.draw(); if !RESUMED.replace(true) { crate::composer::resume(a) } });
-        for (via, which) in [("api/outbox", 0), ("api/topics", 1), ("api/starred/unread", 2), ("api/searches", 3)] {
+        for (via, which) in [("api/outbox", 0), ("api/topics", 1), ("api/starred/unread", 2), ("api/searches", 3), ("api/awaited", 4), ("api/away", 5)] {
+            if which > 3 && !crate::waiting::known(self) { continue }
             let api = self.api.clone();
             self.run(async move { api.load(via).await }, move |a, r| if let Ok(v) = r {
                 { let mut p = a.p.borrow_mut(); let l = |v: &Value| v.as_array().cloned().unwrap_or_default();
-                  match which { 0 => p.outbox = l(&v), 1 => p.topics = if v["on"] == true { l(&v["topics"]) } else { vec![] }, 2 => p.stars = v["unread"].as_i64().unwrap_or(0), _ => p.lookups = l(&v).iter().filter_map(|x| x.as_str().map(Into::into)).collect() } }
-                if which < 3 { a.draw_folders() }
+                  match which { 0 => p.outbox = l(&v), 1 => p.topics = if v["on"] == true { l(&v["topics"]) } else { vec![] }, 2 => p.stars = v["unread"].as_i64().unwrap_or(0), 4 => p.awaited = l(&v["messages"]), 5 => p.away = !l(&v["active"]).is_empty(), _ => p.lookups = l(&v).iter().filter_map(|x| x.as_str().map(Into::into)).collect() } }
+                if which != 3 { a.draw_folders() }
             });
         }
     }
@@ -42,6 +43,8 @@ impl App {
         common.push(other("i_calendar", tr!("Calendario"), "calendario"));
         if !p.mailboxes.is_empty() { common.push(other("i_subscriptions", tr!("Iscrizioni"), "iscrizioni")); common.push(other("i_pixel", tr!("Pixel di lettura"), "pixel")) }
         if !p.outbox.is_empty() { common.push(FolderEntry { number: p.outbox.len() as i32, red: p.outbox.iter().any(|x| x["state"] == "failed"), ..other("i_clock", tr!("Posta in uscita"), "uscita") }) }
+        if !p.awaited.is_empty() { let late = p.awaited.iter().filter(|x| x["late"] == true).count(); common.push(FolderEntry { number: if late > 0 { late } else { p.awaited.len() } as i32, red: late > 0, ..other("i_hourglass", tr!("Aspetto risposta"), "attesa") }) }
+        if p.away { common.push(other("i_palm", tr!("Risposta automatica"), "impostazioni risposte")) }
         let shut = self.shut.borrow();
         let heading = |id: &str, glyph: &str, label: &str, number: i64, opened: bool| FolderEntry { variant: "titolo".into(), id: id.into(), glyph: glyph.into(), label: label.into(), number: number as i32, opened, ..Default::default() };
         let mut boxes = vec![];

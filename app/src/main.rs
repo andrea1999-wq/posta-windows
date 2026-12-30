@@ -102,6 +102,16 @@ mod pec;
 mod files;
 #[path = "transfer/settings.rs"]
 mod transfer;
+#[path = "transfer/options.rs"]
+mod options;
+#[path = "answers/replies.rs"]
+mod replies;
+#[path = "answers/away.rs"]
+mod away;
+#[path = "answers/waiting.rs"]
+mod waiting;
+#[path = "reading/summary.rs"]
+mod summary;
 #[path = "signatures/choose.rs"]
 mod choose;
 #[path = "signatures/settings.rs"]

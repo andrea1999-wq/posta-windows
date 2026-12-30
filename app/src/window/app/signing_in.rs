@@ -33,6 +33,8 @@ impl App {
             Err(e) => a.mistake(&e),
         });
     }
+    /// Everything may have changed: the settings came in from a file.
+    pub fn renew_all(self: &Rc<Self>) { self.io(); self.refresh() }
     pub(super) fn test_server(self: &Rc<Self>, t: &str, key: Option<String>) {
         let u = match net::addr(t) { Ok(u) => u, Err(e) => return self.f.set_error(e.into()) };
         self.f.set_error("".into()); self.f.set_waiting(true);

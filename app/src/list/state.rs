@@ -76,7 +76,7 @@ pub struct Mail {
     pub io: Value,
     pub mailboxes: Vec<Mailbox>,
     pub topics: Vec<Value>,
-    pub outbox: Vec<Value>,
+    pub outbox: Vec<Value>, /** Sent, and nobody has answered yet. */ pub awaited: Vec<Value>, /** Somebody who writes gets the automatic answer today. */ pub away: bool,
     pub stars: i64,
     pub lookups: Vec<String>,
     pub place: Where,
@@ -166,7 +166,7 @@ pub fn action_body(mail_ref: &[MailRef], action: &Value) -> Value { json!({"mess
 /// How a message is asked for.
 pub fn asked_for(r: &MailRef) -> String { format!("accountId={}&folder={}&uid={}&uidValidity={}", q(&r.account_id), q(&r.folder), r.uid, q(&r.uid_validity)) }
 /// Opened once it can come from the disk, unless it holds something that changes by itself.
-pub fn keepable(m: &Message) -> bool { m.snoozed_until.is_none() && !m.draft && m.spam.as_ref().is_none_or(|s| s.is_empty()) }
+pub fn keepable(m: &Message) -> bool { m.snoozed_until.is_none() && m.reads.is_none() && !m.draft && m.spam.as_ref().is_none_or(|s| s.is_empty()) }
 
 /// Where a notification leads: the addresses are those of the site ("web/src/core/routing.ts").
 #[derive(Debug, PartialEq, Default)]
