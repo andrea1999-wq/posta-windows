@@ -75,7 +75,7 @@ impl App {
     pub fn at_hand(&self, r: &MailRef) -> Option<Value> {
         let shown = if self.current().as_ref() == Some(r) { self.read.borrow().clone() } else { None };
         let d = shown.or_else(|| self.stash.load(&self.read_key(r), 30 * stash::DAY).and_then(|b| serde_json::from_slice(&b).ok())).or_else(|| self.kept.message(r))?;
-        Some(crate::pec::envelope(d))
+        Some(crate::pec::envelope(crate::attached::outermost(&d).clone()))
     }
     /// `modo`: "&remote=1" with the pictures; None: as the settings say.
     pub(super) fn show(self: &Rc<Self>, n: i32, way: Option<&'static str>) {
@@ -107,12 +107,15 @@ impl App {
         });
     }
     pub fn current(&self) -> Option<MailRef> { self.opened.borrow().as_ref().and_then(|r| r.thread.get(self.f.get_which() as usize)).map(|m| m.mail_ref.clone()) }
+    /// Another one in its place, without leaving the message: see `attached.rs`.
+    pub fn read_instead(&self, d: Value) { *self.read.borrow_mut() = Some(d); *self.invoice.borrow_mut() = None; self.draw_reading() }
     pub(super) fn draw_reading(&self) { let l = self.read.borrow().as_ref().map(|d| self.notes_for(d)).unwrap_or_default(); *self.notes.borrow_mut() = l; self.draw_text() }
     /// What there is to say, or to decide, about the message.
     pub(super) fn notes_for(&self, d: &Value) -> Vec<header::Note> {
         let c = self.f.global::<C>();
         let mut notes = vec![];
         let hint = |id: &str, i: &str, t: String, tint: Color, action: String, other: String| header::Note { id: id.into(), glyph: i.into(), caption: t, tint, action, other };
+        if crate::attached::is_inner(d) { notes.push(crate::attached::note(c.get_accent())) }
         if let Some(t) = d["snoozedUntil"].as_str().and_then(dates::instant) { notes.push(hint("riporta", "i_alarm", tr!("Posticipato: torna nella posta in arrivo {0}.", dates::come_back(t)), c.get_accent(), tr!("Riporta ora"), String::new())) }
         if let Some(s) = d["spam"].as_array().filter(|s| !s.is_empty()) { notes.push(hint("spam", "i_shield_warning", s.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>().join(" "), c.get_notification(), tr!("È spam"), tr!("Non è spam"))) }
         if d["reads"].is_object() {
@@ -137,11 +140,12 @@ impl App {
         let (p, now) = (self.p.borrow(), chrono::Local::now());
         let opened = self.opened.borrow();
         let Some(r) = opened.as_ref() else { return Default::default() };
-        let people = |k: &str| serde_json::from_value::<Vec<Person>>(d[k].clone()).unwrap_or_default();
+        let people = |k: &str| serde_json::from_value::<Vec<Person>>(crate::attached::outermost(d)[k].clone()).unwrap_or_default();
+        // Who the answer goes to is a matter of the message that arrived.
         let mut rest: Vec<String> = [people("from"), people("to"), people("cc")].concat().iter().filter(|x| !p.own(&x.address)).map(|x| x.address.to_lowercase()).collect();
         rest.sort(); rest.dedup();
         let with_photo = p.preference("contactPhotos") != false;
-        header::Header {
+        crate::attached::header(d, header::Header {
             invites: crate::invites::of(self.current().as_ref()),
             long: crate::summary::offered(self, r.thread.len()), list_hidden: self.f.get_can_hide() && self.f.get_list_hidden(), word: self.word.clone(), subject: self.f.get_subject_line().into(), which: self.f.get_which() as usize, to_all: rest.len() > 1, notes: self.notes.borrow().clone(), pixel: header::Pixel::of(d), invoice: self.invoice.borrow().clone(),
             backdrop: d["html"].is_string().then(|| if self.theme().dark == self.other_way.get() { ("i_moon", tr!("Messaggio su sfondo scuro")) } else { ("i_sun", tr!("Messaggio su sfondo bianco")) }),
@@ -151,7 +155,7 @@ impl App {
             attachments: d["attachments"].as_array().into_iter().flatten().enumerate().filter(|(_, a)| a["inline"] != true).map(|(position, a)| header::Attachment { position, label: a["filename"].as_str().unwrap_or("").into(), weight: file::weight(a["size"].as_i64().unwrap_or(0)), glyph: file::glyph(a["mimeType"].as_str().unwrap_or("")).into(), invoice: a["invoice"] == true }).collect(),
             menu: self.message_entries(r, true).into_iter().map(|e| header::Entry { id: e.id.into(), glyph: e.glyph.into(), label: e.label.into(), red: e.red }).collect(),
             tints: self.tints(), zoom: self.scale.get(),
-        }
+        })
     }
     /// The list next to the message, away or back: until Posta closes, or until the columns are chosen in the settings.
     pub fn hide_list(&self, yes: bool) { if self.f.get_list_hidden() != yes { self.f.set_list_hidden(yes); self.renew_header(true) } }
@@ -188,8 +192,10 @@ impl App {
             ("riporta", _) => self.command("riporta", vec![r], 0.0, 0.0),
             ("spam", false) => self.command("spam", vec![r], 0.0, 0.0),
             ("spam", true) => self.submit("POST", "api/not-spam".into(), json!({"messages": [mail_ref]}), move |a, _| { a.of(&tr!("Fatto: ne terrò conto.")); a.load(false, false); a.show(n, Some("")) }),
+            ("torna", _) => { crate::attached::leave(self); }
             ("busta", _) => { if let Some(d) = self.read.borrow_mut().as_mut() { crate::pec::turn(d) } self.draw_reading(); crate::invites::look(self) }
             ("codice", _) => { self.f.invoke_copy(d["code"].as_str().unwrap_or("").into()); self.of(&tr!("Copiato")) }
+            ("immagini", false) if crate::attached::is_inner(&d) => crate::attached::images(self),
             ("immagini", false) => self.show(n, Some("&remote=1")),
             ("immagini", true) => self.submit("POST", "api/image-domains".into(), json!({"domain": d["senderDomain"]["domain"]}), move |a, _| { a.stash.empty_out(); a.show(n, None) }),
             ("disdici", true) => self.submit("POST", "api/categories".into(), json!({"address": sender, "category": "notification"}), move |a, _| { a.of(&tr!("Fatto: vale anche per i prossimi messaggi.")); a.load(false, false); a.show(n, Some("")) }),
@@ -232,7 +238,7 @@ impl App {
         let (api, body) = (self.api.clone(), { let mut v = json!(mail_ref); v["once"] = true.into(); v });
         self.run(async move { api.submit("POST", "api/message/check", body).await }, move |a, r| match r {
             // The shield takes its colour; whatever is open in the header stays open.
-            Ok(v) => { a.checker.borrow_mut().insert(mail_ref.clone(), v.clone()); if a.current() == Some(mail_ref) { if asked_for || opens_by_itself(&v) { a.outcome(&v) } else { a.renew_open(true, true) } } }
+            Ok(v) => { { let mut l = a.checker.borrow_mut(); if l.len() >= CHECKS_KEPT { l.clear() } l.insert(mail_ref.clone(), v.clone()); } if a.current() == Some(mail_ref) { if asked_for || opens_by_itself(&v) { a.outcome(&v) } else { a.renew_open(true, true) } } }
             Err(e) => if asked_for { a.of(&tr!("Controllo non riuscito: {0}", e.explain())) },
         });
     }

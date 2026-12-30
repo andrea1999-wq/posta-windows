@@ -49,6 +49,8 @@ mod mailboxes;
 mod conversations;
 #[path = "mailboxes/site_sign_in.rs"]
 mod site_sign_in;
+#[path = "mailboxes/private_window.rs"]
+mod private_window;
 #[path = "core/store.rs"]
 mod store;
 #[path = "writing/wait.rs"]
@@ -81,6 +83,8 @@ mod pdf;
 mod export;
 #[path = "notices/popups.rs"]
 mod popups;
+#[path = "notices/sounds.rs"]
+mod sounds;
 #[cfg(debug_assertions)]
 #[path = "window/walkthrough.rs"]
 mod walkthrough;
@@ -98,6 +102,8 @@ mod collect;
 mod offline;
 #[path = "reading/pec.rs"]
 mod pec;
+#[path = "reading/attached.rs"]
+mod attached;
 #[path = "transfer/files.rs"]
 mod files;
 #[path = "transfer/settings.rs"]

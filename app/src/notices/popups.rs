@@ -1,6 +1,6 @@
 //! The notifications drawn by us, in place of the system's: who is in which card is decided in `Queue`, without windows; below
 //! it, the small window that shows them. The cards are drawn by `ui/popup.slint`, also in the preview of the settings.
-use crate::{C, I, NoticeCard, NoticeLine, Notices, T, app::{App, model, then}, conversations::{MailRef, Message, Row}, language, lock, notifications, state::{self, Mailbox}, store::Settings, themes};
+use crate::{C, I, NoticeCard, NoticeLine, Notices, T, app::{App, model, then}, conversations::{MailRef, Message, Row}, language, lock, notifications, sounds, state::{self, Mailbox}, store::Settings, themes};
 use serde_json::{Value, json};
 use slint::{ComponentHandle, PhysicalPosition, PhysicalSize};
 use std::{cell::{Cell, RefCell}, collections::{HashMap, HashSet}, rc::Rc, sync::LazyLock, time::{Duration, Instant}};
@@ -126,7 +126,7 @@ pub fn preview(a: &App) -> (Vec<NoticeCard>, Vec<NoticeCard>) {
 pub fn try_out(a: &Rc<App>) {
     let l = boxes(&a.p.borrow().mailboxes);
     let v = samples(&l, &content(a));
-    if a.store.load().notice_style == SYSTEM { for i in v.iter().rev().take(1) { notifications::show(&i.who, &together(i), &i.tag, "/") } return }
+    if a.store.load().notice_style == SYSTEM { for i in v.iter().rev().take(1) { notifications::show(&i.who, &together(i), &i.tag, "/", false) } return }
     S.with_borrow_mut(|s| { for i in v { s.q.add(i) } s.at_once = true });
     draw(a, true)
 }
@@ -136,8 +136,15 @@ fn together(i: &Item) -> String { if i.subject.is_empty() || i.body.is_empty() {
 
 /// From any thread: what the server sent.
 pub fn arrive(d: Value) { then(move |a| {
-    if a.store.load().notice_style == SYSTEM { for i in read(&d) { notifications::show(&i.who, &together(&i), &i.tag, &i.url) } return }
-    S.with_borrow_mut(|s| for i in read(&d) { s.q.add(i) });
+    let sound = d["sound"].as_str().filter(|s| sounds::known(s)).map(String::from);
+    if a.store.load().notice_style == SYSTEM {
+        for i in read(&d) { notifications::show(&i.who, &together(&i), &i.tag, &i.url, sound.is_some()) }
+        // The system keeps its own quiet over a game or a film: ours does the same.
+        if let Some(s) = sound && !quiet() { sounds::play(&s) }
+        return
+    }
+    // Heard when they are seen: they may have to wait for the end of a film.
+    S.with_borrow_mut(|s| { for i in read(&d) { s.q.add(i) } if sound.is_some() { s.sound = sound } });
     draw(a, true)
 }) }
 /// Something of the program itself: an update.
@@ -150,7 +157,7 @@ pub fn changed(a: &Rc<App>) { if a.store.load().notice_style == SYSTEM { S.with_
 // ---- the window ----
 
 #[derive(Default)]
-struct State { q: Queue, look: Option<Look>, window: Option<Notices>, /** Without looking at whether something is full screen. */ at_once: bool, left: Duration, turn: Option<Instant>, checked: Option<Instant>, spot: Option<(i32, i32, u32, u32)> }
+struct State { q: Queue, look: Option<Look>, window: Option<Notices>, /** Without looking at whether something is full screen. */ at_once: bool, left: Duration, turn: Option<Instant>, checked: Option<Instant>, spot: Option<(i32, i32, u32, u32)>, /** Of the latest arrived, not heard yet. */ sound: Option<String> }
 thread_local!(static S: RefCell<State> = Default::default());
 thread_local!(static OVER: Cell<bool> = const { Cell::new(false) });
 thread_local!(static OPENING: Cell<bool> = const { Cell::new(false) });
@@ -198,7 +205,7 @@ pub fn quiet_now() -> bool { S.with_borrow(|s| s.q.items.is_empty() && s.window.
 pub fn follow(a: &Rc<App>) {
     let now = Instant::now();
     let (empty, shown) = S.with_borrow(|s| (s.q.items.is_empty(), s.window.is_some()));
-    if empty { if shown { hide() } return }
+    if empty { if shown { hide() } return S.with_borrow_mut(|s| s.sound = None) }
     if !shown {
         // Something is full screen: they wait, all of them, and it's looked at again in a second.
         let wait = S.with_borrow_mut(|s| { if s.checked.is_some_and(|t| now - t < Duration::from_secs(1)) && !s.at_once { return true } s.checked = Some(now); !s.at_once && s.look.as_ref().is_some_and(|l| l.wait) && quiet() });
@@ -209,6 +216,7 @@ pub fn follow(a: &Rc<App>) {
         }
         return
     }
+    if let Some(s) = S.with_borrow_mut(|s| s.sound.take()) { sounds::play(&s) }
     let (over, w) = S.with_borrow_mut(|s| {
         let passed = s.turn.replace(now).map_or(Duration::ZERO, |t| now - t);
         let stays = s.look.as_ref().is_none_or(|l| l.lasts.is_none());

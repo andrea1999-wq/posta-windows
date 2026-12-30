@@ -98,6 +98,8 @@ impl App {
         if c.address.is_empty() || c.photo.as_deref() == Some("") { return None }
         let k = format!("{} {}", c.address.to_lowercase(), c.photo.as_deref().unwrap_or(""));
         if let Some(x) = self.photo.borrow().get(&k) { return x.clone() }
+        // Drawn, each takes some tens of KB: past a few hundred senders it starts again, from the disk.
+        if self.photo.borrow().len() >= PHOTOS_KEPT { self.photo.borrow_mut().clear() }
         self.photo.borrow_mut().insert(k, None);
         asked_ones.push((c.address.clone(), c.photo.clone()));
         None

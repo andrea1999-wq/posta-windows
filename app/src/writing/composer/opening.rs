@@ -141,6 +141,8 @@ pub(super) fn arrived(a: &Rc<App>, round: u64, t: &str) {
         "html" => { st(|s| s.html = v["v"].as_str().unwrap_or("").into()); }
         "letto" => { let f = st(|s| { if s.waiting.as_ref().is_none_or(|x| Some(x.0) != v["v"]["n"].as_u64()) { return None } s.html = v["v"]["html"].as_str().unwrap_or("").into(); s.waiting.take() }).flatten(); if let Some((_, f)) = f { f(a) } }
         "mio" => helping::written(a, s(&v, "v")),
+        "riscritto" => helping::put(a, v["v"] == true),
+        "rimettere" => helping::sure(a),
         "scelto" => { let v = &v["v"]; answered(a, v["n"].as_u64(), s(v, "id"), &v["v"]) }
         "aspetto" => looks(a, &v["v"]),
         "firmata" => signature::signed(a, s(&v, "v").into()),

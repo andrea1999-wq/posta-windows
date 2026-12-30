@@ -21,12 +21,13 @@ mod system {
     fn caption(s: &str) -> String { s.chars().filter(|c| !c.is_control() || *c == '\n').map(|c| match c { '&' => "&amp;".into(), '<' => "&lt;".into(), '>' => "&gt;".into(), '"' => "&quot;".into(), c => c.to_string() }).collect() }
     /// The label has a limit of 64 characters.
     fn tag_label(t: &str) -> HSTRING { HSTRING::from(if t.is_empty() { "posta".into() } else { t.chars().take(64).collect::<String>() }) }
-    pub fn show(heading: &str, body: &str, tag: &str, url: &str) {
+    /// `quiet`: the mailbox has a sound of its own, or none.
+    pub fn show(heading: &str, body: &str, tag: &str, url: &str, quiet: bool) {
         let r = (|| -> Result<()> {
             let x = XmlDocument::new()?;
             // The first line on its own: Windows shows four at most and cuts the rest.
             let rows: String = body.splitn(2, '\n').map(|r| format!("<text>{}</text>", caption(r))).collect();
-            x.LoadXml(&HSTRING::from(format!(r#"<toast><visual><binding template="ToastGeneric"><text>{}</text>{rows}</binding></visual></toast>"#, caption(heading))))?;
+            x.LoadXml(&HSTRING::from(format!(r#"<toast><visual><binding template="ToastGeneric"><text>{}</text>{rows}</binding></visual>{}</toast>"#, caption(heading), if quiet { r#"<audio silent="true"/>"# } else { "" })))?;
             let t = ToastNotification::CreateToastNotification(&x)?;
             t.SetTag(&tag_label(tag))?;
             t.SetGroup(&HSTRING::from(GROUP))?;
@@ -54,9 +55,10 @@ mod system {
     static SHOWN: LazyLock<Mutex<HashMap<String, u32>>> = LazyLock::new(Default::default);
     pub fn prepare(_: &std::path::Path) {}
     fn caption(s: &str) -> String { s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;") }
-    pub fn show(heading: &str, body: &str, tag: &str, url: &str) {
+    pub fn show(heading: &str, body: &str, tag: &str, url: &str, quiet: bool) {
         let mut n = notify_rust::Notification::new();
         n.appname("Posta").icon("posta").summary(heading).body(&caption(body)).action("default", &tr!("Apri"));
+        if quiet { n.hint(notify_rust::Hint::SuppressSound(true)); }
         if let Some(id) = SHOWN.lock().unwrap().get(tag) { n.id(*id); }
         let (tag, url) = (tag.to_string(), url.to_string());
         std::thread::spawn(move || match n.show() {

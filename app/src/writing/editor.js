@@ -2,7 +2,7 @@
 (() => {
   if (window.top !== window || window.posta) return;
   const di = (t, v) => window.ipc.postMessage(JSON.stringify({ t, v: v ?? '' }));
-  let firma0 = null, timer = 0, F = null, R = null, visto = '', foto = null;
+  let firma0 = null, timer = 0, F = null, R = null, visto = '', foto = null, messo = null;
   const corpo = () => document.body;
   const ora = () => corpo().innerHTML;
   const cambiato = () => { clearTimeout(timer); timer = setTimeout(() => di('html', ora()), 250); };
@@ -87,6 +87,16 @@
     // The text written so far, for the assistant; and what it proposes, in its place.
     mio() { di('mio', Assistant.writtenSoFar(corpo())); },
     riscrivi(t) { Assistant.putText(corpo(), t); cambiato(); this.fuoco(); },
+    // The same without asking, unless one went on writing since `was`; and one's own text back, `sure` if it was changed after.
+    riscriviSe(t, was) {
+      if (Assistant.writtenSoFar(corpo()) !== was) return di('riscritto', false);
+      const b = ora(); this.riscrivi(t); messo = [b, ora()]; di('riscritto', true);
+    },
+    rimetti(sure) {
+      if (!messo) return;
+      if (!sure && ora() !== messo[1]) return di('rimettere');
+      corpo().innerHTML = messo[0]; messo = null; cambiato(); this.fuoco();
+    },
     // A ready-made reply, where one was writing.
     pronta(h) { torna(); const r = getSelection(), l = Assistant.putHtml(corpo(), h, r.rangeCount && corpo().contains(r.anchorNode) ? r.getRangeAt(0) : null); cambiato(); if (l) getSelection().collapse(l, l.childNodes.length); },
     togliLink(u) { for (const a of [...corpo().querySelectorAll('a')]) if (a.getAttribute('href') === u) (a.closest('[data-file]') ?? a).remove(); cambiato(); },

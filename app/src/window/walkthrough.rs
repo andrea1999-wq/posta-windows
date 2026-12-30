@@ -15,6 +15,8 @@ pub fn walk(a: &Rc<App>) {
             let (c, arg) = (c.to_string(), arg.to_string());
             then(move |a| run(a, &c, &arg));
             tokio::time::sleep(Duration::from_millis(2500)).await;
+            // The first web view of a machine can hold the window still for ten seconds: the next step would fall on the one before.
+            while !answers_at_once().await { tokio::time::sleep(Duration::from_millis(2500)).await }
             let f = place.join(format!("{label}.vai"));
             let _ = std::fs::write(&f, "");
             // Until the picture is taken.
@@ -23,6 +25,13 @@ pub fn walk(a: &Rc<App>) {
         let _ = std::fs::write(place.join("finito"), "");
         then(|_| { let _ = slint::quit_event_loop(); });
     });
+}
+/// Whether the window is free. After a minute it no longer matters: whoever watches has its own limit.
+async fn answers_at_once() -> bool {
+    let (up, heard) = tokio::sync::oneshot::channel();
+    let asked = std::time::Instant::now();
+    then(move |_| { let _ = up.send(()); });
+    tokio::time::timeout(Duration::from_secs(60), heard).await.is_err() || asked.elapsed() < Duration::from_millis(500)
 }
 /// Where a button of the page is on the screen, left in a file for whoever has the mouse.
 fn click(a: &Rc<App>, what_is: &str) {
@@ -69,12 +78,17 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "pdf" => crate::pdf::try_out(arg),
         "pizzico" => a.page.try_pinch(),
         // Away for a while the web view goes; back, it is made again.
+        "nascondi" => a.hide(),
         "libera" => { a.page.let_go(); a.watch_away() }
         "testata" => { a.try_header(arg);
             // Hidden, the list must leave all its room to the message; back, take it again.
             if arg == "colonne" { use slint::ComponentHandle; let f = f.as_weak(); slint::Timer::single_shot(Duration::from_millis(600), move || if let Some(f) = f.upgrade() {
                 println!("elenco nascosto: {}, largo {}, mail larga {}", f.get_list_hidden(), f.get_list_w(), f.get_mail_w());
                 if !f.get_can_hide() || f.get_list_hidden() != (f.get_list_w() == 0.0) { eprintln!("il tasto non nasconde l'elenco"); std::process::exit(1) } }) } }
+        // Certified mail opens on the message inside. Looked for where it wasn't, for a while nobody noticed.
+        "pec" => { let inside = a.read.borrow().as_ref().is_some_and(|d| d["inside"] == true); println!("originale della PEC: {inside}"); if !inside { eprintln!("la PEC non si apre sul messaggio originale"); std::process::exit(1) } }
+        // An attached message is read here, in the place of the one around it: once it was lost, and it was only downloaded.
+        "allegato" => { let inner = a.read.borrow().as_ref().is_some_and(crate::attached::is_inner); println!("messaggio allegato aperto: {inner}"); if inner != (arg == "dentro") { eprintln!("il messaggio allegato non si legge qui"); std::process::exit(1) } }
         "misura" => { let (k, v) = arg.split_once(' ').unwrap_or((arg, "")); let n: u32 = v.parse().unwrap_or(0); a.store.change(|i| match k { "interfaccia" => i.interface = n, "righe" => i.preview_lines = n, "colonne" => i.two_columns = n == 2, _ => i.menu_below = n == 1 }); a.arrange(); a.colors(); a.draw() }
         "tavolozza" => f.set_tints_open(arg != "chiudi"),
         "tinta" => f.invoke_tint_chosen(arg.parse().unwrap_or(0)),

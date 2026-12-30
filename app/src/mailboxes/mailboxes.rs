@@ -1,5 +1,5 @@
 //! The connected mailboxes: adding, changing and removing them. The same steps as web/src/mailboxes/components/AccountsDialog.tsx.
-use crate::{app::App, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, s, write_down, remove, v}, providers::{self, Provider}, themes};
+use crate::{app::App, site_sign_in, sounds, sheet::{self, Card, Entry, c_e, datum, list, put, s, write_down, remove, v}, providers::{self, Provider}, themes};
 use serde_json::{Value, json};
 use slint::Color;
 use std::rc::Rc;
@@ -28,7 +28,8 @@ fn mail_list(a: &Rc<App>) {
     c.below("tasto", "i_plus", tr!("Aggiungi casella"), new);
     c.show(a, "caselle");
 }
-fn finished(a: &Rc<App>, notice: Option<String>) { if let Some(t) = notice { a.of(&t) } a.folders(); a.load(false, false); open(a) }
+/// The sound chosen here is kept once the mailbox has its name on the server (`casella nuova`).
+fn finished(a: &Rc<App>, notice: Option<String>) { let id = v("casella nuova"); if c_e("suono") && !id.is_empty() { sounds::choose(a, &id, &v("suono"), |_| {}) } if let Some(t) = notice { a.of(&t) } a.folders(); a.load(false, false); open(a) }
 
 // ---- the form ----
 // "m" is what will be sent; what is typed joins it with `raccogli`. The rest says where one is.
@@ -58,6 +59,11 @@ fn change(a: &Rc<App>, mut x: Value) {
     if his.is_none() && site.is_none() { write_down("a mano", "1") }
     put("m", x);
     sign_in(a);
+}
+fn sound(a: &App, c: &mut Card, redraw: fn(&Rc<App>)) {
+    if !sounds::kept(a) { return }
+    let now = if c_e("suono") { v("suono") } else if old_one() { sounds::of(a, &v("vecchia")) } else { String::new() };
+    c.tab(); sounds::picker(c, tr!("Suono della posta nuova"), &now, move |a, k| { write_down("suono", k); redraw(a) });
 }
 /// The new address takes the place of the old one where it was written by itself.
 fn with_email(m: &mut Value, new: &str, old_one: bool, f: Option<&Provider>) {
@@ -92,7 +98,7 @@ fn site_data(m: &Value) -> Value { json!({"email": s(m, "email").trim(), "displa
 fn addr(a: &Rc<App>) {
     let mut c = Card::new(tr!("Nuova casella")).back(open).waiting(c_e("cerco"));
     let acc = sign_ins(a);
-    if !acc.is_empty() { c.tab(); for who in ["google", "microsoft"] { if acc.iter().any(|x| x == who) && (!c_e("aspetto") || v("chi") == who) { let e = json!({"email": "", "displayName": m()["displayName"], "color": m()["color"]}); if !c_e("chi") { write_down("chi", who) } c.heading(site_sign_in::label(who)); site_sign_in::push(&mut c, who, site_sign_in::What::Mail, e, addr, finished); } } }
+    if !acc.is_empty() { c.tab(); for who in ["google", "microsoft"] { if acc.iter().any(|x| x == who) && (!c_e("aspetto") || v("chi") == who) { let e = json!({"email": "", "displayName": m()["displayName"], "color": m()["color"]}); if !c_e("chi") { write_down("chi", who) } c.heading(site_sign_in::label(who)); site_sign_in::push(&mut c, who, site_sign_in::What::Mail, e, addr, finished); } } sound(a, &mut c, addr); }
     c.tab();
     c.field_submit("email", if acc.is_empty() { tr!("Scrivi il tuo indirizzo") } else { tr!("Oppure scrivi il tuo indirizzo") }, tr!("nome@example.com"), s(&m(), "email"), continua);
     c.caption(tr!("Il servizio lo riconosco io. Se il dominio è tuo cerco i server chiedendo solo del dominio, mai dell'indirizzo intero."));
@@ -198,6 +204,7 @@ fn sign_in(a: &Rc<App>) {
             if !by_hand && !s(&x["imap"], "host").is_empty() { c.caption(format!("{}  {}:{}\n{}  {}:{}", tr!("In arrivo"), s(&x["imap"], "host"), x["imap"]["port"], tr!("In uscita"), s(&x["smtp"], "host"), x["smtp"]["port"])).icon_button("tasto2", "", tr!("Cambia"), |a| { collect(a); write_down("a mano", "1"); sign_in(a) }); }
         }
     } else { c.icon_button("tasto2", "", if site.is_some() { tr!("Nome, colore") } else { tr!("Nome, colore e server") }, |a| { collect(a); write_down("dettagli", "1"); sign_in(a) }); }
+    sound(a, &mut c, |a| { collect(a); sign_in(a) });
     c.tab(); c.mistakes();
     if site.is_none() { c.below("tasto2", "", tr!("Prova"), |a| submit(a, true)); }
     if site.is_none() || old_one { c.below("tasto", "", if old_one { tr!("Salva") } else { tr!("Collega") }, |a| submit(a, false)); }
@@ -225,7 +232,7 @@ fn submit(a: &Rc<App>, try_out: bool) {
     let (id, j) = (v("vecchia"), to_send(&x, old_one()));
     let (method, via, body) = if try_out { let mut y = json!({"account": j}); if !id.is_empty() { y["id"] = id.into() } ("POST", "api/accounts/test".to_string(), y) } else if id.is_empty() { ("POST", "api/accounts".into(), j) } else { ("PUT", format!("api/accounts/{}", crate::api::q(&id)), j) };
     a.of(&if try_out { tr!("Provo…") } else { tr!("Mi collego…") });
-    sheet::submit(a, method, via, body, sign_in, move |a, _| if try_out { a.of(&tr!("Collegamento riuscito, in arrivo e in uscita.")) } else { finished(a, None) });
+    sheet::submit(a, method, via, body, sign_in, move |a, r| if try_out { a.of(&tr!("Collegamento riuscito, in arrivo e in uscita.")) } else { write_down("casella nuova", s(&r, "id")); finished(a, None) });
 }
 
 #[cfg(test)]

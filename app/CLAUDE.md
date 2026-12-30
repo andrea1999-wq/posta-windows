@@ -26,9 +26,9 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 | `window/` | `app/mod.rs`, `app/look.rs`, `app/signing_in.rs`, `app/folders.rs`, `app/list.rs`, `app/actions.rs`, `app/reading.rs`, `app/attachments.rs`, `app/search.rs`, `app/wiring.rs`, `app/window.rs`, `tray.rs`, `lock.rs`, `startup.rs`, `walkthrough.rs` |
 | `appearance/` | `themes.rs`, `motion.rs`, `sheet.rs` |
 | `core/` | `api.rs`, `net.rs`, `store.rs`, `keyring.rs`, `stash.rs`, `language.rs`, `dates.rs` |
-| `mailboxes/` | `mailboxes.rs`, `providers.rs`, `site_sign_in.rs` |
+| `mailboxes/` | `mailboxes.rs`, `private_window.rs`, `providers.rs`, `site_sign_in.rs` |
 | `list/` | `state.rs`, `conversations.rs`, `filters.rs`, `smart.rs`, `more.rs` |
-| `reading/` | `page.rs`, `header.rs`, `document.rs`, `dark.rs`, `pec.rs`, `summary.rs`, `file.rs`, `pinch.js` |
+| `reading/` | `page.rs`, `header.rs`, `document.rs`, `dark.rs`, `pec.rs`, `attached.rs`, `summary.rs`, `file.rs`, `pinch.js` |
 | `pdf/` | `reader.rs`, `export.rs` |
 | `signatures/` | `choose.rs`, `settings.rs` |
 | `writing/` | `composer/mod.rs`, `composer/start.rs`, `composer/opening.rs`, `composer/fields.rs`, `composer/menus.rs`, `composer/bar.rs`, `composer/files.rs`, `composer/sending.rs`, `composer/signature.rs`, `composer/helping.rs`, `composer/ready.rs`, `recipients.rs`, `uploads.rs`, `wait.rs`, `panel.rs`, `editor.js`, `formatting.js`, `pictures.js`, `signatures.js`, `signature_panels.js`, `assistant.js`, `pictures.css` |
@@ -36,7 +36,7 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 | `transfer/` | `files.rs`, `settings.rs`, `options.rs` |
 | `answers/` | `replies.rs`, `away.rs`, `waiting.rs` |
 | `calendar/` | `calendar.rs`, `event.rs`, `events.rs`, `reminders.rs`, `places.rs`, `invites.rs`, `connected.rs`, `alerts.rs` |
-| `notices/` | `notices.rs`, `notifications.rs`, `popups.rs` |
+| `notices/` | `notices.rs`, `notifications.rs`, `popups.rs`, `sounds.rs` |
 | `settings/` | `settings.rs`, `sections.rs`, `security.rs`, `users.rs` |
 | `updates/` | `update.rs` |
 

@@ -48,7 +48,7 @@ pub fn is_ours(u: &str) -> bool {
     u.starts_with("about:") || u.starts_with("data:")
 }
 #[derive(Default)]
-pub struct Page { given: Given, view: RefCell<Option<WebView>>, place: Cell<Spot>, yes: Cell<bool>, hits: Cell<u8>, html: RefCell<Option<String>>, /** Closed to free its memory: drawn again when seen. */ gone: Cell<bool> }
+pub struct Page { given: Given, view: RefCell<Option<WebView>>, place: Cell<Spot>, yes: Cell<bool>, hits: Cell<u8>, html: RefCell<Option<String>>, /** Closed to free its memory: drawn again when seen. */ gone: Cell<bool>, /** Out of sight, and told so. */ resting: Cell<bool> }
 pub fn spot(p: Spot) -> Rect { Rect { position: PhysicalPosition::new(p.0.round() as i32, p.1.round() as i32).into(), size: PhysicalSize::new(p.2.round().max(1.0) as u32, p.3.round().max(1.0) as u32).into() } }
 pub fn move_to(v: &WebView, p: Spot) {
     #[cfg(target_os = "linux")]
@@ -69,6 +69,12 @@ fn turned(reached: f64, scale: f64) -> (f64, f64) {
     (by, reached * (-by / 100.0).exp())
 }
 /// WebKit would enlarge everything it shows, our header and buttons too: the touchpad's pinch is taken before it sees it, and given to `pinch.js`.
+/// One page at a time, and never back to the one before: WebKit needn't keep any aside.
+#[cfg(target_os = "linux")]
+pub fn keep_little(v: &WebView) {
+    use {webkit2gtk::{CacheModel, WebContextExt, WebViewExt}, wry::WebViewExtUnix};
+    if let Some(c) = v.webview().context() { c.set_cache_model(CacheModel::DocumentViewer) }
+}
 #[cfg(target_os = "linux")]
 fn take_pinches(v: &WebView) {
     use {gtk::{gdk, glib::Propagation, prelude::*}, wry::WebViewExtUnix};
@@ -141,6 +147,14 @@ impl Page {
         if v.take().is_some() { uncovered(); self.gone.set(true); *self.html.borrow_mut() = None; *self.given.html.lock().unwrap() = String::new() }
     }
     pub fn gone(&self) -> bool { self.gone.get() }
+    /// Out of sight for now: WebView2 gives back what it can of its memory, and takes it again when seen.
+    pub fn rest(&self, yes: bool) {
+        if self.resting.get() == yes { return }
+        let Ok(v) = self.view.try_borrow() else { return };
+        #[cfg(windows)]
+        if let Some(v) = v.as_ref() { use wry::{MemoryUsageLevel, WebViewExtWindows}; let _ = v.set_memory_usage_level(if yes { MemoryUsageLevel::Low } else { MemoryUsageLevel::Normal }); }
+        self.resting.set(yes && v.is_some());
+    }
     /// Called at every turn: it follows the space left for it in the window. Made only when the first message is opened.
     pub fn follow<C: ComponentHandle>(&self, f: &C, place: Spot, is_visible: bool, outside: fn(String)) {
         let mut v = self.view.borrow_mut();
@@ -158,8 +172,8 @@ impl Page {
                 #[cfg(windows)]
                 if let Err(e) = right_click(&x) { eprintln!("tasto destro: {e}") }
                 #[cfg(target_os = "linux")]
-                take_pinches(&x);
-                *v = Some(x); self.place.set(place); self.yes.set(true); self.hits.set(HITS) } Err(e) => failed(&e) }
+                { take_pinches(&x); keep_little(&x) }
+                *v = Some(x); self.resting.set(false); self.place.set(place); self.yes.set(true); self.hits.set(HITS) } Err(e) => failed(&e) }
             return;
         }
         let Some(x) = v.as_ref() else { return };

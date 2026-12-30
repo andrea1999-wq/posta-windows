@@ -102,9 +102,11 @@ fn system(what_is: &std::ffi::OsStr) {
 #[cfg(not(windows))]
 fn system(what_is: &std::ffi::OsStr) {
     let c = what_is.to_owned();
-    // An AppImage brings its own libraries: the programs of the system must not find them.
-    std::thread::spawn(move || { let mut p = std::process::Command::new("xdg-open"); p.arg(c); for v in ["LD_LIBRARY_PATH", "GDK_BACKEND", "GTK_PATH", "GIO_MODULE_DIR"] { p.env_remove(v); } if let Err(e) = p.status() { eprintln!("xdg-open: {e}") } });
+    std::thread::spawn(move || if let Err(e) = without_ours(std::process::Command::new("xdg-open").arg(c)).status() { eprintln!("xdg-open: {e}") });
 }
+/// An AppImage brings its own libraries: the programs of the system must not find them.
+#[cfg(not(windows))]
+pub fn without_ours(p: &mut std::process::Command) -> &mut std::process::Command { for v in ["LD_LIBRARY_PATH", "GDK_BACKEND", "GTK_PATH", "GIO_MODULE_DIR"] { p.env_remove(v); } p }
 pub fn open(f: &Path) { system(f.as_os_str()) }
 fn to_open_at(u: &str) -> bool { reqwest::Url::parse(u).is_ok_and(|u| matches!(u.scheme(), "http" | "https" | "tel")) }
 /// Addresses only: nothing that starts a program.

@@ -46,6 +46,11 @@ jobs:
       - if: always() && runner.os == 'Windows'
         shell: pwsh
         run: tests/screenshots.ps1
+      # Quanto pesa, con il componente web: memoria e processore, schermata per schermata.
+      - if: runner.os == 'Linux'
+        run: python3 -m pip install -q psutil && xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session python3 tests/weight.py
+      - if: runner.os == 'Windows'
+        run: python -m pip install -q psutil && python tests/weight.py
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "schermate-${{ matrix.os }}", path: app/foto, retention-days: 7 }

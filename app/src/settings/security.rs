@@ -128,6 +128,8 @@ pub fn assistant_cards(a: &Rc<App>, c: &mut Card) {
     }
     let url = s(&j, "url").to_string();
     c.icon_button("tasto2", "i_assistant", tr!("Collega un assistente"), move |a| { sheet::open(a, "assistente"); write_down("url", &url); for k in ["mail:read", "mail:draft", "calendar:read", "tutte"] { write_down(k, "1") } write_down("giorni", "90"); newer(a) });
+    let direct = a.p.borrow().preference("assistantDirect").clone();
+    if !direct.is_null() { c.tab(); c.yes(tr!("Risposta diretta"), tr!("Il testo che chiedi all'assistente finisce subito nel messaggio, senza ripassare dalla sua chat; con “Annulla” torna il tuo. Spenta, Posta te lo propone e decidi tu. Non parte mai niente da solo."), direct == true, |a, yes| a.set_preference("assistantDirect", yes.into(), assistants)); }
     let l = list(&datum("registro").unwrap_or_default());
     if !l.is_empty() { c.tab(); c.heading(tr!("Che cosa hanno fatto")); for e in l.iter().take(20) { let t = [s(e, "tool"), s(e, "detail")].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · "); c.entry(Entry::of(t).hint([s(e, "assistant").to_string(), s(e, "mailbox").to_string(), short(&e["at"])].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · "))); } }
 }

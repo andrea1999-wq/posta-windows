@@ -79,12 +79,16 @@ impl App {
         let (api, s) = (self.api.clone(), self.stash.clone());
         self.run(async move { let g = s.round(); let f = api.load("api/folders").await?; s.write_down("cartelle", f.to_string().as_bytes(), g); Ok(f) }, |a, r| if let Ok(f) = r { a.put_folders(&f) });
     }
-    /// Every few seconds. Back on the screen: what was missed. Away for a while: the web view of the message goes, and with it
-    /// its processes and their memory; it's made again with the next look.
+    /// Every few seconds. Back on the screen: what was missed. The message out of sight, because the window is away or because one is
+    /// writing or in the settings: its web view first keeps less in memory, then goes, and with it its processes; it's made again
+    /// with the next look.
     pub fn watch_away(self: &Rc<Self>) {
-        if self.busy() {
+        let here = self.busy();
+        if here && self.missed.get() { self.refresh() }
+        let seen = here && self.f.get_mail_visible();
+        self.page.rest(!seen);
+        if seen {
             self.away_since.set(None);
-            if self.missed.get() { self.refresh() }
             if self.page.gone() { self.draw_text() }
             return
         }
@@ -115,5 +119,5 @@ impl App {
     /// Whether the window can go slowly: nobody sees it and nothing on it moves.
     pub fn still(&self) -> bool { !self.busy() && crate::popups::quiet_now() }
     /// At every turn of the window: the web view follows its place.
-    pub fn round(self: &Rc<Self>) { self.follow_scale(); let f = &self.f; let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible() && !crate::pdf::is_open(), file::outside_page); crate::pdf::follow(self); crate::composer::follow(self); crate::popups::follow(self); if crate::page::to_repaint() { f.set_repaint(!f.get_repaint()) } }
+    pub fn round(self: &Rc<Self>) { self.follow_scale(); let f = &self.f; if self.page.gone() && f.get_mail_visible() && self.read.borrow().is_some() { self.draw_text() } let k = f.window().scale_factor(); self.page.follow(f, (f.get_mail_x() * k, f.get_mail_y() * k, f.get_mail_w() * k, f.get_mail_h() * k), f.get_mail_visible() && !crate::pdf::is_open(), file::outside_page); crate::pdf::follow(self); crate::composer::follow(self); crate::popups::follow(self); if crate::page::to_repaint() { f.set_repaint(!f.get_repaint()) } }
 }

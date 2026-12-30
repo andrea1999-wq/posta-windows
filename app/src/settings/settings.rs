@@ -1,5 +1,5 @@
 //! The settings. Those of Posta live on the server and apply everywhere; those under "Questo computer" stay here.
-use crate::{update, popups, app::App, sections, startup, store, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, themes, tray, users as people};
+use crate::{update, popups, app::App, sections, sounds, startup, store, notices, lock, site_sign_in, sheet::{self, Card, Entry, c_e, datum, list, put, n, s, write_down, remove, v}, security as sic, state, themes, tray, users as people};
 use serde_json::{Value, json};
 use slint::Color;
 use std::rc::Rc;
@@ -252,9 +252,18 @@ fn notices_tab(a: &Rc<App>) {
     c.tab(); c.heading(tr!("Su questo dispositivo")).yes(tr!("Avvisami della posta nuova"), tr!("Il programma resta collegato al tuo server, anche chiuso accanto all’orologio."), lit, |a, yes| { a.store.change(|i| i.notices = yes); notices::wake(); tray::update(a); notices_tab(a) });
     if lit {
         yes(a, &mut c, tr!("Solo per i messaggi di persone"), String::new(), "notifyPeopleOnly", notices_tab); between(a, &mut c, tr!("Cosa mostrano"), "notificationContent", vec![("preview".into(), tr!("Mittente, oggetto e inizio del messaggio")), ("full".into(), tr!("Mittente e oggetto")), ("minimal".into(), tr!("Con privacy: solo “Nuovo messaggio” e la casella"))], notices_tab);
+        mailbox_sounds(a, &mut c);
         how_they_look(a, &mut c);
     }
     show(c, a, "avvisi");
+}
+fn mailbox_sounds(a: &App, c: &mut Card) {
+    if !sounds::kept(a) { return }
+    let l: Vec<(String, String)> = a.p.borrow().mailboxes.iter().map(|m: &state::Mailbox| (m.id.clone(), m.view().to_string())).collect();
+    if l.is_empty() { return }
+    c.tab(); c.heading(tr!("Suono di ogni casella"));
+    for (id, label) in l { let now = sounds::of(a, &id); sounds::picker(c, label, &now, move |a, k| sounds::choose(a, &id, k, |a| notices_changed(a))) }
+    c.caption(tr!("Vale su tutti i tuoi dispositivi: computer, telefono e sito."));
 }
 /// Something about the notifications of this computer: kept, and those on the screen follow.
 fn notice(a: &Rc<App>, f: impl FnOnce(&mut crate::store::Settings)) { a.store.change(f); popups::changed(a); notices_tab(a) }

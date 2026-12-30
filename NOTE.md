@@ -1,27 +1,17 @@
-Ready-made replies, automatic answers, reminders when nobody replies, summaries and settings in a file
+Certified mail opens in Posta again, a sound for each mailbox, and the assistant’s text straight into your message
 
-These need the server from 1.30.
-
-- **Ready-made replies**: while writing, a button puts one where the cursor is, with the recipient’s name and your details already in place. Your own and those shared by whoever manages the server.
-- **Awaiting reply**: the hourglass tells you if nobody has answered after the days you choose. The messages still waiting are in the menu.
-- **Automatic reply** while you are away, in Settings → Replies: days, text and mailboxes. The server sends it, with Posta closed too.
-- **Summary of a long conversation**, by your own assistant (MCP).
-- **The settings in a file**, and back, in Settings → Export and import.
-- **Replying and forwarding** use the message already open, without asking the server for it again.
-- **Reading pixel**: its eye is always there while writing, and sent messages now show whether they were opened, in the list and in the message.
-- **Proton Mail** is no longer among the services: it can’t be connected to a server like Posta.
+- **Attached messages open here again.** An attached message (.eml), and the original that comes with a certified mail (PEC) receipt, is read inside Posta with its own attachments, instead of only being downloaded. “Back to the message” brings you back.
+- **A sound for each mailbox**, in Settings → Notifications and while adding one. It needs the server from 1.32.
+- **Direct answer.** What you ask your assistant to write goes straight into the message. “Cancel” brings your text back, and nothing is sent by itself. It can be turned off in Settings → Assistants.
+- **Private window.** “Continue with Google” and “Continue with Microsoft” open in a private window of your browser: the account doesn’t stay signed in there. “Use the normal browser” is still one click away.
+- **Lighter when you don’t use it**: after a minute out of sight the page of the message is closed and its memory given back; it is made again when you return.
 
 ---
 
-Risposte pronte, risposta automatica, avviso se nessuno risponde, riassunti e impostazioni in un file
+Le PEC si aprono di nuovo in Posta, un suono per ogni casella, e il testo dell’assistente subito nel messaggio
 
-Servono il server dalla 1.30.
-
-- **Risposte pronte**: mentre scrivi, un tasto ne mette una dov’è il cursore, con il nome del destinatario e i tuoi dati già al loro posto. Le tue e quelle condivise da chi gestisce il server.
-- **Aspetto risposta**: la clessidra ti avvisa se dopo i giorni che scegli nessuno ha risposto. I messaggi ancora in attesa sono nel menu.
-- **Risposta automatica** quando sei via, in Impostazioni → Risposte: giorni, testo e caselle. La spedisce il server, anche con Posta chiusa.
-- **Riassunto di una conversazione lunga**, dal tuo assistente (MCP).
-- **Le impostazioni in un file**, e viceversa, in Impostazioni → Esporta e importa.
-- **Risposte e inoltri** usano il messaggio già aperto, senza chiederlo di nuovo al server.
-- **Pixel di lettura**: il suo occhio c’è sempre mentre scrivi, e le mail inviate dicono se sono state aperte, nella lista e nel messaggio.
-- **Proton Mail** non è più tra i servizi: non si può collegare a un server come Posta.
+- **I messaggi allegati si aprono di nuovo qui.** Un messaggio allegato (.eml), e l’originale che arriva con la ricevuta di una PEC, si legge dentro Posta con i suoi allegati, invece di essere solo scaricato. «Torna al messaggio» ti riporta indietro.
+- **Un suono per ogni casella**, in Impostazioni → Notifiche e mentre ne aggiungi una. Serve il server dalla 1.32.
+- **Risposta diretta.** Quello che chiedi di scrivere all’assistente finisce subito nel messaggio. Con «Annulla» torna il tuo testo, e non parte mai niente da solo. Si spegne in Impostazioni → Assistenti.
+- **Finestra privata.** «Continua con Google» e «Continua con Microsoft» si aprono in una finestra privata del tuo browser: l’account non resta collegato lì. «Usa il browser normale» è sempre a un clic.
+- **Più leggera quando non la usi**: dopo un minuto che non la guardi, la pagina del messaggio si chiude e restituisce la sua memoria; quando torni si riapre da sola.

@@ -9,6 +9,7 @@ Saying that mail has arrived.
 | `notices.rs` | the open line to the server |
 | `notifications.rs` | the system’s notifications |
 | `popups.rs` | Posta’s own notifications |
+| `sounds.rs` | the sounds of new mail, one for each mailbox |
 
 ---
 
@@ -23,3 +24,4 @@ Dire che è arrivata posta.
 | `notices.rs` | il collegamento aperto con il server |
 | `notifications.rs` | le notifiche del sistema |
 | `popups.rs` | le notifiche disegnate da Posta |
+| `sounds.rs` | i suoni della posta nuova, uno per casella |

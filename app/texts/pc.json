@@ -1070,5 +1070,11 @@
   "Le risposte pronte condivise, e la risposta automatica di chi è via e non l’ha accesa.": ["The shared ready-made replies, and the automatic reply for people who are away and did not turn it on.", "Die geteilten Textvorlagen und die automatische Antwort für alle, die weg sind und sie nicht eingeschaltet haben."],
   "Si compilano da soli: {0}": ["They fill themselves in: {0}", "Sie füllen sich von selbst aus: {0}"],
   "Questo giorno non va: {0}": ["This day is not valid: {0}", "Dieser Tag ist ungültig: {0}"],
-  "Non hai ancora risposte pronte: si scrivono nelle impostazioni, in “Risposte”.": ["You have no ready-made replies yet: write them in the settings, under “Replies”.", "Du hast noch keine Textvorlagen: Du schreibst sie in den Einstellungen unter „Vorlagen“."]
+  "Non hai ancora risposte pronte: si scrivono nelle impostazioni, in “Risposte”.": ["You have no ready-made replies yet: write them in the settings, under “Replies”.", "Du hast noch keine Textvorlagen: Du schreibst sie in den Einstellungen unter „Vorlagen“."],
+  "Messaggio allegato": ["Attached message", "Angehängte Nachricht"],
+  "Torna al messaggio": ["Back to the message", "Zurück zur Nachricht"],
+  "Si apre in una finestra privata: l’account non resta nel browser.": ["It opens in a private window: the account doesn’t stay in the browser.", "Es öffnet sich ein privates Fenster: Das Konto bleibt nicht im Browser."],
+  "Usa il browser normale": ["Use the normal browser", "Normalen Browser verwenden"],
+  "Qui non si può aprire una finestra privata: ho usato il browser normale, e l’account può restare collegato lì.": ["A private window can’t be opened here: the normal browser was used, and the account may stay signed in there.", "Hier lässt sich kein privates Fenster öffnen: Es wurde der normale Browser verwendet, und das Konto bleibt dort vielleicht angemeldet."],
+  "Vale su tutti i tuoi dispositivi: computer, telefono e sito.": ["It applies on all your devices: computer, phone and website.", "Gilt auf allen deinen Geräten: Computer, Telefon und Website."]
 }

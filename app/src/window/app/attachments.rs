@@ -6,7 +6,7 @@ impl App {
         let (d, mail_ref) = (self.read.borrow(), self.current()?);
         let x = d.as_ref()?["attachments"].get(n)?;
         let which = match x["part"].as_str() { Some(p) => format!("part={}", q(p)), None => format!("index={}", x["index"].as_i64().unwrap_or(n as i64)) };
-        let inside = x["inside"].as_i64().map(|n| format!("&inside={n}")).unwrap_or_default();
+        let inside = crate::attached::inside(x);
         let via = format!("{}&{which}{inside}", state::asked_for(&mail_ref));
         Some((mail_ref, file::safe_name(x["filename"].as_str().unwrap_or("")), via))
     }
@@ -30,6 +30,8 @@ impl App {
             // What can run isn't opened with a click: it's only saved.
             _ => match self.about(n) {
                 Some(x) if file::executable(&x.1) => self.attachment_now(n, "salva"),
+                // Certified mail too: what comes with a receipt, or the message in the envelope.
+                Some(_) if self.read.borrow().as_ref().is_some_and(|d| crate::attached::is_eml(&d["attachments"][n])) => crate::attached::open(self, n),
                 Some(x) if self.store.load().pdf_inside && (file::kind(&x.1) == Some(file::Kind::Pdf) || self.read.borrow().as_ref().is_some_and(|d| d["attachments"][n]["mimeType"] == "application/pdf")) => self.read_pdf(n),
                 _ => self.download(n, None, false),
             },

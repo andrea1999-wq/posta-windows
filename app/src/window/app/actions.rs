@@ -78,7 +78,8 @@ impl App {
         let Some(r) = self.opened.borrow().clone() else { return };
         match id {
             "altro" => { let v = self.message_entries(&r, true); self.open_menu(x, y, v, move |a, id| a.open_command(id, x, y)) }
-            "chiudi" => { self.close_reading(); self.draw() }
+            // From a message inside another one, first back to that one.
+            "chiudi" => if !crate::attached::leave(self) { self.close_reading(); self.draw() },
             "controlla" => {
                 // Shown already: it closes.
                 let shown = { let mut l = self.notes.borrow_mut(); let n = l.len(); l.retain(|n| n.id != "esito"); l.len() < n };
