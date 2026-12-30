@@ -64,6 +64,7 @@ pub fn tap(a: &Rc<App>, what: &str, x: f32, y: f32) {
         "tardi" => later(a, x),
         "allega" => a.run(async { Ok(rfd::AsyncFileDialog::new().pick_files().await.unwrap_or_default().iter().map(|f| f.path().to_path_buf()).collect::<Vec<_>>()) }, |a, r| if let Ok(l) = r { add(a, l) }),
         "firma" => signature::menu(a, x),
+        "aiuto" => helping::start(a),
         "pixel" => question_pixel(a, x, st(|s| s.pixel), |a, n| { st(|s| s.pixel = n); a.f.set_s_pixel(n) }),
         "testo" => in_text(),
         "link" => link_up(a, String::new(), String::new()),

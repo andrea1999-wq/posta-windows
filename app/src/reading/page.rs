@@ -1,6 +1,6 @@
 //! The message itself: a web view placed inside our window, without network. The only script in it is ours, for the zoom (`pinch.js`): the message has none, the server takes them away and the page forbids them.
 use slint::ComponentHandle;
-use std::cell::{Cell, RefCell};
+use std::{cell::{Cell, RefCell}, sync::{Arc, Mutex}};
 use wry::{NewWindowResponse, Rect, WebView, WebViewBuilder, dpi::{PhysicalPosition, PhysicalSize}};
 
 /// In the pixels of the screen: GTK has a scale of its own, different from the window's.
@@ -13,8 +13,42 @@ thread_local!(static UNCOVERED: Cell<u8> = const { Cell::new(0) });
 pub fn uncovered() { UNCOVERED.set(15) }
 /// Whether the whole window is to be painted again at this turn.
 pub fn to_repaint() -> bool { let n = UNCOVERED.get(); UNCOVERED.set(n.saturating_sub(1)); n > 0 }
+/// The page a web view shows. WebView2 refuses as a string more than 2 MB, which a message with its pictures inside easily passes:
+/// on Windows it asks us for it, at an address that exists only in that web view and never reaches the network.
 #[derive(Default)]
-pub struct Page { view: RefCell<Option<WebView>>, place: Cell<Spot>, yes: Cell<bool>, hits: Cell<u8>, html: RefCell<Option<String>>, /** Closed to free its memory: drawn again when seen. */ gone: Cell<bool> }
+#[cfg_attr(not(windows), allow(dead_code))]
+pub struct Given { html: Arc<Mutex<String>>, turn: Cell<u32> }
+#[cfg(windows)]
+const OURS: &str = "https://posta-page.localhost/";
+impl Given {
+    /// A new address each time, or WebView2 would take it for the same page loaded again and keep its place.
+    #[cfg(windows)]
+    fn next(&self, html: String) -> String { *self.html.lock().unwrap() = html; self.turn.set(self.turn.get().wrapping_add(1)); format!("{OURS}{}", self.turn.get()) }
+    #[cfg(windows)]
+    pub fn begin<'a>(&self, b: WebViewBuilder<'a>, html: String) -> WebViewBuilder<'a> {
+        use wry::{WebViewBuilderExtWindows, http::Response};
+        let (page, u) = (self.html.clone(), self.next(html));
+        b.with_https_scheme(true).with_custom_protocol("posta-page".into(), move |_, r| {
+            let ours = r.uri().path().trim_start_matches('/').parse::<u32>().is_ok();
+            let body = if ours { page.lock().unwrap().clone().into_bytes() } else { vec![] };
+            Response::builder().status(if ours { 200 } else { 404 }).header("Content-Type", "text/html; charset=utf-8").header("Cache-Control", "no-store").body(body.into()).expect("page")
+        }).with_url(u)
+    }
+    #[cfg(windows)]
+    pub fn load(&self, v: &WebView, html: String) -> wry::Result<()> { v.load_url(&self.next(html)) }
+    #[cfg(not(windows))]
+    pub fn begin<'a>(&self, b: WebViewBuilder<'a>, html: String) -> WebViewBuilder<'a> { b.with_html(html) }
+    #[cfg(not(windows))]
+    pub fn load(&self, v: &WebView, html: String) -> wry::Result<()> { v.load_html(&html) }
+}
+/// Whether the web view is going to a page of ours, and not to a link.
+pub fn is_ours(u: &str) -> bool {
+    #[cfg(windows)]
+    if u.strip_prefix(OURS).is_some_and(|n| n.parse::<u32>().is_ok()) { return true }
+    u.starts_with("about:") || u.starts_with("data:")
+}
+#[derive(Default)]
+pub struct Page { given: Given, view: RefCell<Option<WebView>>, place: Cell<Spot>, yes: Cell<bool>, hits: Cell<u8>, html: RefCell<Option<String>>, /** Closed to free its memory: drawn again when seen. */ gone: Cell<bool> }
 pub fn spot(p: Spot) -> Rect { Rect { position: PhysicalPosition::new(p.0.round() as i32, p.1.round() as i32).into(), size: PhysicalSize::new(p.2.round().max(1.0) as u32, p.3.round().max(1.0) as u32).into() } }
 pub fn move_to(v: &WebView, p: Spot) {
     #[cfg(target_os = "linux")]
@@ -96,12 +130,15 @@ fn attachment_link(u: &str) -> Option<String> {
     match (p.next(), p.next(), p.next(), p.next(), p.next()) { (Some(w), Some("file"), Some(n), Some(how), None) if how != "tutti" && n.parse::<usize>().is_ok() => Some(format!("posta:{w}/file/{n}/")), _ => None }
 }
 
+/// In the builds for trying things out it stops there: the message would stay blank, and nobody would notice.
+fn failed(e: &wry::Error) { eprintln!("pagina: {e}"); if cfg!(debug_assertions) { std::process::exit(1) } }
+
 impl Page {
     pub fn show(&self, html: String) { self.gone.set(false); *self.html.borrow_mut() = Some(html) }
     /// The web view goes, with its processes: WebView2 alone takes some hundreds of MB. The next message makes it again.
     pub fn let_go(&self) {
         let Ok(mut v) = self.view.try_borrow_mut() else { return };
-        if v.take().is_some() { uncovered(); self.gone.set(true); *self.html.borrow_mut() = None }
+        if v.take().is_some() { uncovered(); self.gone.set(true); *self.html.borrow_mut() = None; *self.given.html.lock().unwrap() = String::new() }
     }
     pub fn gone(&self) -> bool { self.gone.get() }
     /// Called at every turn: it follows the space left for it in the window. Made only when the first message is opened.
@@ -110,10 +147,10 @@ impl Page {
         if v.is_none() {
             if !is_visible || place.2 < 10.0 || self.html.borrow().is_none() { return }
             let html = self.html.borrow_mut().take().unwrap_or_default();
-            let done_one = WebViewBuilder::new().with_bounds(spot(place)).with_initialization_script(include_str!("pinch.js")).with_incognito(true).with_focused(false).with_devtools(false)
+            let done_one = self.given.begin(WebViewBuilder::new(), html).with_bounds(spot(place)).with_initialization_script(include_str!("pinch.js")).with_incognito(true).with_focused(false).with_devtools(false)
                 // On: turned off, WebView2 throws the pinch of the touchpad away before the page sees it. `pinch.js` stops the zoom of the whole page.
-                .with_hotkeys_zoom(true).with_html(html)
-                .with_navigation_handler(move |u| { let our = u.starts_with("about:") || u.starts_with("data:"); if !our { outside(u) } our })
+                .with_hotkeys_zoom(true)
+                .with_navigation_handler(move |u| { let our = is_ours(&u); if !our { outside(u) } our })
                 .with_new_window_req_handler(move |u, _| { outside(u); NewWindowResponse::Deny })
                 .with_download_started_handler(|_, _| false)
                 .build_as_child(&f.window().window_handle());
@@ -122,11 +159,11 @@ impl Page {
                 if let Err(e) = right_click(&x) { eprintln!("tasto destro: {e}") }
                 #[cfg(target_os = "linux")]
                 take_pinches(&x);
-                *v = Some(x); self.place.set(place); self.yes.set(true); self.hits.set(HITS) } Err(e) => eprintln!("pagina: {e}") }
+                *v = Some(x); self.place.set(place); self.yes.set(true); self.hits.set(HITS) } Err(e) => failed(&e) }
             return;
         }
         let Some(x) = v.as_ref() else { return };
-        if let Some(h) = self.html.borrow_mut().take() { if let Err(e) = x.load_html(&h) { eprintln!("pagina: {e}") } }
+        if let Some(h) = self.html.borrow_mut().take() { if let Err(e) = self.given.load(x, h) { failed(&e) } }
         if is_visible != self.yes.get() { let _ = x.set_visible(is_visible); self.yes.set(is_visible); self.hits.set(HITS); uncovered() }
         let c = self.hits.get();
         if is_visible && (c > 0 || place != self.place.get()) { if place != self.place.get() { uncovered() } move_to(x, place); self.place.set(place); self.hits.set(c.saturating_sub(1)) }
@@ -188,6 +225,12 @@ mod tests {
         // A quick one is more than a turn: what is left goes with the next.
         let (by, now) = turned(1.0, 2.0); assert!(by == -25.0 && now < 2.0 && turned(now, 2.0).0 < 0.0);
         for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] { assert_eq!(turned(1.2, bad), (0.0, 1.2)) }
+    }
+    #[test]
+    fn only_our_pages_stay_in() {
+        assert!(is_ours("about:blank") && !is_ours("https://example.com/1"));
+        assert_eq!(is_ours("https://posta-page.localhost/7"), cfg!(windows));
+        for u in ["https://posta-page.localhost/", "https://posta-page.localhost/x", "https://posta-page.localhost.example.com/1", "posta:w/archivia"] { assert!(!is_ours(u), "{u}") }
     }
     #[test]
     fn the_right_button_knows_attachments() {

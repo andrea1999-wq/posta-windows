@@ -36,6 +36,14 @@ pub(super) fn signed(a: &App, html: String) {
     st(|s| s.html = html);
     if still { let now = fingerprint(a); st(|s| { s.saved = now.clone(); s.before = now }); }
 }
+/// What whoever manages the server has decided will be under the message.
+pub(super) fn office(a: &Rc<App>, mailbox: &str) {
+    a.f.set_s_office("".into());
+    if signing() || !choose::office_known(a) { return }
+    let (api, id, round) = (a.api.clone(), mailbox.to_string(), st(|s| s.round));
+    let via = format!("api/office/mine?accountId={}", q(mailbox));
+    a.run(async move { api.load(&via).await }, move |a, r| if let Ok(v) = r && st(|s| (s.round, s.i.mailbox == id)) == round.map(|n| (n, true)) { a.f.set_s_office(choose::office(&v).into()) });
+}
 pub(super) fn menu(a: &Rc<App>, at: f32) {
     let Some(mailbox) = st(|s| s.i.mailbox.clone()) else { return };
     let mine = choose::usable(&choose::all(), &mailbox);
@@ -73,7 +81,7 @@ pub(super) fn tap(a: &Rc<App>, what: &str) -> bool {
             x["id"] = Value::Null; x["accountId"] = Value::Null; x["template"] = true.into();
             a.submit("POST", "api/signatures".into(), x, |a, v| { choose::put(&s(&v, "id").to_string(), v.clone()); a.of(&tr!("Modello salvato")) });
         }),
-        "tardi" | "allega" | "pixel" | "da" | "butta" | "firma" => {}
+        "tardi" | "allega" | "pixel" | "da" | "butta" | "firma" | "aiuto" => {}
         _ => return false,
     }
     true

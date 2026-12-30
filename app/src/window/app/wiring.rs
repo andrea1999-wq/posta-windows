@@ -72,6 +72,7 @@ impl App {
         f.on_command(|id, x, y| with(|a| a.open_command(&id, x, y)));
         f.on_chosen(|id| with(|a| { let s = a.menu.borrow_mut().take(); if let Some(s) = s { s(a, &id) } }));
         f.on_answer(|yes| with(|a| { let d = a.question.borrow_mut().take(); if yes && let Some(d) = d { d(a) } }));
+        f.on_notice_also(|| with(|a| { a.f.set_notice_open(false); let v = a.notice_also.borrow_mut().take(); if let Some(v) = v { v(a) } }));
         f.on_notice_tap(|| with(|a| { a.f.set_notice_open(false); let v = a.notice.borrow_mut().take(); if let Some(v) = v { v(a) } }));
         f.on_sheet_action(|id, q, x, y| with(|a| crate::sheet::tap(a, &id, &q, (x, y))));
         f.on_sheet_typed(|k, t| crate::sheet::write_down(&k, t.as_str()));

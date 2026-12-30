@@ -68,6 +68,8 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         "esportato" => crate::export::try_out(),
         "pdf" => crate::pdf::try_out(arg),
         "pizzico" => a.page.try_pinch(),
+        // Away for a while the web view goes; back, it is made again.
+        "libera" => { a.page.let_go(); a.watch_away() }
         "testata" => { a.try_header(arg);
             // Hidden, the list must leave all its room to the message; back, take it again.
             if arg == "colonne" { use slint::ComponentHandle; let f = f.as_weak(); slint::Timer::single_shot(Duration::from_millis(600), move || if let Some(f) = f.upgrade() {

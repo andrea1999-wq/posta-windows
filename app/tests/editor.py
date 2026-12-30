@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-JS = "\n".join(Path(f"src/writing/{x}.js").read_text() for x in ("formatting", "pictures", "signatures", "signature_panels", "editor"))
+JS = "\n".join(Path(f"src/writing/{x}.js").read_text() for x in ("formatting", "pictures", "signatures", "signature_panels", "assistant", "editor"))
 CSS = Path("src/writing/pictures.css").read_text()
 PAGINA = """<!doctype html><html><head><meta charset="utf-8"><style>""" + CSS + """</style><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'none'"></head><body>
 <p><br></p><div class="posta-firma">-- <br>Ada</div><p>Il 3, Ida ha scritto:</p><blockquote type="cite"><p>ciao <a href="https://example.com/">qui</a></p><script>window.rotto=1</script></blockquote></body></html>"""
@@ -73,5 +73,11 @@ with sync_playwright() as w:
     p.locator("posta-pannello button", has_text="Sostituisci").click(); assert "modello" in testo(p) and "Direttrice" not in testo(p)
     p.evaluate(f"posta.disegno(11, 1, {GUSCIO}, 'layout', {D})"); p.keyboard.press("Escape"); assert messaggi(p, "scelto")[-1] == {"n": 11, "id": "", "v": {}}, messaggi(p, "scelto")[-1]
     p.keyboard.press("Control+Enter"); p.keyboard.press("Escape"); assert messaggi(p, "tasto") == ["invia", "chiudi"]
+    # For the assistant: only one's own words, and what it proposes takes their place. Links to big files, signature and quote stay.
+    p.evaluate("""document.body.innerHTML='<p>uno</p><p>due<br>tre <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></p><div data-file=""><a href="https://d/1">x</a></div><div class="posta-firma">Ada</div><p>Il 3:</p><blockquote type="cite"><p>altri</p></blockquote>'""")
+    p.evaluate("posta.mio()"); assert messaggi(p, "mio")[-1] == "uno\ndue\ntre", messaggi(p, "mio")
+    p.evaluate("posta.riscrivi('Ciao <b>\\nriga\\n\\nfine')"); h = testo(p)
+    assert "<p>Ciao &lt;b&gt;<br>riga</p><p>fine</p>" in h and "uno" not in h and "<img" in h and h.index("fine") < h.index("<img") < h.index("https://d/1") < h.index("Ada") < h.index("altri"), h
+    p.evaluate("document.body.innerHTML='<p>Solo</p>'"); p.evaluate("posta.riscrivi('Nuovo')"); assert testo(p) == "<p>Nuovo</p>", testo(p)
     b.close()
 print("editore: tutto bene")

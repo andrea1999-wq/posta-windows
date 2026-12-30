@@ -16,6 +16,7 @@ mod bar;
 mod files;
 mod sending;
 mod signature;
+mod helping;
 #[cfg(test)]
 mod tests;
 
@@ -46,6 +47,7 @@ struct State {
     field: String, found: Vec<Person>, search: u64, waiting: Option<(u64, Box<dyn FnOnce(&Rc<App>)>)>, readings: u64, /** How the text at the cursor looks, as the page last said it. */ look: Value,
     /** A signature is being made, and this is the one. */ signature: Option<Value>,
     /** The recipients already in their boxes: To, Cc, Bcc. What is being written after them is in the window. */ chips: [Vec<String>; 3],
+    /** What was asked of the assistant, until it answers. */ help: Option<helping::Asked>,
     /** What to do with the answer to the menu or question open over the text. */ panel: Option<(u64, Answer)>,
 }
 struct Editore { v: WebView, place: Spot, yes: bool, hits: u8 }

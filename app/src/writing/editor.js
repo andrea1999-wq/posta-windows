@@ -84,6 +84,9 @@
     // Changed by hand, it stays: unless it was chosen (`sempre`).
     firma(h, sempre) { const f = firma(); if (!sempre && (f ? f.innerHTML !== firma0 : firma0 !== null)) return; if (f) f.replaceWith(pezzo(h)); else if (h) sopra(pezzo(h)); firma0 = firma()?.innerHTML ?? null; clearTimeout(timer); di(sempre ? 'html' : 'firmata', ora()); },
     metti(h) { sopra(pezzo(h)); cambiato(); },
+    // The text written so far, for the assistant; and what it proposes, in its place.
+    mio() { di('mio', Assistant.writtenSoFar(corpo())); },
+    riscrivi(t) { Assistant.putText(corpo(), t); cambiato(); this.fuoco(); },
     togliLink(u) { for (const a of [...corpo().querySelectorAll('a')]) if (a.getAttribute('href') === u) (a.closest('[data-file]') ?? a).remove(); cambiato(); },
   };
   const pronto = () => {

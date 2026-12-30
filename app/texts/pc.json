@@ -145,11 +145,11 @@
   ],
   "Il server non ha confermato l'accesso. Riprova.": [
     "The server didn’t confirm the sign-in. Try again.",
-    "Der Server hat die Anmeldung nicht bestätigt. Versuche es noch einmal."
+    "Der Server hat die Anmeldung nicht bestätigt. Versuch es noch einmal."
   ],
   "Il server ci sta mettendo troppo. Riprova.": [
     "The server is taking too long. Try again.",
-    "Der Server braucht zu lange. Versuche es noch einmal."
+    "Der Server braucht zu lange. Versuch es noch einmal."
   ],
   "Il certificato del server non è quello confermato: collegamento bloccato": [
     "The server’s certificate isn’t the one you confirmed: connection blocked",
@@ -624,7 +624,7 @@
     "Zurück zu Download"
   ],
   "Solo su questo computer. “Scarica tutti” ci crea una cartella con l’oggetto della mail.": [
-    "On this computer only. “Download all” creates a folder there named after the message's subject.",
+    "On this computer only. “Download all” creates a folder there named after the message’s subject.",
     "Nur auf diesem Computer. „Alle herunterladen“ legt dort einen Ordner mit dem Betreff der E-Mail an."
   ],
   "Apri da soli, appena scaricati": [
@@ -640,7 +640,7 @@
     "Programme und Apps"
   ],
   "Un allegato può essere pericoloso: lascia spento se non sei sicuro.": [
-    "An attachment can be dangerous: leave it off if you're not sure.",
+    "An attachment can be dangerous: leave it off if you’re not sure.",
     "Ein Anhang kann gefährlich sein: Lass es im Zweifel aus."
   ],
   "Archivi (.zip, .rar e simili)": [
@@ -1058,5 +1058,13 @@
   "Invia più tardi": [
     "Send later",
     "Später senden"
+  ],
+  "Le decidi tu per tutta l’azienda, e il server le mette in ogni messaggio che parte.": [
+    "You decide them for the whole company, and the server puts them in every message that leaves.",
+    "Du legst sie für die ganze Firma fest, und der Server setzt sie in jede ausgehende Nachricht."
+  ],
+  "Apri nel browser": [
+    "Open in the browser",
+    "Im Browser öffnen"
   ]
 }

@@ -31,7 +31,7 @@ pub struct App {
     upload: Cell<bool>, to_reload: Cell<bool>, shut: RefCell<HashMap<String, bool>>,
     pub opened: RefCell<Option<Row>>, pub read: RefCell<Option<Value>>, /** Seen against the theme. */ other_way: Cell<bool>, checker: RefCell<HashMap<MailRef, Value>>,
     pub page: Page, photo: RefCell<HashMap<String, Option<Image>>>, gates: Arc<tokio::sync::Semaphore>,
-    menu: RefCell<Option<Chosen>>, question: RefCell<Option<Run>>, notice: RefCell<Option<Run>>, notice_timer: Timer, search_timer: Timer, lookup: Cell<u64>,
+    menu: RefCell<Option<Chosen>>, question: RefCell<Option<Run>>, notice: RefCell<Option<Run>>, notice_also: RefCell<Option<Run>>, notice_timer: Timer, search_timer: Timer, lookup: Cell<u64>,
     folders_shown: Rc<VecModel<FolderEntry>>, groups: RefCell<Vec<(usize, &'static str)>>, notes: RefCell<Vec<header::Note>>, invoice: RefCell<Option<(usize, Value)>>, word: String, pub scale: Cell<f32>, pc_tint: Cell<Option<u32>>,
     certificate: RefCell<Option<(String, String)>>, move_step: Cell<Option<Instant>>,
     /** The senders' pictures as they came, for the header of the message: not decrypted from the disk at every opening. */ photo_bytes: RefCell<HashMap<String, Vec<u8>>>,
@@ -77,7 +77,7 @@ impl App {
         f.window().set_size(slint::LogicalSize::new(i.window.0 as f32, i.window.1 as f32));
         f.global::<I>().on_of(|n| themes::glyph(&n));
         f.global::<T>().on_translate(|k, _| language::compose(&k, &[]).into());
-        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), kept: Arc::new(crate::kept::Kept::new(store.clone())), store, stash, rt, p: Default::default(), invoice: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), other_way: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None), photo_bytes: Default::default(), missed: Cell::new(false), away_since: Cell::new(None), refresh_timer: Timer::default() });
+        let a = Rc::new(App { f, api: Arc::new(Api::new(store.clone())), kept: Arc::new(crate::kept::Kept::new(store.clone())), store, stash, rt, p: Default::default(), invoice: Default::default(), rows: Default::default(), model, marked: Default::default(), upload: Cell::new(false), to_reload: Cell::new(false), shut: Default::default(), opened: Default::default(), read: Default::default(), other_way: Cell::new(false), checker: Default::default(), page: Page::default(), photo: Default::default(), gates: Arc::new(tokio::sync::Semaphore::new(4)), menu: Default::default(), question: Default::default(), notice: Default::default(), notice_also: Default::default(), notice_timer: Timer::default(), search_timer: Timer::default(), lookup: Cell::new(0), certificate: Default::default(), move_step: Cell::new(None), folders_shown, groups: Default::default(), notes: Default::default(), word, scale: Cell::new(1.0), pc_tint: Cell::new(None), photo_bytes: Default::default(), missed: Cell::new(false), away_since: Cell::new(None), refresh_timer: Timer::default() });
         APP.with(|x| { let _ = x.set(a.clone()); });
         a.arrange();
         a.colors();
@@ -99,9 +99,22 @@ impl App {
     pub fn notify_for(&self, t: &str, action: Option<(String, Run)>, duration: u64) {
         let (label, run) = match action { Some((n, f)) => (n, Some(f)), None => (String::new(), None) };
         *self.notice.borrow_mut() = run;
-        self.f.set_notice(Notice { caption: t.into(), action: label.into() });
+        *self.notice_also.borrow_mut() = None;
+        self.f.set_notice(Notice { caption: t.into(), action: label.into(), also: "".into() });
         self.f.set_notice_open(true);
         self.notice_timer.start(TimerMode::SingleShot, Duration::from_secs(duration), || with(|a| a.f.set_notice_open(false)));
+    }
+    /// A message about to leave: the seconds go by until then, and it can still be stopped, or sent right away.
+    pub fn notify_leaving(&self, leaves: Instant, stop: (String, Run), now: (String, Run)) {
+        let left = move || leaves.saturating_duration_since(Instant::now());
+        self.notify_for(&crate::wait::said(left()), Some(stop), 1);
+        self.f.set_notice(Notice { also: now.0.into(), ..self.f.get_notice() });
+        *self.notice_also.borrow_mut() = Some(now.1);
+        self.notice_timer.start(TimerMode::Repeated, Duration::from_millis(250), move || with(|a| {
+            if left().is_zero() { a.notice_timer.stop(); return a.f.set_notice_open(false) }
+            let (n, t) = (a.f.get_notice(), SharedString::from(crate::wait::said(left())));
+            if n.caption != t { a.f.set_notice(Notice { caption: t, ..n }) }
+        }));
     }
     pub fn ask(&self, heading: &str, explain: &str, yes: &str, red_one: bool, run: impl FnOnce(&Rc<App>) + 'static) {
         *self.question.borrow_mut() = Some(Box::new(run));

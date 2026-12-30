@@ -16,6 +16,15 @@ pub fn put(id: &str, x: Value) {
 }
 /// A server that has them. An older one has a plain text for each mailbox.
 pub fn known(a: &App) -> bool { a.p.borrow().io["preferences"].get("signatureUse").is_some() }
+/// The signatures for everybody, put in by the server while a message leaves.
+pub fn office_known(a: &App) -> bool { crate::state::has(a.p.borrow().io["version"].as_str().unwrap_or(""), (1, 29), (99, 0)) }
+/// What will be added to a message of this mailbox, said to whoever writes; empty if nothing.
+pub fn office(v: &Value) -> String {
+    let names = |k: &str| v[k].as_array().map(|l| l.iter().filter_map(|x| x.as_str()).collect::<Vec<_>>()).unwrap_or_default();
+    let (instead, below) = (names("instead"), names("below"));
+    let all = instead.iter().take(1).chain(&below).copied().collect::<Vec<_>>().join(", ");
+    if !instead.is_empty() { tr!("Alla partenza la tua firma lascia il posto a quella decisa da chi gestisce: {0}", all) } else if !below.is_empty() { tr!("Alla partenza sotto la tua firma si aggiunge: {0}", all) } else { String::new() }
+}
 /// Reads them again. The first time the server gives a name to those written before, and notes where each one goes.
 pub fn load(a: &Rc<App>, then: impl FnOnce(&Rc<App>, bool) + Send + 'static) {
     if !known(a) { return then(a, false) }

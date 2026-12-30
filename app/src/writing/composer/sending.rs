@@ -72,9 +72,12 @@ pub(super) fn parts(a: &Rc<App>, moment: Option<i64>, pixel: i32) {
                 let cancel: Run = Box::new(move |a: &Rc<App>| a.submit("POST", format!("api/outbox/{}/cancel", q(&id)), Value::Null, |a, v| { a.refresh(); match serde_json::from_value::<MailRef>(v["draft"].clone()) { Ok(r) if r.uid > 0 => draft(a, &r), _ => a.of(&tr!("Invio annullato")) } }));
                 let scheduled = queue["scheduled"] == true;
                 let t = dates::instant(s(queue, "sendAt")).unwrap_or(0);
-                // Never more than the chosen wait, even if this computer's clock is behind.
-                let stays = if scheduled { 9 } else { ((t - chrono::Local::now().timestamp_millis()) / 1000).clamp(1, waiting.max(1)) as u64 };
-                a.notify_for(&if scheduled { tr!("Parte {0}", dates::come_back(t)) } else { tr!("Invio…") }, Some((tr!("Annulla§disfa"), cancel)), stays);
+                let stop = (tr!("Annulla§disfa"), cancel);
+                if scheduled { a.notify_for(&tr!("Parte {0}", dates::come_back(t)), Some(stop), 9) } else {
+                    let id = s(queue, "id").to_string();
+                    let now: Run = Box::new(move |a: &Rc<App>| a.submit("POST", format!("api/outbox/{}/send-now", q(&id)), Value::Null, |a, _| { a.of(&tr!("Invio…")); a.refresh() }));
+                    a.notify_leaving(std::time::Instant::now() + crate::wait::left(t - chrono::Local::now().timestamp_millis(), waiting), stop, (tr!("Invia ora"), now));
+                }
             } else { a.of(&r["warning"].as_str().map_or_else(|| tr!("Inviato"), |w| tr!("Inviato. {0}", w))) }
             a.refresh();
         });

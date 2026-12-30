@@ -51,6 +51,8 @@ mod conversations;
 mod site_sign_in;
 #[path = "core/store.rs"]
 mod store;
+#[path = "writing/wait.rs"]
+mod wait;
 #[path = "writing/recipients.rs"]
 mod recipients;
 #[path = "reading/document.rs"]

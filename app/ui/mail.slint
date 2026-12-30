@@ -15,7 +15,7 @@ export struct ListRow { key: string, who: string, subject-line: string, preview:
     group: string, group-label: string, group-count: int, fresh: bool, leaving: bool }
 export struct ThreadEntry { key: string, who: string, a: string, data: string, preview: string, initials: string, tint: color, photo: image, is-read: bool }
 export struct PopupEntry { id: string, glyph: string, label: string, hint: string, red: bool, tick: bool, tint: color }
-export struct Notice { caption: string, action: string }
+export struct Notice { caption: string, action: string, /* A second button, before the main one. */ also: string }
 
 component MailRow inherits Rectangle {
     in property <ListRow> r; in property <bool> choosing; in property <bool> many; in property <length> tall; in property <int> lines;
@@ -118,7 +118,7 @@ export component MainWindow inherits Window {
     // A menu or a question above everything.
     in property <[PopupEntry]> menu; in-out property <bool> menu-is-open; in property <length> menu-x; in property <length> menu-y; callback chosen(string);
     in property <string> question; in property <string> question-text; in property <string> question-yes; in property <bool> question-danger; in-out property <bool> question-open; callback answer(bool);
-    in property <Notice> notice; in-out property <bool> notice-open; callback notice-tap();
+    in property <Notice> notice; in-out property <bool> notice-open; callback notice-tap(); callback notice-also();
     // Whether the computer itself is in the dark.
     out property <bool> pc-dark: Palette.color-scheme == ColorScheme.dark; callback pc-changed(); changed pc-dark => { pc-changed(); }
     callback icon-button(string, bool) -> bool;
@@ -138,7 +138,7 @@ export component MainWindow inherits Window {
     callback sheet-action(string, string, length, length); callback sheet-typed(string, string); callback sheet-close();
     // The message being written (src/writing/composer/).
     in-out property <bool> repaint; in property <TextLook> s-look;
-    in-out property <bool> composing; in property <bool> s-signing; in property <bool> s-template; in property <bool> s-signs; in-out property <string> s-a; in-out property <string> s-cc; in-out property <string> s-ccn; in property <[Chip]> s-a-chips; in property <[Chip]> s-cc-chips; in property <[Chip]> s-ccn-chips; /** A menu (1) or a question (2) is drawn over the text, inside its page. */ in property <int> s-veil; in-out property <string> s-subject; in-out property <bool> s-more; in property <string> s-from; in property <string> s-title; in property <string> s-state; in property <string> s-weight; in property <bool> s-too-heavy; in property <int> s-pixel; in property <bool> s-eye; in property <bool> s-frozen; in property <bool> s-ready; in property <[Suggestion]> s-suggestions; in property <[Ready]> s-attachments;
+    in-out property <bool> composing; in property <bool> s-signing; in property <bool> s-template; in property <bool> s-signs; in property <bool> s-helps; in property <string> s-office; in-out property <string> s-a; in-out property <string> s-cc; in-out property <string> s-ccn; in property <[Chip]> s-a-chips; in property <[Chip]> s-cc-chips; in property <[Chip]> s-ccn-chips; /** A menu (1) or a question (2) is drawn over the text, inside its page. */ in property <int> s-veil; in-out property <string> s-subject; in-out property <bool> s-more; in property <string> s-from; in property <string> s-title; in property <string> s-state; in property <string> s-weight; in property <bool> s-too-heavy; in property <int> s-pixel; in property <bool> s-eye; in property <bool> s-frozen; in property <bool> s-ready; in property <[Suggestion]> s-suggestions; in property <[Ready]> s-attachments;
     callback s-action(string, length, length); callback s-typed(string, string); callback s-contact(string); callback s-remove(int);
     // A menu of ours that comes down over the text pushes it, instead of making it vanish.
     property <length> pushed: menu-is-open && menu-sx + 260px > sc.text-x && menu-top < sc.text-y + sc.text-h ? max(0px, menu-top + menu-height + 8px - sc.text-y) : 0px;
@@ -176,7 +176,7 @@ export component MainWindow inherits Window {
                     Button { caption: T.t("Annulla"); primary: false; run => { change-server(); } } }
                 if screen == "accesso": VerticalLayout { spacing: 11px;
                     u := Field { placeholder: T.t("Nome utente"); glyph: "i_user"; send-action => { p.take-focus(); } init => { self.take-focus(); } }
-                    p := Field { placeholder: "Password"; secret: true; glyph: "i_padlock"; send-action => { enter(u.caption, self.caption, k.caption); } }
+                    p := Field { placeholder: T.t("Password"); secret: true; glyph: "i_padlock"; send-action => { enter(u.caption, self.caption, k.caption); } }
                     k := Field { placeholder: T.t("Codice di verifica o di recupero"); glyph: "i_key"; visible: code; height: code ? 44px : 0px; send-action => { enter(u.caption, p.caption, self.caption); } }
                     Button { caption: T.t("Entra"); disabled: waiting; run => { enter(u.caption, p.caption, k.caption); } }
                     Button { caption: T.t("Cambia server"); primary: false; run => { change-server(); } } }
@@ -311,7 +311,7 @@ export component MainWindow inherits Window {
     }
 
     sc := Write { visible: screen == "posta" && composing; x: menu-w + 7px; width: root.width - self.x; height: root.height;
-        look: s-look; signing: s-signing; template: s-template; signs: s-signs; a <=> s-a; cc <=> s-cc; ccn <=> s-ccn; a-chips: s-a-chips; cc-chips: s-cc-chips; ccn-chips: s-ccn-chips; subject-line <=> s-subject; rest <=> s-more; origin: s-from; heading: s-title; status: s-state; weight: s-weight; too-heavy: s-too-heavy; pixel: s-pixel; eye: s-eye; still: s-frozen; suggestions: s-suggestions; attachments: s-attachments;
+        look: s-look; signing: s-signing; template: s-template; signs: s-signs; helps: s-helps; office: s-office; a <=> s-a; cc <=> s-cc; ccn <=> s-ccn; a-chips: s-a-chips; cc-chips: s-cc-chips; ccn-chips: s-ccn-chips; subject-line <=> s-subject; rest <=> s-more; origin: s-from; heading: s-title; status: s-state; weight: s-weight; too-heavy: s-too-heavy; pixel: s-pixel; eye: s-eye; still: s-frozen; suggestions: s-suggestions; attachments: s-attachments;
         run(q, x, y) => { s-action(q, x, y); } written(q, t) => { s-typed(q, t); } contact(t) => { s-contact(t); } remove(n) => { s-remove(n); } }
     if screen == "posta" && sheet-open: Sheet { property <float> k: 0; init => { k = 1; sheet-down = self.down; } animate k { duration: 200ms; easing: ease-out; } opacity: k; x: menu-w + 7px + (1 - k) * 36px; width: root.width - menu-w - 7px; height: root.height;
         heading: sheet-title; back: sheet-back; wide: sheet-wide; waiting: sheet-busy; cards: sheet-cards; above: sheet-above; footer: sheet-footer; run(a, b, x, y) => { sheet-action(a, b, x, y); } written(a, b) => { sheet-typed(a, b); } close => { sheet-close(); } round: sheet-round;
@@ -322,6 +322,7 @@ export component MainWindow inherits Window {
     if composing && s-veil > 0: Rectangle { background: s-veil == 2 ? #0a0c146b : transparent; TouchArea { clicked => { s-action("niente", 0, 0); } } }
     if notice-open: Rectangle { property <float> k: 0; init => { k = 1; } animate k { duration: 180ms; easing: ease-out; } opacity: k; y: parent.height - 62px * k; width: av.preferred-width; height: 46px; border-radius: 23px; background: C.dark ? #3a3c44 : #23252d; drop-shadow-blur: 24px; drop-shadow-color: #00000055;
         av := HorizontalLayout { padding-left: 20px; padding-right: 10px; spacing: 12px; Text { text: notice.caption; color: white; font-size: 14px; vertical-alignment: center; }
+            if notice.also != "": Rectangle { width: al.preferred-width + 24px; al := Text { text: notice.also; color: #8dbcff; font-size: 14px; font-weight: C.bold; } TouchArea { mouse-cursor: pointer; clicked => { notice-also(); } } }
             if notice.action != "": Rectangle { width: az.preferred-width + 24px; az := Text { text: notice.action; color: #8dbcff; font-size: 14px; font-weight: C.bold; } TouchArea { mouse-cursor: pointer; clicked => { notice-tap(); } } }
             if notice.action == "": Rectangle { width: 8px; } } }
     if menu-is-open: TouchArea { clicked => { menu-is-open = false; } pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) { menu-is-open = false; } }

@@ -41,8 +41,12 @@ pub const TOPIC: &str = "\\Topic:";
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Where { pub mailbox: Option<String>, pub mail_folder: String, pub search: String, pub unread_only: bool }
 impl Default for Where { fn default() -> Self { Where { mailbox: None, mail_folder: "INBOX".into(), search: String::new(), unread_only: false } } }
-/// "0.40" and later, from what the server says of itself.
-pub fn at_least(version: &str, least: (u32, u32)) -> bool { let mut n = version.split('.').map(|x| x.parse().unwrap_or(0)); (n.next().unwrap_or(0), n.next().unwrap_or(0)) >= least }
+/// Whether the server has something that came with `first`, or with `before` while versions still began with 0: two servers, two ways of counting.
+pub fn has(version: &str, first: (u32, u32), before: (u32, u32)) -> bool {
+    let mut n = version.split('.').map(|x| x.parse().unwrap_or(0));
+    let v = (n.next().unwrap_or(0), n.next().unwrap_or(0));
+    v >= if v.0 > 0 { first } else { before }
+}
 impl Where {
     pub fn of(mailbox: Option<&str>, mail_folder: &str) -> Self { Where { mailbox: mailbox.map(Into::into), mail_folder: mail_folder.into(), ..Default::default() } }
     pub fn usage<'a>(&self, p: &'a Mail) -> &'a str {
@@ -208,6 +212,11 @@ mod tests {
     fn p(l: &[i64], caret: Option<&str>) -> Page { Page { messages: l.iter().map(|n| m(*n)).collect(), cursor: caret.map(Into::into), ..Default::default() } }
     fn uid(x: &Mail) -> Vec<i64> { x.mails.iter().map(|m| m.mail_ref.uid).collect() }
     fn mail() -> Mail { let mut x = Mail { mailboxes: vec![Mailbox { id: "c".into(), email: "io@example.com".into(), folders: vec![Folder { path: "INBOX".into(), selectable: true, unread: Some(5), ..Default::default() }], ..Default::default() }], ..Default::default() }; x.first_page(p(&[9, 8, 7], Some("a"))); x }
+    #[test]
+    fn the_same_things_on_both_servers() {
+        for v in ["0.40", "0.41.2", "1.26", "1.28.0", "2.0"] { assert!(has(v, (1, 26), (0, 40)), "{v}") }
+        for v in ["0.39", "1.25", "1.0", "", "x"] { assert!(!has(v, (1, 26), (0, 40)), "{v}") }
+    }
     #[test]
     fn how_it_asks() {
         assert_eq!(Where::default().asked(None, true, false, false), "api/messages?quick=1");

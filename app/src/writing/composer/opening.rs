@@ -59,7 +59,7 @@ pub(super) fn placeholder(a: &Rc<App>) -> u64 {
     f.set_s_title(tr!("Nuovo messaggio").into()); f.set_s_more(false); f.set_s_frozen(true); f.set_s_ready(false); f.set_s_pixel(0); f.set_s_suggestions(model(vec![])); f.set_s_attachments(model(vec![])); f.set_s_veil(0); looks(a, &Value::Null);
     for x in [MainWindow::set_s_a_chips, MainWindow::set_s_cc_chips, MainWindow::set_s_ccn_chips] { x(f, model(vec![])) }
     f.set_s_eye(preferences(a)["askTracking"] == false);
-    f.set_s_signing(false); f.set_s_signs(false);
+    f.set_s_signing(false); f.set_s_signs(false); f.set_s_office("".into()); f.set_s_helps(helping::known(a));
     f.set_composing(true);
     round
 }
@@ -82,6 +82,7 @@ pub(super) fn of_mailbox(a: &Rc<App>) {
     let Some(id) = st(|s| s.i.mailbox.clone()) else { return };
     let n = a.p.borrow().mailboxes.iter().find(|c| c.id == id).map(name_of_sender).unwrap_or_default();
     a.f.set_s_from(n.into());
+    signature::office(a, &id);
     if st(|s| s.limits.contains_key(&id)).unwrap_or(true) { return draw(a) }
     let (api, id2) = (a.api.clone(), id.clone());
     a.run(async move { api.load(&format!("api/send-limit?accountId={}", q(&id2))).await }, move |a, r| if let Ok(v) = r { st(|s| s.limits.insert(id, v["files"].as_i64().unwrap_or(-1))); draw(a) });
@@ -104,23 +105,24 @@ pub fn follow(a: &Rc<App>) {
         if yes != v.yes { let _ = v.v.set_visible(yes); v.yes = yes; v.hits = HITS; uncovered(); if !yes { let _ = v.v.focus_parent(); } }
     });
     if signature::signing() { return signature::follow(a) }
+    helping::follow(a);
     if st(|s| s.ready && !s.sending && s.latest.is_none_or(|t| t.elapsed() > EVERY)).unwrap_or(false) { st(|s| s.latest = Some(Instant::now())); autosave(a) }
 }
 pub(super) fn create(a: &Rc<App>, round: u64, place: Spot, html: &str) -> wry::Result<WebView> {
     let i = a.store.load();
     let t = a.theme();
     let page = document::document(html, concat!("body>p{margin:0 0 .35em}\n", include_str!("../pictures.css")), if t.dark { Way::Dark } else { Way::Light }, false, &t.sheet(), i.text_zoom());
-    WebViewBuilder::new().with_bounds(spot(place)).with_incognito(true).with_devtools(false).with_focused(false).with_hotkeys_zoom(false).with_back_forward_navigation_gestures(false).with_html(page)
+    crate::page::Given::default().begin(WebViewBuilder::new(), page).with_bounds(spot(place)).with_incognito(true).with_devtools(false).with_focused(false).with_hotkeys_zoom(false).with_back_forward_navigation_gestures(false)
         .with_initialization_script(script())
         .with_ipc_handler(move |r| { let t = r.into_body(); then(move |a| arrived(a, round, &t)) })
-        .with_navigation_handler(|u| u.starts_with("about:") || u.starts_with("data:"))
+        .with_navigation_handler(|u| crate::page::is_ours(&u))
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
         .with_download_started_handler(|_, _| false)
         .with_drag_drop_handler(|e| { if let DragDropEvent::Drop { paths, .. } = e { then(move |a| add(a, paths)) } true })
         .build_as_child(&a.f.window().window_handle())
 }
-/// Everything the page of the text runs. The first three are made from the files of the site.
-fn script() -> String { [&format!("window.postaWords={};", signature::words()), include_str!("../formatting.js"), include_str!("../pictures.js"), include_str!("../signatures.js"), include_str!("../signature_panels.js"), include_str!("../editor.js")].join("\n") }
+/// Everything the page of the text runs. All but the last are made from the files of the site.
+fn script() -> String { [&format!("window.postaWords={};", signature::words()), include_str!("../formatting.js"), include_str!("../pictures.js"), include_str!("../signatures.js"), include_str!("../assistant.js"), include_str!("../signature_panels.js"), include_str!("../editor.js")].join("\n") }
 pub(super) fn focus(a: &App, k: &str) { pressed(); a.f.invoke_s_focus(k.into()) }
 /// The window was pressed: the keyboard goes back from the page to it. Neither Windows nor X11 do it by themselves.
 pub fn pressed() { V.with_borrow(|v| if let Some(v) = v { let _ = v.v.focus_parent(); }) }
@@ -136,6 +138,7 @@ pub(super) fn arrived(a: &Rc<App>, round: u64, t: &str) {
         }
         "html" => { st(|s| s.html = v["v"].as_str().unwrap_or("").into()); }
         "letto" => { let f = st(|s| { if s.waiting.as_ref().is_none_or(|x| Some(x.0) != v["v"]["n"].as_u64()) { return None } s.html = v["v"]["html"].as_str().unwrap_or("").into(); s.waiting.take() }).flatten(); if let Some((_, f)) = f { f(a) } }
+        "mio" => helping::written(a, s(&v, "v")),
         "scelto" => { let v = &v["v"]; answered(a, v["n"].as_u64(), s(v, "id"), &v["v"]) }
         "aspetto" => looks(a, &v["v"]),
         "firmata" => signature::signed(a, s(&v, "v").into()),

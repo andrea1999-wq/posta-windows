@@ -2,7 +2,7 @@
 //   POSTA_AGG_BASE=https://github.com/UTENTE/REPO/releases   POSTA_AGG_CHIAVE=chiave pubblica (SPKI in base64, vedi avviso.mjs)
 // Senza, le app si compilano lo stesso ma non cercano aggiornamenti.
 import { createPublicKey } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 const R = resolve(import.meta.dirname, '..')
@@ -10,8 +10,11 @@ const R = resolve(import.meta.dirname, '..')
 export const STRUMENTI = process.env.POSTA_STRUMENTI ?? resolve(R, '../posta-strumenti')
 /** Nel file pubblicato non devono restare i percorsi di chi compila. */
 export const anonimi = () => [[process.env.CARGO_HOME ?? join(homedir(), '.cargo'), '/cargo'], [R, '/posta'], [homedir(), '/casa']].map(([a, b]) => `--remap-path-prefix=${a}=${b}`).join('\x1f')
-/** La stessa per server, interfaccia e app. */
-export const versione = () => JSON.parse(readFileSync(join(R, 'package.json'), 'utf8')).version
+/** Ogni parte ha la sua: nel codice comune stanno insieme in versions.json, nei repo pubblici ognuno ha la propria in package.json. */
+export const versioni = () => JSON.parse(readFileSync(join(R, 'versions.json'), 'utf8'))
+export const versione = parte => existsSync(join(R, 'versions.json')) ? versioni()[parte] : JSON.parse(readFileSync(join(R, 'package.json'), 'utf8')).version
+/** Android ne ha due (1.31), le altre tre (1.24.0). */
+export const FORMA = { webui: /^\d{1,2}\.\d{1,2}\.\d{1,2}$/, windows: /^\d{1,2}\.\d{1,2}\.\d{1,2}$/, android: /^\d{1,2}\.\d{1,2}$/ }
 export function canale() {
   const { POSTA_AGG_BASE: base, POSTA_AGG_CHIAVE: chiave } = process.env
   if (!base || !chiave) return {}

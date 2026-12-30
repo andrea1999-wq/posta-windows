@@ -6,7 +6,7 @@ import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { canale, versione } from './canale.mjs'
-const a = process.argv.slice(2), v = versione(), pezzi = {}, file = a[1]
+const a = process.argv.slice(2), v = versione(a[0] === 'android' ? 'android' : 'windows'), pezzi = {}, file = a[1]
 for (let i = 0; i < Math.max(a.length, 1); i += 2) {
   const [quale, f] = [a[i], a[i + 1]]
   if (!['windows', 'linux', 'deb', 'rpm', 'arch', 'android'].includes(quale) || !f) throw new Error('Uso: node scripts/avviso.mjs windows FILE [linux FILE] [deb FILE] [rpm FILE] [arch FILE] | android FILE')

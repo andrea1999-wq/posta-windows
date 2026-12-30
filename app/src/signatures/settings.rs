@@ -23,6 +23,11 @@ fn draw(a: &Rc<App>) {
     for x in l.iter().filter(|x| x["template"] == true) { row(a, &mut c, x, &l) }
     c.icon_button("tasto2", "i_plus", tr!("Nuovo modello"), |a| add(a, true));
     c.caption(tr!("Un modello è un punto di partenza: lo trovi, insieme a quelli già pronti, quando modifichi una firma. Anche una firma si può salvare come modello."));
+    if a.p.borrow().io["manager"] == true && crate::choose::office_known(a) {
+        c.tab(); c.heading(tr!("Firme per tutti"));
+        c.caption(tr!("Le decidi tu per tutta l’azienda, e il server le mette in ogni messaggio che parte."));
+        c.icon_button("tasto2", "i_outside", tr!("Apri nel browser"), |a| { let to = format!("{}/?settings=firme", a.store.load().addr.trim_end_matches('/')); crate::file::outside(&to) });
+    }
     show(c, a, "firme");
 }
 fn usable_nowhere(l: &[Value]) -> bool { l.iter().all(|x| x["template"] == true) }

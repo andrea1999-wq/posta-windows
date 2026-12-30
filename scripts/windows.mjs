@@ -10,7 +10,7 @@ import { anonimi, canale, STRUMENTI, versione as leggi } from './canale.mjs'
 const A = resolve(import.meta.dirname, '../app'), U = resolve(A, '../uscita'), F = join(A, 'firma'), T = 'x86_64-pc-windows-gnullvm'
 const JSIGN = process.env.POSTA_JSIGN ?? join(STRUMENTI, 'jsign.jar'), JDK = process.env.POSTA_JDK ?? join(STRUMENTI, 'android/jdk')
 const run = (c, a, o = {}) => execFileSync(c, a, { stdio: 'inherit', cwd: A, ...o })
-const versione = leggi(), solo = process.argv[2], C = join(U, 'compilato'), programma = join(C, 'Posta.exe'), loader = join(C, 'WebView2Loader.dll')
+const versione = leggi('windows'), solo = process.argv[2], C = join(U, 'compilato'), programma = join(C, 'Posta.exe'), loader = join(C, 'WebView2Loader.dll')
 if (solo !== 'impacchetta') {
 run('cargo', ['build', '--release', '--locked', '-j2', '--target', T], { env: { ...process.env, ...canale(), CARGO_ENCODED_RUSTFLAGS: anonimi() } })
 const reg = join(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), 'registry/src'), wv = readFileSync(join(A, 'Cargo.lock'), 'utf8').match(/name = "webview2-com-sys"\nversion = "([^"]+)"/)[1]
