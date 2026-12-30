@@ -26,6 +26,8 @@ BUSTA = {'subject': 'Convocazione', 'text': 'Gentile cliente,\n\nl’assemblea �
 # Turned off, it hangs up on everybody.
 SPENTO = []
 HTML = {1: '<table width="100%" style="background:#f3efe6"><tr><td align="center"><table width="560" style="background:#ffffff;font-family:sans-serif"><tr><td style="background:#1f5c43;color:#ffffff;padding:28px;font-size:26px;text-align:center">Bottega Verdi</td></tr><tr><td style="padding:28px;color:#333333;font-size:16px;line-height:1.5"><h2>Le novità di dicembre</h2>Tre idee per la tavola delle feste e la spedizione gratuita fino a domenica.<p><a href="https://bottega.example/" style="background:#1f5c43;color:#ffffff;padding:12px 24px;text-decoration:none">Guarda le idee</a></p></td></tr></table></td></tr></table>'}
+# Heavier than the 2 MB WebView2 takes as a string.
+HTML[1] += '<img alt="" style="display:none" src="data:image/png;base64,' + 'A' * 2400000 + '">'
 CHIESTE = []; SALVATI = {}
 # What the real server sends for new mail: "una", or several together with "items" one by one; "letta" when it's read elsewhere.
 AVVISI = []

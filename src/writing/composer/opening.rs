@@ -110,10 +110,10 @@ pub(super) fn create(a: &Rc<App>, round: u64, place: Spot, html: &str) -> wry::R
     let i = a.store.load();
     let t = a.theme();
     let page = document::document(html, concat!("body>p{margin:0 0 .35em}\n", include_str!("../pictures.css")), if t.dark { Way::Dark } else { Way::Light }, false, &t.sheet(), i.text_zoom());
-    WebViewBuilder::new().with_bounds(spot(place)).with_incognito(true).with_devtools(false).with_focused(false).with_hotkeys_zoom(false).with_back_forward_navigation_gestures(false).with_html(page)
+    crate::page::Given::default().begin(WebViewBuilder::new(), page).with_bounds(spot(place)).with_incognito(true).with_devtools(false).with_focused(false).with_hotkeys_zoom(false).with_back_forward_navigation_gestures(false)
         .with_initialization_script(script())
         .with_ipc_handler(move |r| { let t = r.into_body(); then(move |a| arrived(a, round, &t)) })
-        .with_navigation_handler(|u| u.starts_with("about:") || u.starts_with("data:"))
+        .with_navigation_handler(|u| crate::page::is_ours(&u))
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
         .with_download_started_handler(|_, _| false)
         .with_drag_drop_handler(|e| { if let DragDropEvent::Drop { paths, .. } = e { then(move |a| add(a, paths)) } true })

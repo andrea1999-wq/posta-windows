@@ -1,3 +1,5 @@
+**1.23.1** / Windows: le mail pesanti, come le newsletter con molte immagini, restavano bianche; ora si aprono, e si può rispondere. / Windows: heavy messages, such as newsletters with many pictures, stayed blank; now they open, and can be replied to.
+
 **1.23.0** / Firme con un nome, per tutte le caselle o per una: foto, colori, icone dei social, modelli pronti e i tuoi, e un'altra per le risposte (con il server 1.27). / Signatures with a name, for all the mailboxes or one: pictures, colours, social icons, ready templates and your own, and another one for replies (with server 1.27).
 Le foto nel testo si ingrandiscono, si trascinano e il testo ci gira intorno. / Pictures in the text can be resized and dragged, and the text flows around them.
 Calendario: promemoria con le loro impostazioni, inviti a cui rispondere, luoghi da cercare, ricerca, eventi da trascinare o creare da una mail, e il tasto per entrare nelle riunioni online. / Calendar: reminders with their own settings, invitations to answer, places to look up, search, events to drag or make from a message, and the button to join online meetings.
