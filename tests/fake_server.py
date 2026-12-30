@@ -26,8 +26,8 @@ BUSTA = {'subject': 'Convocazione', 'text': 'Gentile cliente,\n\nl’assemblea �
 # Turned off, it hangs up on everybody.
 SPENTO = []
 HTML = {1: '<table width="100%" style="background:#f3efe6"><tr><td align="center"><table width="560" style="background:#ffffff;font-family:sans-serif"><tr><td style="background:#1f5c43;color:#ffffff;padding:28px;font-size:26px;text-align:center">Bottega Verdi</td></tr><tr><td style="padding:28px;color:#333333;font-size:16px;line-height:1.5"><h2>Le novità di dicembre</h2>Tre idee per la tavola delle feste e la spedizione gratuita fino a domenica.<p><a href="https://bottega.example/" style="background:#1f5c43;color:#ffffff;padding:12px 24px;text-decoration:none">Guarda le idee</a></p></td></tr></table></td></tr></table>'}
-# Heavier than the 2 MB WebView2 takes as a string.
-HTML[1] += '<img alt="" style="display:none" src="data:image/png;base64,' + 'A' * 2400000 + '">'
+# Heavier than the 2 MB WebView2 takes as a string. Only in the first newsletter: in all of them, the copy for when the server is away wouldn't be ready in time.
+HEAVY = '<img alt="" style="display:none" src="data:image/png;base64,' + 'A' * 2400000 + '">'
 CHIESTE = []; SALVATI = {}
 # What the real server sends for new mail: "una", or several together with "items" one by one; "letta" when it's read elsewhere.
 AVVISI = []
@@ -109,6 +109,7 @@ class R(BaseHTTPRequestHandler):
             l = self.trova({'accountId': d.get('accountId'), 'folder': d.get('folder'), 'uid': int(d.get('uid', 0))})
             if not l: return self.di({'error': 'Il messaggio non è più qui.', 'stale': True}, 404)
             m = l[0]; n = 1000 - m['uid']; h = HTML.get(n % 6)
+            if n == 1: h += HEAVY
             return self.di({**m, 'cc': [{'name': 'Ida Neri', 'address': 'ida@example.org'}, {'name': '', 'address': 'studio@example.net'}] if h else [], 'bcc': [], 'replyTo': [], 'text': m['snippet'] + '\n\nA presto!\n' + m['from'][0]['name'], 'html': h, 'css': '', 'htmlStyle': 'designed' if h else None, 'remoteContentBlocked': 2 if h else 0, 'trackers': {'count': 1, 'names': ['Mailchimp'], 'blocked': True, 'passed': [], 'allowedBy': None} if h else None, 'remoteContentLoaded': False, 'senderDomain': {'domain': m['from'][0]['address'].split('@')[1], 'display': m['from'][0]['address'].split('@')[1]}, 'attachments': [{'filename': 'preventivo.pdf', 'mimeType': 'application/pdf', 'size': 182000, 'index': 0, 'inline': False}, {'filename': 'IT01234567890_00012.xml', 'mimeType': 'application/xml', 'size': 5400, 'index': 1, 'inline': False, 'invoice': True}] if m['hasAttachments'] else [] if h else [{'filename': 'invito.ics', 'mimeType': 'text/calendar', 'size': 900, 'index': 0, 'inline': False}], **({'unsubscribe': {'kind': 'clic', 'host': 'bottega.example'}} if h else {}), **(PEC if m['uid'] == 30 else {})})
         if p == '/api/message/check': return self.di({'verdict': 'warning', 'notes': [{'level': 'warning', 'text': 'Il mittente non è verificato.'}]} if HTML.get((1000 - v['uid']) % 6) else {'verdict': 'ok', 'notes': []})
         if p == '/api/attachment/invoice': return self.di({'warning': 'Posta mostra che cosa c’è scritto nel file.', 'invoices': [{'title': 'Fattura 12/2026', 'date': '3 dicembre 2026', 'format': 'FatturaPA', 'signed': True, 'total': '1.220,00 €', 'sections': [{'title': 'Chi vende', 'rows': [{'label': 'Nome', 'value': 'Bottega Verdi S.r.l.'}, {'label': 'Partita IVA', 'value': 'IT01234567890'}]}, {'title': 'Voci', 'lines': True, 'rows': [{'label': 'Piano della cucina in rovere', 'note': '2 × 500,00 € · IVA 22%', 'value': '1.000,00 €'}]}, {'title': 'Totali', 'rows': [{'label': 'Imponibile', 'value': '1.000,00 €'}, {'label': 'IVA', 'value': '220,00 €'}, {'label': 'Totale', 'value': '1.220,00 €'}]}]}]})
