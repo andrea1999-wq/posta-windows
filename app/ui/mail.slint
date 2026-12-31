@@ -10,7 +10,7 @@ export { C, T, I }
 export struct FolderEntry { variant: string, id: string, mail-folder: string, glyph: string, label: string, number: int, chosen: bool, red: bool, indent: int, tint: color, opened: bool,
     // Where it stands in the card of its mailbox: 0 none, 1 alone, 2 first, 3 in between, 4 last.
     card: int, fresh: bool, leaving: bool }
-export struct ListRow { key: string, who: string, subject-line: string, preview: string, data: string, how-many: int, is-read: bool, star: bool, answer: bool, /* Of one sent with the reading pixel: "no" or "yes", whether it was opened. */ opened: string, attachments: bool, draft: bool, suspicious: bool, initials: string, tint: color, photo: image, mailbox: color, logo: string, chosen: bool, marked-one: bool,
+export struct ListRow { key: string, who: string, subject-line: string, preview: string, data: string, how-many: int, is-read: bool, star: bool, answer: bool, /* Of one sent with the reading pixel: "no" or "yes", whether it was opened. */ opened: string, attachments: bool, draft: bool, suspicious: bool, initials: string, tint: color, photo: image, mailbox: color, logo: string, chosen: bool, marked: bool,
     // On the first row of a group: which one, its name and how many.
     group: string, group-label: string, group-count: int, fresh: bool, leaving: bool }
 export struct ThreadEntry { key: string, who: string, a: string, data: string, preview: string, initials: string, tint: color, photo: image, is-read: bool }
@@ -42,8 +42,8 @@ component MailRow inherits Rectangle {
     HorizontalLayout {
         padding-left: 19px; padding-right: 14px; padding-top: 11px; padding-bottom: 11px; spacing: 13px;
         VerticalLayout { alignment: center;
-            if !r.marked-one: Avatar { initials: r.initials; tint: r.tint; photo: r.photo; TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
-            if r.marked-one: Rectangle { width: 40px; height: 40px; border-radius: 20px; background: C.full; Glyph { label: "i_done"; tint: white; } TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
+            if !r.marked: Avatar { initials: r.initials; tint: r.tint; photo: r.photo; TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
+            if r.marked: Rectangle { width: 40px; height: 40px; border-radius: 20px; background: C.full; Glyph { label: "i_done"; tint: white; } TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
         }
         VerticalLayout { spacing: 2px; alignment: center; horizontal-stretch: 1;
             HorizontalLayout { spacing: 6px;
@@ -319,7 +319,7 @@ export component MainWindow inherits Window {
         sections: sheet-sections; section: sheet-section; leaving: sheet-leaving; left: sheet-left; way: sheet-way; changed down => { sheet-down = self.down; } }
 
     // ---- above everything ----
-    // The menu itself is in the page of the text (`posta.pannello` in src/editor.js): here a click outside closes it.
+    // The menu itself is in the page of the text (`posta.openPanel` in src/editor.js): here a click outside closes it.
     if composing && s-veil > 0: Rectangle { background: s-veil == 2 ? #0a0c146b : transparent; TouchArea { clicked => { s-action("niente", 0, 0); } } }
     if notice-open: Rectangle { property <float> k: 0; init => { k = 1; } animate k { duration: 180ms; easing: ease-out; } opacity: k; y: parent.height - 62px * k; width: av.preferred-width; height: 46px; border-radius: 23px; background: C.dark ? #3a3c44 : #23252d; drop-shadow-blur: 24px; drop-shadow-color: #00000055;
         av := HorizontalLayout { padding-left: 20px; padding-right: 10px; spacing: 12px; Text { text: notice.caption; color: white; font-size: 14px; vertical-alignment: center; }

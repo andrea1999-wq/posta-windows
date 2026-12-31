@@ -192,7 +192,9 @@ async function lighten(src, most) {
     pen.imageSmoothingQuality = 'high';
     pen.drawImage(image, 0, 0, canvas.width, canvas.height);
     // Only a photo can lose what is behind it: a logo keeps its transparent background.
-    const small = src.startsWith('data:image/jpeg') ? canvas.toDataURL('image/jpeg', 0.88) : canvas.toDataURL('image/png');
+    const small = src.startsWith('data:image/jpeg')
+        ? canvas.toDataURL('image/jpeg', 0.88)
+        : canvas.toDataURL('image/png');
     return small.length < src.length ? small : src;
 }
 
@@ -385,7 +387,12 @@ class PictureFrame {
         const [next, prev] = [n[to.startOffset], n[to.startOffset - 1]];
         const e = next instanceof HTMLElement ? next : prev instanceof HTMLElement ? prev : this.root;
         const r = e.getBoundingClientRect();
-        this.at(this.mark, { left: r.left, top: e === next ? r.top - 1 : r.bottom - 1, width: Math.max(r.width, 24), height: 2 });
+        this.at(this.mark, {
+            left: r.left,
+            top: e === next ? r.top - 1 : r.bottom - 1,
+            width: Math.max(r.width, 24),
+            height: 2,
+        });
     }
 }
 return { unit, placeOf, place, caretAt, dropPoint, moveTo, removePicture, readPhoto, lighten, PictureFrame };

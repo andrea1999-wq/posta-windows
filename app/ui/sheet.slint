@@ -7,14 +7,17 @@ import { ScrollView } from "std-widgets.slint";
 export struct Action { id: string, glyph: string, hint: string }
 /** How much of something is used: `part` from 0 to 1; `bare`: only the number, without a bar. */
 export struct Meter { glyph: string, label: string, value: string, limit: string, part: float, tint: color, bare: bool }
-/** `tipo`: titolo, testo, errore, campo, segreto, area, si, scelta, riga, tasto, tasto2, rosso, schede, tinte, avvisi, posto, persona, misure, mese, settimana. */
-export struct Piece { variant: string, id: string, glyph: string, caption: string, hint: string, value: string, tick: bool, disabled: bool, tint: color, chosen-one: int, entries: [string], tints: [color], actions: [Action], picture: image, notices: [NoticeCard], meters: [Meter], fresh: bool }
+/**
+ * `variant`, one of the names `sheet.rs` uses: titolo, testo, errore, campo, segreto, area, si, scelta, riga, tasto,
+ * tasto2, rosso, schede, tinte, avvisi, posto, persona, misure, mese, settimana.
+ */
+export struct Piece { variant: string, id: string, glyph: string, caption: string, hint: string, value: string, tick: bool, disabled: bool, tint: color, selected: int, entries: [string], tints: [color], actions: [Action], picture: image, notices: [NoticeCard], meters: [Meter], fresh: bool }
 export struct TabCard { pieces: [Piece] }
 /** A section of the settings (src/sections.rs), with its own colour. */
 export struct SectionTab { id: string, glyph: string, caption: string, hint: string, tint: color, gap: bool }
 /** `moves`: it can be dragged. */
 export struct CalendarItem { id: string, heading: string, tint: color, moves: bool }
-export struct Day { id: string, number: int, label: string, today: bool, chosen-one: bool, outside: bool, engagements: [CalendarItem], rest: int }
+export struct Day { id: string, number: int, label: string, today: bool, selected: bool, outside: bool, engagements: [CalendarItem], rest: int }
 /** An event in the week: day 0-6, minutes from midnight, and its place among those at the same time. */
 export struct Lock { moves: bool, ends: bool, id: string, heading: string, now: string, tint: color, day: int, origin: int, a: int, column: int, columns: int }
 export global G {
@@ -54,11 +57,11 @@ component Month inherits Rectangle {
     height: up + tall * ceil(G.days.length / 7);
     for g[i] in G.days: Rectangle {
         x: wide * mod(i, 7); y: up + tall * floor(i / 7); width: wide; height: tall; clip: true;
-        background: g.chosen-one ? C.active : t.has-hover ? C.above : transparent; border-width: 0.5px; border-color: C.border;
+        background: g.selected ? C.active : t.has-hover ? C.above : transparent; border-width: 0.5px; border-color: C.border;
         accessible-role: button; accessible-label: g.label;
         t := TouchArea { clicked => { run("giorno", g.id, 0, 0); } double-clicked => { run("nuovo", g.id, 0, 0); } }
         VerticalLayout { padding: 4px; spacing: 2px; alignment: start;
-            HorizontalLayout { height: 22px; alignment: start; Rectangle { width: 22px; border-radius: 11px; background: g.today ? C.full : transparent; Text { text: g.number; font-size: 13px; font-weight: g.today || g.chosen-one ? C.bold : C.plain; color: g.today ? white : g.outside ? C.muted.with-alpha(60%) : C.caption; } } }
+            HorizontalLayout { height: 22px; alignment: start; Rectangle { width: 22px; border-radius: 11px; background: g.today ? C.full : transparent; Text { text: g.number; font-size: 13px; font-weight: g.today || g.selected ? C.bold : C.plain; color: g.today ? white : g.outside ? C.muted.with-alpha(60%) : C.caption; } } }
             for e[k] in g.engagements: Rectangle { height: 17px; border-radius: 5px; background: e.tint.with-alpha(22%); clip: true;
                 grip := Grip { moves: e.moves;
                     // Where the mouse is over the whole month: the rows are 19 pixels apart, under the number.
@@ -138,7 +141,7 @@ component PersonPiece inherits Rectangle {
                 HorizontalLayout { alignment: start; spacing: 7px; Text { text: p.caption; font-size: 16px; font-weight: C.semi; color: C.caption; overflow: elide; }
                     if p.entries[0] != "": Pill { caption: p.entries[0]; tint: C.text2; } if p.entries[1] != "": Pill { caption: p.entries[1]; tint: p.tints[0]; } }
                 Text { text: p.hint; font-size: 13px; color: C.muted; wrap: word-wrap; min-width: 80px; } }
-            if p.tick: VerticalLayout { alignment: center; Glyph { label: p.chosen-one == 1 ? "i_down" : "i_right"; measure: 17px; tint: C.muted; } } }
+            if p.tick: VerticalLayout { alignment: center; Glyph { label: p.selected == 1 ? "i_down" : "i_right"; measure: 17px; tint: C.muted; } } }
         HorizontalLayout { spacing: 20px; for m in p.meters: MeterBar { m: m; fresh: p.fresh; } } }
 }
 
@@ -187,14 +190,14 @@ component OnePiece inherits VerticalLayout {
     if p.variant == "misure": HorizontalLayout { spacing: 20px; for m in p.meters: MeterBar { m: m; } }
     if p.variant == "tasto" || p.variant == "tasto2" || p.variant == "rosso": HorizontalLayout { alignment: start; Button { caption: p.caption; glyph: p.glyph; primary: p.variant == "tasto"; red: p.variant == "rosso"; disabled: p.disabled; tall: 40px; run => { root.run(p.id, "", self.absolute-position.x, self.absolute-position.y + 44px); } } }
     if p.variant == "schede": Rectangle { height: 40px; border-radius: 20px; background: C.veil;
-        HorizontalLayout { padding: 3px; for v[i] in p.entries: Rectangle { border-radius: 17px; horizontal-stretch: 1; background: i == p.chosen-one ? C.surface : lt.has-hover ? C.above : transparent; accessible-role: tab; accessible-label: v;
-            lt := TouchArea { mouse-cursor: pointer; clicked => { run(p.id, i, 0, 0); } } Text { text: v; font-size: 13.5px; font-weight: i == p.chosen-one ? C.semi : C.plain; color: i == p.chosen-one ? C.caption : C.text2; overflow: elide; } } } }
-    if p.variant == "tinte": Dots { alignment: start; spacing: 6px; tints: p.tints; names: p.entries; now: p.chosen-one; chosen(i) => { root.run(p.id, i, 0, 0); } }
+        HorizontalLayout { padding: 3px; for v[i] in p.entries: Rectangle { border-radius: 17px; horizontal-stretch: 1; background: i == p.selected ? C.surface : lt.has-hover ? C.above : transparent; accessible-role: tab; accessible-label: v;
+            lt := TouchArea { mouse-cursor: pointer; clicked => { run(p.id, i, 0, 0); } } Text { text: v; font-size: 13.5px; font-weight: i == p.selected ? C.semi : C.plain; color: i == p.selected ? C.caption : C.text2; overflow: elide; } } } }
+    if p.variant == "tinte": Dots { alignment: start; spacing: 6px; tints: p.tints; names: p.entries; now: p.selected; chosen(i) => { root.run(p.id, i, 0, 0); } }
     if p.variant == "immagine": HorizontalLayout { alignment: start; Rectangle { width: 212px; height: 212px; border-radius: 16px; background: white; Image { x: 16px; y: 16px; width: 180px; height: 180px; source: p.picture; image-rendering: pixelated; } } }
     if p.variant == "copia": Rectangle { border-radius: 14px; background: C.veil; HorizontalLayout { padding: 12px; spacing: 10px; Text { text: p.caption; font-family: "monospace"; font-size: 14px; color: C.caption; wrap: char-wrap; vertical-alignment: center; horizontal-stretch: 1; min-width: 80px; } VerticalLayout { alignment: center; IconButton { glyph: "i_copy"; hint: T.t("Copia"); inner: 17px; run => { root.run(p.id, "", 0, 0); } } } } }
     // Only to look at: a touch does nothing.
     if p.variant == "avvisi": HorizontalLayout { alignment: start; VerticalLayout { width: 404px; spacing: 8px; for n in p.notices: NoticeBox { c: n; } } }
-    if p.variant == "posto": HorizontalLayout { alignment: start; NoticePlace { now: p.chosen-one; tint: p.tint; names: p.entries; chosen(i) => { root.run(p.id, i, 0, 0); } } }
+    if p.variant == "posto": HorizontalLayout { alignment: start; NoticePlace { now: p.selected; tint: p.tint; names: p.entries; chosen(i) => { root.run(p.id, i, 0, 0); } } }
     if p.variant == "mese": Month { run(a, b, x, y) => { root.run(a, b, x, y); } }
     if p.variant == "settimana": Week { run(a, b, x, y) => { root.run(a, b, x, y); } }
 }

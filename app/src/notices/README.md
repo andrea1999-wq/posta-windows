@@ -8,7 +8,8 @@ Saying that mail has arrived.
 |---|---|
 | `notices.rs` | the open line to the server |
 | `notifications.rs` | the system’s notifications |
-| `popups.rs` | Posta’s own notifications |
+| `popups.rs` | Posta’s own notifications: the window |
+| `popup_queue.rs` | which messages are in which card |
 | `sounds.rs` | the sounds of new mail, one for each mailbox |
 
 ---
@@ -23,5 +24,6 @@ Dire che è arrivata posta.
 |---|---|
 | `notices.rs` | il collegamento aperto con il server |
 | `notifications.rs` | le notifiche del sistema |
-| `popups.rs` | le notifiche disegnate da Posta |
+| `popups.rs` | le notifiche disegnate da Posta: la finestra |
+| `popup_queue.rs` | quali messaggi stanno in quale scheda |
 | `sounds.rs` | i suoni della posta nuova, uno per casella |

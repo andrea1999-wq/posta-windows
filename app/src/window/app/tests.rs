@@ -1,11 +1,13 @@
 use super::*;
 #[test]
 fn the_same_one_isnt_opened_again() {
-    let m = |uid| crate::conversations::Message { mail_ref: MailRef { uid, ..Default::default() }, ..Default::default() };
+    let m =
+        |uid| crate::conversations::Message { mail_ref: MailRef { uid, ..Default::default() }, ..Default::default() };
     let one = Row::alone(m(1));
     assert!(same_open(&one, &Row::alone(m(1))) && !same_open(&one, &Row::alone(m(2))));
     // A reply arrived in the meantime: it's opened again, with the new one.
-    let mut two = Row::alone(m(1)); two.thread.push(m(3));
+    let mut two = Row::alone(m(1));
+    two.thread.push(m(3));
     assert!(!same_open(&one, &two));
 }
 #[test]

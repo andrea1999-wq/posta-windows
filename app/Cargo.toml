@@ -1,6 +1,6 @@
 [package]
 name = "posta-app"
-version = "1.28.0"
+version = "1.29.0"
 edition = "2024"
 license = "AGPL-3.0-only"
 description = "Posta per PC"
@@ -56,5 +56,6 @@ debug = 0
 [profile.release]
 lto = true
 codegen-units = 1
-opt-level = "s"
+# For speed: drawing and encryption are done by the processor.
+opt-level = 3
 strip = true

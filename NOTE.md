@@ -1,15 +1,21 @@
-Your mail also without the server, always; and pictures in every message, if you want
+Faster mail lists and messages, a lighter start, and readable code
 
-- **Reading without the server is always on.** The last 90 days of mail stay on each device and are updated every hour. In Settings → Reading you only choose how much space they may take: 1 GB unless you change it. On the phone you can still download them only over Wi-Fi.
-- **Pictures in every message, no exceptions**: a new option under “Always show images”. It also covers spam, the trash and senders that look forged. It is off until you turn it on, and tracking pixels stay blocked.
-- **Tracking pixels**: those hidden in parts of a message that Posta throws away are now reported too, and more senders appear with their name.
-- **Pane widths** (web and PC): the button that restores the default widths is now in Settings → Appearance, and tells you what it did.
+- **Faster server**: messages are cleaned by a process that is already warm instead of starting one each time, lists share their rows, and folders are read again only when something changed on the mail server. On a full mailbox this was most of the processor time.
+- **Faster start on the web**: the list opens with about half of the code; settings, calendar and composer are downloaded right after. Pages leave the server already compressed.
+- **Safer**: the same fence around every message, still closed one message at a time; libraries with known problems updated; sign-in limits have their own, tested file.
+- **PC and Android**: compiled for speed on the PC, less work for each row of the list on the phone.
+- **For programmers**: names and comments are in English everywhere, each name says what the thing does, long files are split by subject and formatted with the standard tools.
+
+Nothing was removed: every function, setting and screen is where it was.
 
 ---
 
-La posta anche senza server, sempre; e le immagini in tutte le mail, se vuoi
+Elenchi e messaggi più veloci, avvio più leggero e codice leggibile
 
-- **Leggere senza server è sempre acceso.** La posta degli ultimi 90 giorni resta su ogni dispositivo e si aggiorna ogni ora. In Impostazioni → Lettura scegli solo quanto spazio può occupare: 1 GB se non lo cambi. Sul telefono puoi ancora scaricarla solo con il Wi-Fi.
-- **Immagini in tutte le mail, senza eccezioni**: una scelta nuova sotto “Mostra sempre le immagini”. Vale anche per lo spam, il cestino e i mittenti che sembrano falsi. È spenta finché non la accendi, e i pixel di tracciamento restano bloccati.
-- **Pixel di tracciamento**: ora si segnalano anche quelli nascosti nelle parti di mail che Posta butta via, e più mittenti compaiono con il loro nome.
-- **Larghezza dei riquadri** (sito e PC): il tasto che rimette quella di serie è in Impostazioni → Aspetto, e dice che cosa ha fatto.
+- **Server più veloce**: i messaggi vengono ripuliti da un processo già pronto invece di avviarne uno ogni volta, gli elenchi condividono le righe e le cartelle si rileggono solo quando qualcosa è cambiato sul server di posta. In una casella piena era quasi tutto il lavoro del processore.
+- **Avvio più rapido sul web**: l'elenco si apre con circa metà del codice; impostazioni, calendario e scrittura arrivano subito dopo. Le pagine partono dal server già compresse.
+- **Più sicuro**: lo stesso recinto attorno a ogni messaggio, sempre chiuso uno alla volta; aggiornate le librerie con problemi noti; i limiti agli accessi hanno un file loro, con le sue prove.
+- **PC e Android**: programma per PC compilato per la velocità, meno lavoro per ogni riga dell'elenco sul telefono.
+- **Per chi programma**: nomi e commenti sono in inglese ovunque, ogni nome dice che cosa fa la cosa, i file lunghi sono divisi per argomento e formattati con gli strumenti standard.
+
+Non è stato tolto nulla: ogni funzione, impostazione e schermata è dove era.

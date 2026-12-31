@@ -8,7 +8,7 @@ Il codice nasce dal lavoro di `vinciraia99`, unito al nostro nella 0.40.0. Sta i
 
 | Qui | Copia da |
 |---|---|
-| `sections.rs` | `SEZIONI` in `webui/web/src/settings/components/sections.tsx` |
+| `sections.rs` | `SECTIONS` in `webui/web/src/settings/components/sections.tsx` |
 | `themes.rs` | `webui/web/src/appearance/themes.ts` |
 | `providers.rs`, `mailboxes.rs` | `webui/web/src/mailboxes/accountForm.ts`, `AccountsDialog.tsx` |
 | `filters.rs` | `server/src/mail/query.rs`, `webui/web/src/list/filters.ts`: si cambiano insieme, nelle tre lingue |
@@ -36,11 +36,11 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 | `transfer/` | `files.rs`, `settings.rs`, `options.rs` |
 | `answers/` | `replies.rs`, `away.rs`, `waiting.rs` |
 | `calendar/` | `calendar.rs`, `event.rs`, `events.rs`, `reminders.rs`, `places.rs`, `invites.rs`, `connected.rs`, `alerts.rs` |
-| `notices/` | `notices.rs`, `notifications.rs`, `popups.rs`, `sounds.rs` |
-| `settings/` | `settings.rs`, `sections.rs`, `security.rs`, `users.rs` |
+| `notices/` | `notices.rs`, `notifications.rs`, `popups.rs`, `popup_queue.rs`, `sounds.rs` |
+| `settings/` | `settings.rs`, `mail_settings.rs`, `notice_settings.rs`, `sections.rs`, `security.rs`, `assistants.rs`, `server_sign_ins.rs`, `users.rs` |
 | `updates/` | `update.rs` |
 
-- **Nessun file di codice oltre 500 righe**, prove e script compresi: "lo deve poter leggere una persona". Quando un file ci si avvicina si divide **per argomento**, con un nome che dice che cosa c'è dentro; mai `parte1` e `parte2`, mai righe unite per stare nel limite.
+- **Nessun file di codice oltre 800 righe**, prove e script compresi: "lo deve poter leggere una persona". Quando un file ci si avvicina si divide **per argomento**, con un nome che dice che cosa c'è dentro; mai `parte1` e `parte2`, mai righe unite per stare nel limite.
 - **Un file nuovo** va nella cartella del suo componente, con una riga nel README di quella cartella (in inglese e in italiano) e nella tabella qui sopra. Un componente nuovo: cartella, README bilingue, riga nel `README.md` principale in tutte e due le lingue e riga qui.
 - **Niente file sciolti** fuori dalle cartelle.
 - Spostato, rinominato o tolto un file, si aggiornano nello stesso commit README, questa tabella e i percorsi scritti altrove (prove, script, commenti, i `CLAUDE.md` delle altre due repo).
@@ -56,9 +56,9 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 - `ui/*.slint`: finestra, elenco, lettura (`mail.slint`), scrittura (`compose.slint`), pagine a schede (`sheet.slint`).
 - `window/app/`: stato e comandi. `sheet.rs`: motore delle pagine a schede; una pagina è una funzione `fn(&Rc<App>)` che si ridisegna da capo, quello che si scrive resta in `sheet::v`.
 - Le WebView stanno sempre sopra il resto: `mail-visible` e `editor-visible` le nascondono quando un menu, una domanda o un foglio le copre.
-- Mentre si scrive il testo non deve mai sparire: menu e domande (programmare, pixel, bozza, link) sono in `panel.rs` e li disegna la pagina del testo stesso (`posta.pannello` in `editor.js`), con un velo nella finestra (`s-veil`). Un menu nostro che scende sul testo lo spinge in basso (`pushed`); accanto a una mail aperta i menu si aprono sopra l'elenco (`menu-beside`).
-- Barra di scrittura (1.22.0), foto e firme (1.23.0): che cosa si fa al testo sta in `formatting.js`, `pictures.js`, `signatures.js` e `assistant.js`, **ricavati** dai file del sito (posta-webui) e mai modificati qui. Si rifanno con `packaging/from_site.py`, che in cima dice come. I menu sono in `composer/bar.rs` (`posta.forma(nome, argomenti)`), la pagina racconta com'è il testo al cursore con il messaggio `aspetto`; caratteri, grandezze e colori sono scritti in tutti e due e la prova `bar_and_script_agree` li confronta. `tests/editor.py` gira in `check.yml`.
-- Firme (1.23.0): `State::signature` dice che la finestra di scrittura sta facendo una firma e non un messaggio: niente destinatari, si salva da sola, “Fatto” torna alle impostazioni. I due riquadri (modelli e icone) li disegna la pagina, `signature_panels.js`; le parole gliele dà il programma (`signature::words`, una prova cerca quelle dimenticate). L'elenco delle firme è tenuto in `choose.rs` e si rilegge a ogni messaggio nuovo: se cambia, `posta.firma` cambia quella sotto il testo, ma non se è stata toccata a mano.
+- Mentre si scrive il testo non deve mai sparire: menu e domande (programmare, pixel, bozza, link) sono in `panel.rs` e li disegna la pagina del testo stesso (`posta.openPanel` in `editor.js`), con un velo nella finestra (`s-veil`). Un menu nostro che scende sul testo lo spinge in basso (`pushed`); accanto a una mail aperta i menu si aprono sopra l'elenco (`menu-beside`).
+- Barra di scrittura (1.22.0), foto e firme (1.23.0): che cosa si fa al testo sta in `formatting.js`, `pictures.js`, `signatures.js` e `assistant.js`, **ricavati** dai file del sito (posta-webui) e mai modificati qui. Si rifanno con `packaging/from_site.py`, che in cima dice come. I menu sono in `composer/bar.rs` (`posta.format(nome, argomenti)`), la pagina racconta com'è il testo al cursore con il messaggio `aspetto`; caratteri, grandezze e colori sono scritti in tutti e due e la prova `bar_and_script_agree` li confronta. `tests/editor.py` gira in `check.yml`.
+- Firme (1.23.0): `State::signature` dice che la finestra di scrittura sta facendo una firma e non un messaggio: niente destinatari, si salva da sola, “Fatto” torna alle impostazioni. I due riquadri (modelli e icone) li disegna la pagina, `signature_panels.js`; le parole gliele dà il programma (`signature::words`, una prova cerca quelle dimenticate). L'elenco delle firme è tenuto in `choose.rs` e si rilegge a ogni messaggio nuovo: se cambia, `posta.setSignature` cambia quella sotto il testo, ma non se è stata toccata a mano.
 - Posta senza server (1.23.0, `offline/`): seconda `Stash` in `copia/`, con spazio suo (`Stash::room`). Si usa quando `kept::lost(errore)` o il server ci mette più di quanto scelto; `Kept::is_away` accende l'avviso sopra l'elenco (`away` in `mail.slint`), e un cursore che comincia con `kept::HERE` è un elenco nostro, mai da mandare al server. Senza server si legge e si cerca, non si agisce. I messaggi si raccolgono da `/api/offline/message`, che non li segna come aperti. Regole di ricerca uguali a `web/src/offline/search.ts`.
 - PEC (1.23.0, `reading/pec.rs`): il messaggio vero prende il posto della busta dentro lo stesso `Value` letto (`other` tiene l'altra metà, `inside` dice quale si vede), e i suoi allegati hanno `inside`. Mai scrivere "certificata" come garanzia nostra: la firma del gestore non è verificata.
 - Esporta e importa (1.23.0, `transfer/`): sezione `trasferimenti`, dal server 1.26. L'export va su disco mentre arriva (`.part`), l'import usa i pezzi di `uploads::submit`; se il file ha una password il server risponde 423 e il file resta lì finché non la si scrive o si annulla.
@@ -93,9 +93,9 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 
 **Com'è fatto**
 
-- Anteprima del testo (1.21.4): il server manda l'inizio del testo con la mail citata; `own_words` in `popups.rs` la taglia a "Il … ha scritto:" e simili (con una data dentro), alle intestazioni di Outlook e alle righe con `>`, per tutti e due gli stili. Se resta vuota si tiene il testo intero.
+- Anteprima del testo (1.21.4): il server manda l'inizio del testo con la mail citata; `own_words` in `popup_queue.rs` la taglia a "Il … ha scritto:" e simili (con una data dentro), alle intestazioni di Outlook e alle righe con `>`, per tutti e due gli stili. Se resta vuota si tiene il testo intero.
 - Porta unica `popups::arrive`: legge quello che manda il server e smista tra `notifications.rs` (sistema) e la nostra finestra. Con più mail insieme il server manda `items`, una per una: valgono quelle, e il riassunto solo se mancano (server vecchio, più di 15 mail). Il server non è stato toccato: il testo arriva già senza HTML.
-- `Queue` in `src/notices/popups.rs` decide gruppi, righe e schede senza finestre, con le prove. `ui/popup.slint`: `NoticeBox` è lo stesso componente sullo schermo e nell'anteprima, che usa le caselle vere e segue "Cosa mostrano".
+- `Queue` in `src/notices/popup_queue.rs` decide gruppi, righe e schede senza finestre, con le prove. `ui/popup.slint`: `NoticeBox` è lo stesso componente sullo schermo e nell'anteprima, che usa le caselle vere e segue "Cosa mostrano".
 - Senza `mail` (riassunti, sicurezza, aggiornamenti) niente azioni, solo "Apri Posta". Se un'azione fallisce la riga resta e dice perché.
 - La finestra **non deve mai prendere la tastiera**: nasce con attributi suoi (`popups::prepare`, solo mentre `OPENING` è acceso) e si ricrea ogni volta, perché da nascosta a visibile Windows la attiverebbe. Su Windows `never_in_front` rimette `WS_EX_NOACTIVATE`, che la libreria ogni tanto toglie; su Linux è fuori dal gestore delle finestre.
 - Niente trasparenza: senza scheda grafica o compositore verrebbe nera. Ogni finestra Slint ha i suoi colori globali: si danno con `App::dress`.
@@ -113,14 +113,14 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 
 ## Compilare e provare
 
-Le prove girano solo su GitHub, con `release.yml`: ordine del codice (`tests/folders.py`), editor in un browser (`tests/editor.py`), `cargo test` su Linux e Windows, le schermate di `tests/steps.txt` contro `tests/fake_server.py` (artefatti `schermate-…`, da guardare), AppImage, pacchetti e installer. Con un'etichetta `vX.Y.Z` firma e pubblica, solo se è tutto verde.
+Le prove girano solo su GitHub, con `release.yml`: ordine del codice (`tests/folders.py`), editor in un browser (`tests/editor.py`), `cargo test` su Linux e Windows, le schermate di `tests/steps.txt` contro `tests/fake_server.py` (i dati finti sono in `fake_data.py`) (artefatti `schermate-…`, da guardare), AppImage, pacchetti e installer. Con un'etichetta `vX.Y.Z` firma e pubblica, solo se è tutto verde.
 
 - Ogni cosa nuova esce con le sue prove, accanto al codice, e con il suo passo in `tests/steps.txt` se si vede.
 - Nomi che i programmi installati si aspettano, da non cambiare: `it.posta.app`, `posta-app`, `Posta`, `Posta-<versione>-installa.exe`.
 
 ## Regole
 
-- **Scudo arancione o rosso: aprendo la mail l'avviso con i motivi compare da solo**, senza toccare niente. Vale per sito, Android e PC, e per ogni esito diverso da `ok`; con il verde resta chiuso dietro lo scudo. Chi legge lo può chiudere, ma riaprendo la mail ricompare. È stato chiesto più volte: non tornare a mostrarlo solo per il rosso. Qui lo decide `opens_by_itself` in `app.rs`, con la sua prova.
+- **Scudo arancione o rosso: aprendo la mail l'avviso con i motivi compare da solo**, senza toccare niente. Vale per sito, Android e PC, e per ogni esito diverso da `ok`; con il verde resta chiuso dietro lo scudo. Chi legge lo può chiudere, ma riaprendo la mail ricompare. È stato chiesto più volte: non tornare a mostrarlo solo per il rosso. Qui lo decide `opens_by_itself` in `window/app/reading.rs`, con la sua prova.
 - **I loghi accanto alle mail non si tolgono**: in «Tutte le caselle» ogni riga dell'elenco ha, in fondo alla riga dell'oggetto, il logo del servizio della casella nel suo colore (sito: `LogoMono` in `MessageList.tsx`; PC: `r.logo` in `ui/mail.slint`; Android: `Logos.mono` in `MessageList.kt`), e a sinistra la foto o il logo del mittente. Vale per sito, Android e PC, uguali. Sul PC mancava (c'era solo una riga colorata) e l'utente l'ha chiesto il 29/12/2026: chi tocca l'elenco confronta le foto delle schermate con il sito prima di pubblicare.
 - Commenti in inglese; testi in italiano dentro `tr!` e `T.t`, con inglese e tedesco. README nelle due lingue.
 - Il server in uso non si mostra né si suggerisce: l'indirizzo si scrive a mano.

@@ -28,7 +28,7 @@ def compiled(name: str) -> str:
 
 
 for file, (parts, name) in MADE.items():
-    text = "\n".join(re.sub(r"^import .*\n", "", compiled(p), flags=re.M) for p in parts)
+    text = "\n".join(re.sub(r"^import [^;]*;\n", "", compiled(p), flags=re.M) for p in parts)
     seen = re.findall(r"^export (?:async )?(?:const|class|function) (\w+)", text, re.M)
     text = re.sub(r"^export (\{\};?\n)?", "", text, flags=re.M).strip()
     if name:

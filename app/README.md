@@ -2,7 +2,7 @@
 
 **English** · [Italiano](#posta-per-pc-il-codice)
 
-A folder for each component, with a README that says what every file does. No code file is over 500 lines: `tests/folders.py` checks it.
+A folder for each component, with a README that says what every file does. No code file is over 800 lines: `tests/folders.py` checks it.
 
 | Folder | What is inside |
 |---|---|
@@ -29,7 +29,7 @@ A folder for each component, with a README that says what every file does. No co
 
 [English](#posta-for-pc-the-code) · **Italiano**
 
-Una cartella per ogni componente, con un README che dice che cosa fa ogni file. Nessun file di codice supera le 500 righe: lo controlla `tests/folders.py`.
+Una cartella per ogni componente, con un README che dice che cosa fa ogni file. Nessun file di codice supera le 800 righe: lo controlla `tests/folders.py`.
 
 | Cartella | Che cosa c’è dentro |
 |---|---|

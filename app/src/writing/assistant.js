@@ -6,7 +6,8 @@ const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace
 function edge(editor) {
     const quote = editor.querySelector(':scope > blockquote[type="cite"]');
     const ours = '[data-file], .posta-firma, [data-firma]';
-    return [...editor.children].find((x) => x.matches(ours) || x.querySelector(ours)) ?? (quote && (quote.previousElementSibling ?? quote));
+    return ([...editor.children].find((x) => x.matches(ours) || x.querySelector(ours)) ??
+        (quote && (quote.previousElementSibling ?? quote)));
 }
 function mine(editor) {
     const end = edge(editor);
@@ -17,10 +18,11 @@ function mine(editor) {
 function writtenSoFar(editor) {
     return mine(editor)
         .map((n) => {
-            const c = n.cloneNode(true);
-            if (c instanceof Element) c.querySelectorAll('br').forEach((b) => b.replaceWith('\n'));
-            return c.nodeName === 'BR' ? '' : (c.textContent ?? '');
-        })
+        const c = n.cloneNode(true);
+        if (c instanceof Element)
+            c.querySelectorAll('br').forEach((b) => b.replaceWith('\n'));
+        return c.nodeName === 'BR' ? '' : (c.textContent ?? '');
+    })
         .join('\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
@@ -29,16 +31,22 @@ function writtenSoFar(editor) {
 function putText(editor, text) {
     const end = edge(editor);
     const old = mine(editor);
-    const pictures = old.flatMap((n) => (n instanceof HTMLImageElement ? [n] : n instanceof Element ? [...n.querySelectorAll('img')] : []));
+    const pictures = old.flatMap((n) => n instanceof HTMLImageElement ? [n] : n instanceof Element ? [...n.querySelectorAll('img')] : []);
     const box = editor.ownerDocument.createElement('div');
-    box.innerHTML = text.trim().split(/\n{2,}/).map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
+    box.innerHTML = text
+        .trim()
+        .split(/\n{2,}/)
+        .map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+        .join('');
     for (const i of pictures) {
         const p = editor.ownerDocument.createElement('p');
         p.append(i);
         box.append(p);
     }
-    for (const n of old) n.remove();
-    for (const n of [...box.childNodes]) editor.insertBefore(n, end);
+    for (const n of old)
+        n.remove();
+    for (const n of [...box.childNodes])
+        editor.insertBefore(n, end);
 }
 /** Ready-made blocks where the cursor is, or before one's own text; never inside the signature or the quote. Gives where to go on writing. */
 function putHtml(editor, html, at) {
@@ -51,11 +59,14 @@ function putHtml(editor, html, at) {
     // The empty line one starts from isn't left above.
     const place = here ?? (own[0] && empty(own[0]) ? own[0] : null);
     if (place && empty(place)) {
-        for (const n of fresh) editor.insertBefore(n, place);
+        for (const n of fresh)
+            editor.insertBefore(n, place);
         place.remove();
-    } else {
+    }
+    else {
         const next = place ? place.nextSibling : (own[0] ?? edge(editor));
-        for (const n of fresh) editor.insertBefore(n, next);
+        for (const n of fresh)
+            editor.insertBefore(n, next);
     }
     return fresh.at(-1) ?? null;
 }

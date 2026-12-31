@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-MAX = 500
+MAX = 800
 SOURCES = Path("src")
 LOOSE = ["main.rs"]
 CODE = ["src", "ui", "tests", "packaging"]

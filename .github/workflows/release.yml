@@ -1,5 +1,5 @@
-# Compila il programma senza chiavi. Con un'etichetta vX.Y.Z un secondo passaggio, il solo che vede le chiavi, lo firma;
-# l'installer viene poi provato su Windows, AppImage e pacchetti sui loro sistemi, e solo se va bene esce la release.
+# Builds the program without keys. With a vX.Y.Z tag a second step, the only one that sees the keys, signs it;
+# then the installer is tested on Windows, the AppImage and the packages on their systems, and only if all is well the release comes out.
 name: Versione
 on:
   push: { tags: ["v*"] }
@@ -26,7 +26,7 @@ jobs:
       - run: node scripts/windows.mjs compila
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: compilato, path: uscita/compilato, retention-days: 7, if-no-files-found: error }
-  # Il programma gira da solo fra le sue schermate, contro un server finto, e ognuna viene fotografata.
+  # The program walks through its screens by itself, against a fake server, and each one is photographed.
   schermate:
     strategy: { fail-fast: false, matrix: { os: [ubuntu-22.04, windows-latest] } }
     runs-on: ${{ matrix.os }}
@@ -46,7 +46,7 @@ jobs:
       - if: always() && runner.os == 'Windows'
         shell: pwsh
         run: tests/screenshots.ps1
-      # Quanto pesa, con il componente web: memoria e processore, schermata per schermata.
+      # How much it weighs, with the web component: memory and processor, screen by screen.
       - if: runner.os == 'Linux'
         run: python3 -m pip install -q psutil && xvfb-run -a -s "-screen 0 1400x900x24" dbus-run-session python3 tests/weight.py
       - if: runner.os == 'Windows'
@@ -54,7 +54,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "schermate-${{ matrix.os }}", path: app/foto, retention-days: 7 }
-  # Sul sistema più vecchio che ha ciò che serve: così l'AppImage gira anche su quelli più nuovi.
+  # On the oldest system that has what is needed: this way the AppImage runs on newer ones too.
   linux:
     runs-on: ubuntu-22.04
     timeout-minutes: 40
@@ -68,7 +68,7 @@ jobs:
           r=0; APPIMAGE_EXTRACT_AND_RUN=1 timeout 40 xvfb-run -a dbus-run-session uscita/*.AppImage || r=$?; test "$r" = 124
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: linux, path: "uscita/Posta-*", retention-days: 7, if-no-files-found: error }
-  # Ogni pacchetto si installa sul sistema per cui è fatto, si apre, si aggiorna e si toglie.
+  # Each package is installed on the system it is made for, opened, updated and removed.
   pacchetti:
     needs: linux
     runs-on: ubuntu-24.04

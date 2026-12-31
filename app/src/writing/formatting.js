@@ -23,7 +23,18 @@ const SIZES = [10, 12, 13, 15, 18, 24, 32, 48];
 const SMALLEST = 6;
 const LARGEST = 120;
 /** Readable on white and on black: whoever receives the message may have either. */
-const TINTS = ['#d32f2f', '#e8590c', '#b7791f', '#2f9e44', '#0c8599', '#1c7ed6', '#7048e8', '#d6336c', '#868e96', '#000000'];
+const TINTS = [
+    '#d32f2f',
+    '#e8590c',
+    '#b7791f',
+    '#2f9e44',
+    '#0c8599',
+    '#1c7ed6',
+    '#7048e8',
+    '#d6336c',
+    '#868e96',
+    '#000000',
+];
 const MARKERS = ['#fff176', '#ffcc80', '#b2f2bb', '#a5d8ff', '#fcc2d7', '#d0bfff', '#dee2e6'];
 const WIDTHS = [200, 400, 600];
 /** Under a marker the text is dark in every theme, or white letters would vanish on yellow. */
@@ -279,7 +290,10 @@ class Formatting {
     image() {
         const s = this.doc.getSelection();
         const r = s?.rangeCount ? s.getRangeAt(0) : null;
-        if (!r || r.startContainer !== r.endContainer || r.endOffset !== r.startOffset + 1 || !this.root.contains(r.startContainer))
+        if (!r ||
+            r.startContainer !== r.endContainer ||
+            r.endOffset !== r.startOffset + 1 ||
+            !this.root.contains(r.startContainer))
             return null;
         const n = r.startContainer.childNodes[r.startOffset];
         return n?.nodeName === 'IMG' ? n : null;

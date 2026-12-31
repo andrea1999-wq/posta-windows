@@ -4,7 +4,7 @@ export component Glyph inherits Image {
     in property <string> label; in property <color> tint: C.text2; in property <length> measure: 19px;
     source: I.of(label); colorize: tint; width: measure; height: measure; image-fit: contain;
 }
-/** Only an icon; `nota` says its name when the mouse stays on it, and to screen readers. */
+/** Only an icon; `hint` says its name when the mouse stays on it, and to screen readers. */
 export component IconButton inherits Rectangle {
     in property <string> glyph; in property <string> hint; in property <color> tint: C.text2; in property <bool> lit; in property <bool> disabled; in property <length> inner: 19px;
     callback run();

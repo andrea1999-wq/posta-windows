@@ -1,0 +1,6 @@
+# Made by packaging/from_site.py
+src/writing/assistant.js
+src/writing/formatting.js
+src/writing/pictures.js
+src/writing/signatures.js
+pdf/lib

@@ -1,5 +1,6 @@
 #!/bin/bash
-# Prepara su Linux gli strumenti per l'app Windows, controllando le impronte. Uso: scripts/strumenti.sh compilatore|firma
+# Prepares on Linux the tools for the Windows app, checking the fingerprints. Usage: scripts/strumenti.sh
+# compilatore|firma
 set -euo pipefail
 cd "$(dirname "$0")/.."
 S=${POSTA_STRUMENTI:-../posta-strumenti}; mkdir -p "$S"; S=$(cd "$S" && pwd)
