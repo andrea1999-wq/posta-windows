@@ -7,4 +7,4 @@ Comment[de]=Deine Posta-Mails
 Exec=Posta %u
 Icon=posta-app
 Categories=Network;Email;
-MimeType=x-scheme-handler/mailto;
+MimeType=x-scheme-handler/mailto;text/calendar;

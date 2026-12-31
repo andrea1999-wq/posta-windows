@@ -15,7 +15,7 @@ sh packaging/linux/install.sh "$k" "$f" "$(sha256sum "$f" | cut -d' ' -f1)"
 [ "$(cat /usr/lib/posta-app/kind)" = "$k" ] && [ -x /usr/lib/posta-app/install ] && [ -s /usr/share/polkit-1/actions/it.posta.app.policy ]
 if ldd /usr/bin/Posta | grep "not found"; then exit 1; fi
 tools > /dev/null
-desktop-file-validate /usr/share/applications/posta-app.desktop && grep -q '^Exec=Posta %u$' /usr/share/applications/posta-app.desktop && grep -q '^MimeType=x-scheme-handler/mailto;$' /usr/share/applications/posta-app.desktop && [ -s /usr/share/metainfo/it.posta.app.metainfo.xml ]
+desktop-file-validate /usr/share/applications/posta-app.desktop && grep -q '^Exec=Posta %u$' /usr/share/applications/posta-app.desktop && grep -q '^MimeType=x-scheme-handler/mailto;text/calendar;$' /usr/share/applications/posta-app.desktop && [ -s /usr/share/metainfo/it.posta.app.metainfo.xml ]
 export DISPLAY=:9 HOME=/root; Xvfb :9 -screen 0 1200x800x24 & sleep 2
 openbox & sleep 1
 export POSTA_APP_DATA; POSTA_APP_DATA=$(mktemp -d)

@@ -351,6 +351,22 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
                 .and_then(|p| std::process::Command::new(p).arg(arg).env_remove("POSTA_APP_STEPS").spawn());
             println!("seconda Posta: {}", started.is_ok());
         }
+        // The same with an .ics file.
+        "file-ics" => {
+            let file = std::env::temp_dir().join("concerto.ics");
+            let _ = std::fs::write(&file, "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n");
+            let started = std::env::current_exe()
+                .and_then(|p| std::process::Command::new(p).arg(file).env_remove("POSTA_APP_STEPS").spawn());
+            println!("seconda Posta: {}", started.is_ok());
+        }
+        "file-aperto" => {
+            let t = crate::event_file::on_screen(a);
+            println!("eventi del file: {t}");
+            if t != "Riunione del progetto" {
+                eprintln!("il file .ics non mostra il suo evento");
+                std::process::exit(1)
+            }
+        }
         "collegato" => {
             println!("oggetto dal collegamento: {}", f.get_s_subject());
             if !crate::composer::is_open() || f.get_s_subject() != "Prova" {

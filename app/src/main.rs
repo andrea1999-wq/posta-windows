@@ -34,6 +34,8 @@ mod dates;
 mod document;
 #[path = "calendar/event.rs"]
 mod event;
+#[path = "calendar/event_file.rs"]
+mod event_file;
 #[path = "calendar/events.rs"]
 mod events;
 #[path = "pdf/export.rs"]

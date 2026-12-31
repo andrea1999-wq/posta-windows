@@ -1086,5 +1086,29 @@
   "Si aprono le impostazioni di Windows: lì, accanto a MAILTO, scegli il programma.": ["The Windows settings open: there, next to MAILTO, choose the program.", "Es öffnen sich die Windows-Einstellungen: Wähle dort neben MAILTO das Programm aus."],
   "Cambia programma": ["Change program", "Programm ändern"],
   "Usa Posta come predefinito": ["Make Posta the default", "Posta als Standard verwenden"],
-  "Non riesco a cambiare il programma predefinito: {0}": ["The default program could not be changed: {0}", "Das Standardprogramm konnte nicht geändert werden: {0}"]
+  "Non riesco a cambiare il programma predefinito: {0}": ["The default program could not be changed: {0}", "Das Standardprogramm konnte nicht geändert werden: {0}"],
+  "Per aprire i file .ics il server di Posta va aggiornato.": [
+    "To open .ics files, the Posta server has to be updated.",
+    "Zum Öffnen von .ics-Dateien muss der Posta-Server aktualisiert werden."
+  ],
+  "File di eventi (.ics)": [
+    "Event files (.ics)",
+    "Termindateien (.ics)"
+  ],
+  "Posta è il programma predefinito: aprendo un file .ics vedi l'evento qui e lo aggiungi al calendario.": [
+    "Posta is the default program: open an .ics file and you see the event here and add it to the calendar.",
+    "Posta ist das Standardprogramm: Beim Öffnen einer .ics-Datei siehst du den Termin hier und fügst ihn zum Kalender hinzu."
+  ],
+  "Con Posta come programma predefinito, aprendo un file .ics vedi l'evento qui e lo aggiungi al calendario.": [
+    "With Posta as the default program, open an .ics file and you see the event here and add it to the calendar.",
+    "Mit Posta als Standardprogramm siehst du beim Öffnen einer .ics-Datei den Termin hier und fügst ihn zum Kalender hinzu."
+  ],
+  "Si aprono le impostazioni di Windows: lì, accanto a .ics, scegli il programma.": [
+    "The Windows settings open: there, next to .ics, choose the program.",
+    "Es öffnen sich die Windows-Einstellungen: Wähle dort neben .ics das Programm."
+  ],
+  "Non riesco ad aprire il file: {0}": [
+    "Can’t open the file: {0}",
+    "Die Datei lässt sich nicht öffnen: {0}"
+  ]
 }

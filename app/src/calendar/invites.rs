@@ -20,7 +20,7 @@ use std::{cell::RefCell, rc::Rc};
 /// Of a message: beyond this many files they are only downloaded.
 const MOST_FILES: usize = 5;
 /// Appointments of the same file shown one by one.
-const SHOWN: usize = 3;
+pub const SHOWN: usize = 3;
 
 /// One file: `v` as the server read it, `n` its place among the attachments. `said`: what came out of the last thing done, and whether it went wrong.
 #[derive(Clone, Default)]
@@ -43,14 +43,14 @@ pub fn of(m: Option<&MailRef>) -> Vec<Invited> {
 }
 /// What is left to do with a file.
 #[derive(Debug, PartialEq, Clone, Copy)]
-enum Todo {
+pub enum Todo {
     Nothing,
     Add,
     Update,
     Remove,
     Reply,
 }
-fn todo(v: &Value) -> Todo {
+pub fn todo(v: &Value) -> Todo {
     let l = list(&v["events"]);
     let changed = |e: &Value| e["saved"].is_object() && e["saved"]["same"] != true;
     // Someone's answer: it's written next to their name, if it's one of our events.
@@ -69,11 +69,11 @@ fn todo(v: &Value) -> Todo {
 fn asks(v: &Value) -> Option<Value> {
     list(&v["events"]).into_iter().find(|e| e["asks"] == true)
 }
-fn writable() -> Vec<Value> {
+pub fn writable() -> Vec<Value> {
     visible_calendars().into_iter().filter(|x| x["writable"] == true).collect()
 }
 /// Where the settings say to put them; None: to be asked, also when the calendar chosen is no longer there.
-fn target(a: &App) -> Option<String> {
+pub fn target(a: &App) -> Option<String> {
     let t = a.p.borrow().preference("inviteTarget").as_str().unwrap_or("").to_string();
     (t == "app" || writable().iter().any(|c| c["id"] == t.as_str())).then_some(t)
 }
@@ -99,6 +99,60 @@ fn replied(g: &Value) -> String {
         _ => tr!("{0} forse ci sarà", who),
     }
 }
+pub fn title_of(e: &Value) -> String {
+    if text_of(e, "title").is_empty() { tr!("(senza titolo)") } else { text_of(e, "title").into() }
+}
+/// What is written under its title: when, where, and what became of it.
+pub fn rows_of(e: &Value) -> Vec<String> {
+    let mut rows =
+        vec![when(e) + &if e["recurring"] == true { format!(" · {}", tr!("si ripete")) } else { String::new() }];
+    if !text_of(e, "location").is_empty() && e["location"] != e["join"] {
+        rows.push(text_of(e, "location").into())
+    }
+    if e["reply"].is_object() {
+        rows.push(replied(&e["reply"]))
+    }
+    if e["cancelled"] == true {
+        rows.push(tr!("Annullato da chi l'ha mandato."))
+    } else if e["saved"].is_object() && e["saved"]["same"] != true && !e["reply"].is_object() {
+        rows.push(tr!("In {0} è segnato così: {1}", text_of(&e["saved"], "calendar"), when(&e["saved"])))
+    }
+    rows
+}
+/// The calendars that have them; None if there is none.
+pub fn already_in(l: &[Value]) -> Option<String> {
+    let mut names: Vec<&str> = l
+        .iter()
+        .filter(|e| e["cancelled"] != true && e["saved"].is_object())
+        .map(|e| text_of(&e["saved"], "calendar"))
+        .collect();
+    names.dedup();
+    (!names.is_empty()).then(|| tr!("È già in {0}", names.join(", ")))
+}
+/// What the button says; `question`: whoever sent it expects an answer.
+pub fn what_to_do(left: Todo, question: bool) -> Option<String> {
+    Some(match left {
+        Todo::Nothing => return None,
+        Todo::Reply => tr!("Segna nel calendario"),
+        Todo::Update => tr!("Aggiorna nel calendario"),
+        Todo::Remove => tr!("Togli dal calendario"),
+        Todo::Add if question => tr!("Aggiungi senza rispondere"),
+        Todo::Add => tr!("Aggiungi al calendario"),
+    })
+}
+/// What the server did with them.
+pub fn outcome(r: &Value) -> String {
+    let some = |k: &str| r[k].as_i64().unwrap_or(0) > 0;
+    if some("added") {
+        tr!("Aggiunto al calendario")
+    } else if some("updated") {
+        tr!("Aggiornato nel calendario")
+    } else if some("removed") {
+        tr!("Tolto dal calendario")
+    } else {
+        tr!("Nel calendario non c'era: niente da fare")
+    }
+}
 pub fn html(h: &Header, which: usize, i: &Invited) -> String {
     let l = list(&i.v["events"]);
     let (left, question, cancelled) = (todo(&i.v), asks(&i.v), l.iter().all(|e| e["cancelled"] == true));
@@ -110,21 +164,12 @@ pub fn html(h: &Header, which: usize, i: &Invited) -> String {
         glyph("i_calendar")
     );
     for (n, e) in l.iter().take(SHOWN).enumerate() {
-        let title = if text_of(e, "title").is_empty() { tr!("(senza titolo)") } else { text_of(e, "title").into() };
-        let mut rows =
-            vec![when(e) + &if e["recurring"] == true { format!(" · {}", tr!("si ripete")) } else { String::new() }];
-        if !text_of(e, "location").is_empty() && e["location"] != e["join"] {
-            rows.push(text_of(e, "location").into())
-        }
-        if e["reply"].is_object() {
-            rows.push(replied(&e["reply"]))
-        }
-        if e["cancelled"] == true {
-            rows.push(tr!("Annullato da chi l'ha mandato."))
-        } else if e["saved"].is_object() && e["saved"]["same"] != true && !e["reply"].is_object() {
-            rows.push(tr!("In {0} è segnato così: {1}", text_of(&e["saved"], "calendar"), when(&e["saved"])))
-        }
-        o += &format!("{}<b>{}</b>\n{}", if n > 0 { "\n\n" } else { "" }, esc(&title), esc(&rows.join("\n")));
+        o += &format!(
+            "{}<b>{}</b>\n{}",
+            if n > 0 { "\n\n" } else { "" },
+            esc(&title_of(e)),
+            esc(&rows_of(e).join("\n"))
+        );
         if e["cancelled"] != true && !e["reply"].is_object() {
             let links: String = [
                 (e["join"].is_string(), "join", tr!("Partecipa")),
@@ -142,18 +187,14 @@ pub fn html(h: &Header, which: usize, i: &Invited) -> String {
     if l.len() > SHOWN {
         o += &format!("\n{}", esc(&tr!("e altri {0}", l.len() - SHOWN)))
     }
-    let mut names: Vec<&str> = l
-        .iter()
-        .filter(|e| e["cancelled"] != true && e["saved"].is_object())
-        .map(|e| text_of(&e["saved"], "calendar"))
-        .collect();
-    names.dedup();
     match &i.said {
         Some((t, wrong)) => {
             o += &format!("\n<b style=\"color:{}\">{}</b>", css(h.tints[if *wrong { 6 } else { 4 }]), esc(t))
         }
-        None if left == Todo::Nothing && !names.is_empty() => {
-            o += &format!("\n<b>{}</b>", esc(&tr!("È già in {0}", names.join(", "))))
+        None if left == Todo::Nothing => {
+            if let Some(t) = already_in(&l) {
+                o += &format!("\n<b>{}</b>", esc(&t))
+            }
         }
         None => {}
     }
@@ -166,16 +207,7 @@ pub fn html(h: &Header, which: usize, i: &Invited) -> String {
             o += &button(if e["answer"] == k { "b on" } else { "b" }, k, t)
         }
     }
-    let add = match left {
-        Todo::Nothing => None,
-        Todo::Reply => Some(tr!("Segna nel calendario")),
-        Todo::Update => Some(tr!("Aggiorna nel calendario")),
-        Todo::Remove => Some(tr!("Togli dal calendario")),
-        Todo::Add => {
-            Some(if question.is_some() { tr!("Aggiungi senza rispondere") } else { tr!("Aggiungi al calendario") })
-        }
-    };
-    if let Some(t) = add.filter(|_| i.checked || left == Todo::Add) {
+    if let Some(t) = what_to_do(left, question.is_some()).filter(|_| i.checked || left == Todo::Add) {
         o += &button("b", "do", t)
     }
     o + "</div>"
@@ -344,18 +376,7 @@ fn keep(a: &Rc<App>, which: usize, calendar: String) {
         return;
     }
     let Some(m) = message(a, which) else { return };
-    send(a, which, "api/invite", json!({"message": m, "calendarId": calendar}), |r| {
-        let some = |k: &str| r[k].as_i64().unwrap_or(0) > 0;
-        if some("added") {
-            tr!("Aggiunto al calendario")
-        } else if some("updated") {
-            tr!("Aggiornato nel calendario")
-        } else if some("removed") {
-            tr!("Tolto dal calendario")
-        } else {
-            tr!("Nel calendario non c'era: niente da fare")
-        }
-    });
+    send(a, which, "api/invite", json!({"message": m, "calendarId": calendar}), outcome);
 }
 fn answer(a: &Rc<App>, which: usize, how: &str, calendar: Option<String>) {
     let Some(m) = message(a, which) else { return };

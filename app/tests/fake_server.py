@@ -418,12 +418,14 @@ class R(BaseHTTPRequestHandler):
         if p == '/api/invite/answer':
             ANSWERS.append(v['answer'])
             return self.reply({'added': 1, 'updated': 0, 'removed': 0})
-        if p == '/api/invite':
-            if method == 'POST':
+        if p == '/api/invite/file/keep':
+            return self.reply({'added': 1, 'updated': 0, 'removed': 0})
+        if p in ('/api/invite', '/api/invite/file'):
+            if method == 'POST' and p == '/api/invite':
                 return self.reply({'added': 1, 'updated': 0, 'removed': 0})
             return self.reply(
                 {
-                    'checked': 'saved' in d,
+                    'checked': 'saved' in d or v.get('saved') is True,
                     'events': [
                         {
                             'uid': 'i1',

@@ -1563,5 +1563,8 @@
   "Segnalare l'avviso come sbagliato?": "Warnung als falsch melden?",
   "Questo messaggio e i suoi allegati non saranno più bloccati. Fallo solo se sai per certo che sono sicuri.": "Diese Nachricht und ihre Anhänge werden nicht mehr blockiert. Nur tun, wenn du sicher weißt, dass sie ungefährlich sind.",
   "Fatto: Posta ne impara e avviserà meno per messaggi simili.": "Erledigt: Posta lernt daraus und warnt bei ähnlichen Nachrichten seltener.",
-  "Segnalazione ritirata.": "Meldung zurückgezogen."
+  "Segnalazione ritirata.": "Meldung zurückgezogen.",
+  "Apri un file .ics": "Eine .ics-Datei öffnen",
+  "Questo file è troppo grande per essere un evento.": "Diese Datei ist zu groß für einen Termin.",
+  "Per aggiungerlo collega prima un calendario.": "Zum Hinzufügen zuerst einen Kalender verbinden."
 }

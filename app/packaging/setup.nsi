@@ -9,6 +9,9 @@ Unicode true
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 ; The addresses touched in other programs ("mailto:"): src/window/mail_links.rs looks for this same name.
 !define LINKS "Software\Classes\Posta.mailto"
+; The .ics files, in the same way.
+!define FILES "Software\Classes\Posta.ics"
+!define ICS "Software\Classes\.ics\OpenWithProgids"
 !define ABILITIES "Software\Posta\Capabilities"
 Name "Posta"
 OutFile "${OUTPUT}"
@@ -80,6 +83,7 @@ Var StartupBox
 !insertmacro Words DONE "Posta is ready" "Posta è pronta" "Posta ist bereit"
 !insertmacro Words DONE_EXPLAIN "When you close the window, Posta stays next to the clock and tells you about new mail. To quit, use the menu of that icon." "Quando chiudi la finestra, Posta resta accanto all'orologio e ti avvisa della posta nuova. Per chiuderla del tutto usa il menu di quell'icona." "Wenn du das Fenster schließt, bleibt Posta neben der Uhr und meldet neue E-Mails. Zum Beenden nutze das Menü dieses Symbols."
 !insertmacro Words WHATITIS "The mail of your Posta server" "La posta del tuo server Posta" "Die E-Mails deines Posta-Servers"
+!insertmacro Words EVENTFILE "Calendar event" "Evento di calendario" "Kalendertermin"
 !insertmacro Words OPEN "Open Posta" "Apri Posta" "Posta öffnen"
 !insertmacro Words SYSTEM "Posta needs 64-bit Windows 10 or 11." "Posta richiede Windows 10 o 11 a 64 bit." "Posta benötigt Windows 10 oder 11 mit 64 Bit."
 !insertmacro Words PAGES "Adding WebView2, the Microsoft component that displays pages…" "Aggiungo WebView2, il componente di Microsoft che mostra le pagine…" "WebView2 wird hinzugefügt, die Microsoft-Komponente zum Anzeigen von Seiten…"
@@ -209,10 +213,15 @@ Section
   WriteRegStr HKCU "${LINKS}" "URL Protocol" ""
   WriteRegStr HKCU "${LINKS}\DefaultIcon" "" '"$INSTDIR\Posta.exe",0'
   WriteRegStr HKCU "${LINKS}\shell\open\command" "" '"$INSTDIR\Posta.exe" "%1"'
+  WriteRegStr HKCU "${FILES}" "" "$(EVENTFILE)"
+  WriteRegStr HKCU "${FILES}\DefaultIcon" "" '"$INSTDIR\Posta.exe",0'
+  WriteRegStr HKCU "${FILES}\shell\open\command" "" '"$INSTDIR\Posta.exe" "%1"'
+  WriteRegStr HKCU "${ICS}" "Posta.ics" ""
   WriteRegStr HKCU "${ABILITIES}" "ApplicationName" "Posta"
   WriteRegStr HKCU "${ABILITIES}" "ApplicationDescription" "$(WHATITIS)"
   WriteRegStr HKCU "${ABILITIES}" "ApplicationIcon" '"$INSTDIR\Posta.exe",0'
   WriteRegStr HKCU "${ABILITIES}\UrlAssociations" "mailto" "Posta.mailto"
+  WriteRegStr HKCU "${ABILITIES}\FileAssociations" ".ics" "Posta.ics"
   WriteRegStr HKCU "Software\RegisteredApplications" "Posta" "${ABILITIES}"
   !insertmacro LinksChanged
   WriteRegStr HKCU "${KEY}" "DisplayName" "Posta"
@@ -258,6 +267,9 @@ Section Uninstall
   DeleteRegValue HKCU "Software\RegisteredApplications" "Posta"
   DeleteRegKey HKCU "${ABILITIES}"
   DeleteRegKey /ifempty HKCU "Software\Posta"
+  DeleteRegKey HKCU "${FILES}"
+  ; Of the extension only our name: the others belong to other programs.
+  DeleteRegValue HKCU "${ICS}" "Posta.ics"
   DeleteRegKey HKCU "${LINKS}"
   !insertmacro LinksChanged
   DeleteRegKey HKCU "${KEY}"

@@ -17,6 +17,10 @@ Assert-Signed "$d\Posta.exe"; Assert-Signed "$d\Uninstall.exe"
 $links = 'HKCU:\Software\Classes\Posta.mailto'; $apps = 'HKCU:\Software\RegisteredApplications'
 function Proposal { if (Test-Path $apps) { (Get-ItemProperty $apps).Posta } }
 if ((Get-ItemProperty "$links\shell\open\command").'(default)' -ne "`"$d\Posta.exe`" `"%1`"") { throw 'comando dei collegamenti sbagliato' }
+$files = 'HKCU:\Software\Classes\Posta.ics'; $ics = 'HKCU:\Software\Classes\.ics\OpenWithProgids'
+function Offered { (Test-Path $ics) -and ((Get-Item $ics).Property -contains 'Posta.ics') }
+if ((Get-ItemProperty "$files\shell\open\command").'(default)' -ne "`"$d\Posta.exe`" `"%1`"") { throw 'comando dei file .ics sbagliato' }
+if (!(Offered) -or (Get-ItemProperty "HKCU:\$(Proposal)\FileAssociations").'.ics' -ne 'Posta.ics') { throw 'Posta non è fra i programmi per i file .ics' }
 if (!(Proposal) -or (Get-ItemProperty "HKCU:\$(Proposal)\UrlAssociations").mailto -ne 'Posta.mailto') { throw 'Posta non è fra i programmi per i collegamenti' }
 Start-Sleep 12
 $q = Get-Process Posta -ErrorAction SilentlyContinue; if (!$q) { throw 'Posta non è rimasta accesa' }
@@ -28,7 +32,7 @@ Set-ItemProperty $run Posta "`"$d\Posta.exe`" --maximized"
 Install 'reinstallazione'
 if ((Startup) -notmatch '--maximized$') { throw "avvio col PC cambiato dall'aggiornamento: $((Startup))" }
 Start-Sleep 5; if (!(Get-Process Posta -ErrorAction SilentlyContinue)) { throw 'Posta non si è riaperta' }
-function Remove-Posta { Start-Process "$d\Uninstall.exe" '/S' -Wait; for ($i = 0; $i -lt 30 -and (Test-Path "$d\Posta.exe"); $i++) { Start-Sleep 1 }; if ((Test-Path "$d\Posta.exe") -or (Test-Path $k) -or (Test-Path $desktop) -or (Startup) -or (Proposal) -or (Test-Path $links) -or (Test-Path 'HKCU:\Software\Posta')) { throw 'disinstallazione incompleta' } }
+function Remove-Posta { Start-Process "$d\Uninstall.exe" '/S' -Wait; for ($i = 0; $i -lt 30 -and (Test-Path "$d\Posta.exe"); $i++) { Start-Sleep 1 }; if ((Test-Path "$d\Posta.exe") -or (Test-Path $k) -or (Test-Path $desktop) -or (Startup) -or (Proposal) -or (Test-Path $links) -or (Test-Path $files) -or (Offered) -or (Test-Path 'HKCU:\Software\Posta')) { throw 'disinstallazione incompleta' } }
 Remove-Posta
 # As a person would: "Install", "Fine".
 New-Item -ItemType Directory -Force ../uscita/foto | Out-Null

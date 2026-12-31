@@ -20,7 +20,7 @@ fn leave(a: &Rc<App>) {
 }
 
 /// Where a new one goes: the calendar used last, or the first that is seen.
-fn usual_calendar(a: &App) -> Option<String> {
+pub fn usual_calendar(a: &App) -> Option<String> {
     let l: Vec<Value> = visible_calendars().into_iter().filter(|x| x["writable"] == true).collect();
     let latest = a.store.load().latest_calendar;
     l.iter()
@@ -92,7 +92,7 @@ pub fn show(a: &Rc<App>, e: EventData) {
     c.show(a, "evento");
 }
 /// Into the online meeting, or to the place on the map.
-fn links(c: &mut Card, e: &Value, with_place: bool) {
+pub fn links(c: &mut Card, e: &Value, with_place: bool) {
     if let Some(u) = e["join"].as_str().map(String::from) {
         c.icon_button("tasto", "i_video", tr!("Partecipa"), move |_| crate::file::outside(&u));
     }

@@ -35,7 +35,7 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 | `offline/` | `kept.rs`, `search.rs`, `collect.rs`, `offline.rs` |
 | `transfer/` | `files.rs`, `settings.rs`, `options.rs` |
 | `answers/` | `replies.rs`, `away.rs`, `waiting.rs` |
-| `calendar/` | `calendar.rs`, `event.rs`, `events.rs`, `reminders.rs`, `places.rs`, `invites.rs`, `connected.rs`, `alerts.rs` |
+| `calendar/` | `calendar.rs`, `event.rs`, `events.rs`, `reminders.rs`, `places.rs`, `invites.rs`, `event_file.rs`, `connected.rs`, `alerts.rs` |
 | `notices/` | `notices.rs`, `notifications.rs`, `popups.rs`, `popup_queue.rs`, `sounds.rs` |
 | `settings/` | `settings.rs`, `mail_settings.rs`, `notice_settings.rs`, `sections.rs`, `security.rs`, `assistants.rs`, `server_sign_ins.rs`, `users.rs` |
 | `updates/` | `update.rs` |
@@ -81,6 +81,7 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 - Tasto che nasconde la colonna centrale, l'elenco delle mail (1.21.0, chiesto dall'utente, uguale a `columns.ts` e `ColumnsButton.tsx` del sito): `list-hidden` e `can-hide` in `mail.slint`, `hide_list` in `window/app/reading.rs`, `list_hidden` in `header.rs`. Il tasto sta solo sopra l'elenco, e nella mail soltanto mentre l'elenco è nascosto. Con tre colonne nasconde l'elenco fino alla chiusura di Posta; con due colonne o sotto i 900 punti non c'è. Scegliere le colonne nelle impostazioni lo riporta. Il passo `testata colonne` delle fotografie lo controlla.
 - Uno `ScrollView` con dentro un nostro componente (non un layout diretto) vuole `content-height` scritto a mano, altrimenti non scorre: era successo alle pagine delle impostazioni nella 1.17.0. Vuole anche `x: 0; y: 0`, altrimenti una pagina più corta della finestra viene centrata e perde la cima (fino alla 1.19.1). Il passo `scorri` delle fotografie ferma la build se la pagina resta in cima, il passo `altro` se non comincia dall'alto.
 - Collegamenti `mailto:` da altri programmi (`mail_links.rs`): il link arriva fra gli argomenti; se Posta è già aperta glielo passa `startup::already_open` dalla stessa porta, dopo la parola. Aspetta in `WAITING` finché ci sono la posta sullo schermo e una casella (avvio, blocco, accesso). Su Windows il setup registra `Posta.mailto` e la voce in `RegisteredApplications`, ma il predefinito lo può scegliere solo la persona nelle impostazioni di Windows: il tasto apre quella pagina. Su Linux basta `xdg-mime`; l'AppImage si scrive prima una voce sua, `posta-appimage.desktop`.
+- File `.ics` aperti dal computer: stessa strada (`mail_links::given` riconosce un file che esiste, anche scritto `file://`, e ne passa il percorso intero), poi `event_file.rs`. Il setup registra `Posta.ics`, `FileAssociations` e il nostro nome in `.ics\OpenWithProgids`: disinstallando si toglie solo quello.
 - Icona accanto all'orologio (`tray.rs`, `Tray` in `mail.slint`): menu col tasto destro, con "Disabilita notifiche" (spunta = spente, richiesta dall'utente). Le spunte sono legate con `<=>`: con `:` al primo clic Slint scioglie il legame e non seguono più le impostazioni.
 
 ## Notifiche a schermo (dalla 1.18.0)

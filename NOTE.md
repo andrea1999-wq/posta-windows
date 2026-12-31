@@ -1,15 +1,15 @@
-Icons say what they do
+Open .ics files with Posta
 
-- **Icons without text**: keep the mouse on one for half a second and its name shows, everywhere in the program: menu, list, message, writing, settings and notifications. The signs next to a message and the colours too.
-- **Sign out** is asked twice, so a wrong click no longer takes you out.
+- **.ics files**: opened with Posta they show the event, and one click puts it in the calendar you choose. If it's already there, it's updated.
+- **Settings, This computer**: a button makes Posta the default for these files, next to the one for email addresses.
 
-No function was removed.
+It needs a Posta server 1.38 or newer. No function was removed.
 
 ---
 
-Le icone dicono che cosa fanno
+I file .ics si aprono con Posta
 
-- **Icone senza testo**: fermandoci sopra il mouse per mezzo secondo compare il nome, in tutto il programma: menu, elenco, messaggio, scrittura, impostazioni e avvisi. Anche i segni accanto a un messaggio e i colori.
-- **Esci** si conferma due volte: un clic sbagliato non fa più uscire.
+- **File .ics**: aperti con Posta mostrano l'evento, e con un clic lo metti nel calendario che scegli. Se c'è già, si aggiorna.
+- **Impostazioni, Questo computer**: un pulsante fa di Posta il programma predefinito per questi file, accanto a quello per gli indirizzi email.
 
-Nessuna funzione è stata tolta.
+Serve un server Posta 1.38 o più nuovo. Nessuna funzione è stata tolta.

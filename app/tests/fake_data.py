@@ -34,7 +34,7 @@ ME = {
     'role': 'owner',
     'twoFactor': False,
     'hasPassword': True,
-    'version': '1.30.0',
+    'version': '1.38.0',
     'oauth': ['microsoft'],
     'accountDefaults': {},
     'preferences': {

@@ -20,7 +20,7 @@ The program’s window, and what is around it.
 | `tray.rs` | the icon next to the clock |
 | `lock.rs` | the lock with Windows Hello |
 | `startup.rs` | starting with the computer, one Posta at a time |
-| `mail_links.rs` | addresses touched in other programs: Posta as the default for `mailto:` |
+| `mail_links.rs` | what the computer opens with Posta: `mailto:` addresses and .ics files, and being the default for them |
 | `walkthrough.rs` | the tour of the screens, only in test builds |
 
 ---
@@ -47,5 +47,5 @@ La finestra del programma, e ciò che le sta attorno.
 | `tray.rs` | l’icona accanto all’orologio |
 | `lock.rs` | il blocco con Windows Hello |
 | `startup.rs` | avvio con il computer, un solo Posta alla volta |
-| `mail_links.rs` | indirizzi toccati in altri programmi: Posta come predefinita per `mailto:` |
+| `mail_links.rs` | che cosa il computer apre con Posta: indirizzi `mailto:` e file .ics, e come esserne la predefinita |
 | `walkthrough.rs` | il giro delle schermate, solo nelle versioni di prova |

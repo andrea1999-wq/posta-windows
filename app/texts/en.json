@@ -1563,5 +1563,8 @@
   "Segnalare l'avviso come sbagliato?": "Report the warning as wrong?",
   "Questo messaggio e i suoi allegati non saranno più bloccati. Fallo solo se sai per certo che sono sicuri.": "This message and its attachments will no longer be blocked. Do it only if you know for sure they are safe.",
   "Fatto: Posta ne impara e avviserà meno per messaggi simili.": "Done: Posta learns from it and will warn less about similar messages.",
-  "Segnalazione ritirata.": "Report taken back."
+  "Segnalazione ritirata.": "Report taken back.",
+  "Apri un file .ics": "Open an .ics file",
+  "Questo file è troppo grande per essere un evento.": "This file is too large to be an event.",
+  "Per aggiungerlo collega prima un calendario.": "To add it, connect a calendar first."
 }
