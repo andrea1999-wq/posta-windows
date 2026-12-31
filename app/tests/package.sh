@@ -18,7 +18,7 @@ tools > /dev/null
 desktop-file-validate /usr/share/applications/posta-app.desktop && grep -q '^Exec=Posta %u$' /usr/share/applications/posta-app.desktop && grep -q '^MimeType=x-scheme-handler/mailto;$' /usr/share/applications/posta-app.desktop && [ -s /usr/share/metainfo/it.posta.app.metainfo.xml ]
 export DISPLAY=:9 HOME=/root; Xvfb :9 -screen 0 1200x800x24 & sleep 2
 openbox & sleep 1
-export POSTA_APP_DATI; POSTA_APP_DATI=$(mktemp -d)
+export POSTA_APP_DATA; POSTA_APP_DATA=$(mktemp -d)
 dbus-run-session Posta & sleep 15
 import -window root "$F/${2:-$k}.png"
 pgrep -x Posta; pkill -x Posta
@@ -28,7 +28,7 @@ away; [ ! -e /usr/bin/Posta ] && [ ! -e /usr/lib/posta-app/install ]
 echo "installed, opened, updated and removed"
 # The AppImage too, where the libraries of the system are much newer than those inside it.
 if [ "$k" = arch ]; then
-  cp ../uscita/*.AppImage /tmp/posta.AppImage; chmod +x /tmp/posta.AppImage; POSTA_APP_DATI=$(mktemp -d)
+  cp ../uscita/*.AppImage /tmp/posta.AppImage; chmod +x /tmp/posta.AppImage; POSTA_APP_DATA=$(mktemp -d)
   GTK_IM_MODULE=wayland APPIMAGE_EXTRACT_AND_RUN=1 dbus-run-session /tmp/posta.AppImage & sleep 20
   import -window root $F/appimage-arch.png
   pgrep -x Posta; pkill -x Posta

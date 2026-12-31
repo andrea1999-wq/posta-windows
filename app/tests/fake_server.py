@@ -17,6 +17,7 @@ from fake_data import (
     FOLDERS,
     HEAVY,
     HTML,
+    WRONG,
     MAIL,
     MAILBOXES,
     ME,
@@ -263,11 +264,19 @@ class R(BaseHTTPRequestHandler):
                     **(PEC if m['uid'] == 30 else {}),
                 }
             )
-        if p == '/api/message/check':
+        if p in ('/api/message/check', '/api/message/check/wrong'):
+            if 'wrong' in v:
+                (WRONG.add if v['wrong'] else WRONG.discard)(v['uid'])
+            said = v['uid'] in WRONG
+            text = 'Il mittente non è verificato.'
             return self.reply(
-                {'verdict': 'warning', 'notes': [{'level': 'warning', 'text': 'Il mittente non è verificato.'}]}
+                {
+                    'verdict': 'ok' if said else 'warning',
+                    'notes': [{'level': 'info' if said else 'warning', 'text': text}],
+                    'reported': said,
+                }
                 if HTML.get((1000 - v['uid']) % 6)
-                else {'verdict': 'ok', 'notes': []}
+                else {'verdict': 'ok', 'notes': [], 'reported': False}
             )
         if p == '/api/attachment/invoice':
             return self.reply(

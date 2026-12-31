@@ -48,7 +48,7 @@ fn main() {
         println!("cargo:rerun-if-changed=icons/icon.ico");
     }
     // Without these the program doesn't look for updates (`src/updates/update.rs`).
-    for v in ["POSTA_AGG_REPO", "POSTA_AGG_FIRMA"] {
+    for v in ["POSTA_UPDATE_REPO", "POSTA_UPDATE_SIGNATURE"] {
         println!("cargo:rerun-if-env-changed={v}")
     }
     slint_build::compile("ui/mail.slint").expect("interfaccia");

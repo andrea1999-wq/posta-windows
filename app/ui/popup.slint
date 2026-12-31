@@ -55,7 +55,7 @@ export component NoticeBox inherits Rectangle {
     in property <NoticeCard> c; callback tap(string, string);
     border-radius: 18px; background: c.tint.mix(C.surface, C.dark ? 0.2 : 0.1); border-width: 1.5px; border-color: c.tint.with-alpha(0.75); clip: true;
     VerticalLayout {
-        Rectangle { height: 38px; background: @linear-gradient(100deg, c.tint 0%, c.tint 45%, c.tint.mix(c.ink, 0.82) 100%);
+        Rectangle { height: 38px; border-top-left-radius: 18px; border-top-right-radius: 18px; background: @linear-gradient(100deg, c.tint 0%, c.tint 45%, c.tint.mix(c.ink, 0.82) 100%);
             HorizontalLayout { padding-left: 14px; padding-right: 7px; spacing: 10px;
                 if c.glyph != "": VerticalLayout { alignment: center; Glyph { label: c.glyph; measure: 18px; tint: c.ink; } }
                 if c.glyph == "": VerticalLayout { alignment: center; Rectangle { width: 24px; height: 24px; border-radius: 12px; background: c.ink; Text { text: c.initials; font-size: 10px; font-weight: C.bold; color: c.tint; } } }
@@ -84,11 +84,12 @@ export component NoticePlace inherits Rectangle {
             t := TouchArea { mouse-cursor: pointer; clicked => { chosen(i); } } } }
 }
 
-/** Small, above the rest, without ever taking the keyboard: how it's opened and where it goes is in src/popups.rs. */
+/** Small, above the rest, without ever taking the keyboard: how it's opened and where it goes is in src/popups.rs.
+    `see-through`: only the cards are seen, on what is behind; false where the desktop can't mix windows, and it would be black. */
 export component Notices inherits Window {
-    in property <[NoticeCard]> cards; callback tap(string, string);
+    in property <[NoticeCard]> cards; in property <bool> see-through: true; callback tap(string, string);
     out property <length> tall: col.preferred-height;
-    title: "Posta"; icon: @image-url("../icons/icon.png"); no-frame: true; always-on-top: true; background: C.bottom; default-font-size: 14px; default-font-weight: C.plain;
+    title: "Posta"; icon: @image-url("../icons/icon.png"); no-frame: true; always-on-top: true; background: see-through ? transparent : C.bottom; default-font-size: 14px; default-font-weight: C.plain;
     s := ScrollView { x: 0; y: 0; width: parent.width; height: parent.height; horizontal-scrollbar-policy: always-off; vertical-scrollbar-policy: col.preferred-height > root.height + 2px ? always-on : always-off;
         content-width: 420px; content-height: col.preferred-height;
         col := VerticalLayout { width: 420px; height: self.preferred-height; padding: 8px; spacing: 8px; alignment: start;

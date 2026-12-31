@@ -34,6 +34,15 @@ pub(super) fn opens_by_itself(check: &Value) -> bool {
     check["verdict"] != "ok"
 }
 
+/// There is a warning to call wrong, or a report to take back; an older server can't learn it and doesn't say.
+fn report_button(check: &Value) -> String {
+    match check["reported"].as_bool() {
+        Some(true) => tr!("Ritira la segnalazione"),
+        Some(false) if opens_by_itself(check) => tr!("Avviso sbagliato"),
+        _ => String::new(),
+    }
+}
+
 /// Which of these the antivirus of the server has blocked; an older one doesn't say.
 pub(super) fn blocked(check: Option<&Value>, labels: &[String]) -> Vec<String> {
     let l: Vec<&str> =
@@ -546,6 +555,7 @@ impl App {
         let n = self.f.get_which();
         let sender = d["from"][0]["address"].as_str().unwrap_or("").to_string();
         match (id, other) {
+            ("esito", _) => self.wrong_warning(mail_ref),
             ("riporta", _) => self.command("riporta", vec![r], 0.0, 0.0),
             ("spam", false) => self.command("spam", vec![r], 0.0, 0.0),
             ("spam", true) => {
@@ -583,7 +593,7 @@ impl App {
             ("disdici", true) => self.submit(
                 "POST",
                 "api/categories".into(),
-                json!({"address": sender, "category": "notification"}),
+                json!({"address": sender, "category": "notification", "message": mail_ref}),
                 move |a, _| {
                     a.say(&tr!("Fatto: vale anche per i prossimi messaggi."));
                     a.load(false, false);
@@ -692,6 +702,45 @@ impl App {
             }
         });
     }
+    /// The warning was wrong, or it wasn't after all: the server learns it and answers with the new outcome.
+    fn wrong_warning(self: &Rc<Self>, m: MailRef) {
+        let Some(v) = self.checker.borrow().get(&m).cloned() else { return };
+        let wrong = v["reported"] != true;
+        let send = move |a: &Rc<App>| {
+            let mut body = json!(m);
+            body["wrong"] = wrong.into();
+            a.submit("POST", "api/message/check/wrong".into(), body, move |a, v| {
+                {
+                    // The same file or a similar message may have been checked already: next time they're asked for again.
+                    let mut l = a.checker.borrow_mut();
+                    l.clear();
+                    l.insert(m.clone(), v.clone());
+                }
+                a.say(&if wrong {
+                    tr!("Fatto: Posta ne impara e avviserà meno per messaggi simili.")
+                } else {
+                    tr!("Segnalazione ritirata.")
+                });
+                if a.current() == Some(m) {
+                    a.outcome(&v)
+                }
+            })
+        };
+        // It opens again what was blocked: that's worth a question.
+        if wrong && v["verdict"] == "danger" {
+            self.ask(
+                &tr!("Segnalare l'avviso come sbagliato?"),
+                &tr!(
+                    "Questo messaggio e i suoi allegati non saranno più bloccati. Fallo solo se sai per certo che sono sicuri."
+                ),
+                &tr!("Avviso sbagliato"),
+                true,
+                send,
+            )
+        } else {
+            send(self)
+        }
+    }
     pub(super) fn outcome(&self, v: &Value) {
         let (i, t, tint) = self.shield(Some(v));
         let mut rows = vec![t];
@@ -708,6 +757,7 @@ impl App {
                     glyph: i.into(),
                     caption: rows.join("\n"),
                     tint,
+                    action: report_button(v),
                     ..Default::default()
                 },
             )

@@ -231,6 +231,8 @@ HEAVY = '<img alt="" style="display:none" src="data:image/png;base64,' + 'A' * 2
 REQUESTS = []
 SAVED = {}
 UNSUBSCRIBED = set()
+# Messages whose warning was said to be wrong.
+WRONG = set()
 # What the real server sends for new mail: "una", or several together with "items" one by one; "letta" when it's read elsewhere.
 NOTICES = []
 

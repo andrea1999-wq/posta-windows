@@ -34,7 +34,7 @@ server = subprocess.Popen([sys.executable, 'tests/fake_server.py', '8099'])
 # Without somebody who manages the windows, on Linux what is in them may think it isn't seen.
 manager = subprocess.Popen(['openbox']) if shutil.which('openbox') else None
 time.sleep(2)
-env = {**os.environ, 'POSTA_APP_DATI': str(out / 'dati'), 'POSTA_APP_SEGNI': str(out / 'segni'), 'POSTA_APP_PASSI': ';'.join(f'{a}:{b}' for a, b in STEPS)}
+env = {**os.environ, 'POSTA_APP_DATA': str(out / 'dati'), 'POSTA_APP_MARKS': str(out / 'segni'), 'POSTA_APP_STEPS': ';'.join(f'{a}:{b}' for a, b in STEPS)}
 with open(out / 'detto.txt', 'w') as said:
     app = psutil.Popen([str(here / 'target/debug' / ('Posta.exe' if os.name == 'nt' else 'Posta'))], env=env, stdout=said, stderr=subprocess.STDOUT)
 rows, end = [], time.time() + 300

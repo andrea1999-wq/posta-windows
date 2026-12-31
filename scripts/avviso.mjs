@@ -1,8 +1,8 @@
 // The signed announcement the apps read to update themselves. Usage: node scripts/avviso.mjs windows FILE [linux FILE]
 // [deb FILE] [rpm FILE] [arch FILE] | android FILE   -> ultima.txt next to the first file
-// The private key (PEM, curve P-256) comes from POSTA_CHIAVE_AGGIORNAMENTI. It is created with:
+// The private key (PEM, curve P-256) comes from POSTA_UPDATE_SIGNING_KEY. It is created with:
 //   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out aggiornamenti.key
-//   openssl pkey -in aggiornamenti.key -pubout -outform DER | base64 -w0     # the public one, for POSTA_AGG_CHIAVE
+//   openssl pkey -in aggiornamenti.key -pubout -outform DER | base64 -w0     # the public one, for POSTA_UPDATE_KEY
 import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -21,10 +21,10 @@ for (let i = 0; i < Math.max(a.length, 1); i += 2) {
   const b = readFileSync(f);
   pieces[which] = { file: basename(f), sha256: createHash('sha256').update(b).digest('hex'), misura: b.length };
 }
-const key = createPrivateKey(process.env.POSTA_CHIAVE_AGGIORNAMENTI ?? '');
+const key = createPrivateKey(process.env.POSTA_UPDATE_SIGNING_KEY ?? '');
 // With another key the installed apps would refuse everything, without telling whoever publishes.
-if (createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64') !== channel().POSTA_AGG_SPKI)
-  throw new Error('La chiave privata non corrisponde a POSTA_AGG_CHIAVE');
+if (createPublicKey(key).export({ type: 'spki', format: 'der' }).toString('base64') !== channel().POSTA_UPDATE_SPKI)
+  throw new Error('La chiave privata non corrisponde a POSTA_UPDATE_KEY');
 const text = Buffer.from(JSON.stringify({ versione: v, data: new Date().toISOString(), ...pieces }));
 writeFileSync(
   join(dirname(file), 'ultima.txt'),

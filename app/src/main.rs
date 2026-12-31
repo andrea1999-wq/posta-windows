@@ -207,8 +207,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let words: Vec<String> = std::env::args_os().map(|w| w.to_string_lossy().into_owned()).collect();
     let hidden = words.iter().any(|w| w == startup::HIDDEN || w == startup::HIDDEN_OLD);
     let link = mail_links::given(&words);
-    // Elsewhere with POSTA_APP_DATI: to try it without touching the real one.
-    let elsewhere = std::env::var_os("POSTA_APP_DATI").map(std::path::PathBuf::from);
+    // Elsewhere with POSTA_APP_DATA: to try it without touching the real one.
+    let elsewhere = std::env::var_os("POSTA_APP_DATA").map(std::path::PathBuf::from);
     let older = if elsewhere.is_none() { dirs::config_dir().map(|d| d.join("it.posta.app")) } else { None };
     let dir = elsewhere.unwrap_or_else(|| dirs::data_local_dir().unwrap_or_default().join("it.posta.app"));
     // The web view's own files stay with ours, not next to the program.

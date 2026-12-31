@@ -1552,5 +1552,12 @@
   "Per tutte le mail, senza eccezioni": "For every message, no exceptions",
   "Anche nello spam, nel cestino e quando il mittente sembra falso. Chi manda spam può capire che il tuo indirizzo è attivo. I pixel di tracciamento restano bloccati, se lo hai scelto qui sotto.": "Also in spam, in the trash and when the sender looks forged. Spammers may learn that your address is active. Tracking pixels stay blocked, if you chose so below.",
   "Fatto: menu ed elenco sono tornati alla larghezza di serie.": "Done: menu and list are back to their default width.",
-  "Menu ed elenco sono già alla larghezza di serie. Per cambiarla trascina il loro bordo.": "Menu and list already have their default width. Drag their edge to change it."
+  "Menu ed elenco sono già alla larghezza di serie. Per cambiarla trascina il loro bordo.": "Menu and list already have their default width. Drag their edge to change it.",
+  "Avviso sbagliato": "Wrong warning",
+  "Ritira la segnalazione": "Take the report back",
+  "Vale per questo messaggio e i suoi allegati. Posta ne impara e avviserà meno per quelli simili.": "It holds for this message and its attachments. Posta learns from it and will warn less about similar ones.",
+  "Segnalare l'avviso come sbagliato?": "Report the warning as wrong?",
+  "Questo messaggio e i suoi allegati non saranno più bloccati. Fallo solo se sai per certo che sono sicuri.": "This message and its attachments will no longer be blocked. Do it only if you know for sure they are safe.",
+  "Fatto: Posta ne impara e avviserà meno per messaggi simili.": "Done: Posta learns from it and will warn less about similar messages.",
+  "Segnalazione ritirata.": "Report taken back."
 }

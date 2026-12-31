@@ -1552,5 +1552,12 @@
   "Per tutte le mail, senza eccezioni": "Für alle Nachrichten, ohne Ausnahme",
   "Anche nello spam, nel cestino e quando il mittente sembra falso. Chi manda spam può capire che il tuo indirizzo è attivo. I pixel di tracciamento restano bloccati, se lo hai scelto qui sotto.": "Auch im Spam, im Papierkorb und wenn der Absender gefälscht wirkt. Spammer können merken, dass deine Adresse aktiv ist. Tracking-Pixel bleiben blockiert, wenn du das unten gewählt hast.",
   "Fatto: menu ed elenco sono tornati alla larghezza di serie.": "Fertig: Menü und Liste haben wieder ihre Standardbreite.",
-  "Menu ed elenco sono già alla larghezza di serie. Per cambiarla trascina il loro bordo.": "Menü und Liste haben bereits ihre Standardbreite. Ziehe an ihrem Rand, um sie zu ändern."
+  "Menu ed elenco sono già alla larghezza di serie. Per cambiarla trascina il loro bordo.": "Menü und Liste haben bereits ihre Standardbreite. Ziehe an ihrem Rand, um sie zu ändern.",
+  "Avviso sbagliato": "Falsche Warnung",
+  "Ritira la segnalazione": "Meldung zurückziehen",
+  "Vale per questo messaggio e i suoi allegati. Posta ne impara e avviserà meno per quelli simili.": "Gilt für diese Nachricht und ihre Anhänge. Posta lernt daraus und warnt bei ähnlichen seltener.",
+  "Segnalare l'avviso come sbagliato?": "Warnung als falsch melden?",
+  "Questo messaggio e i suoi allegati non saranno più bloccati. Fallo solo se sai per certo che sono sicuri.": "Diese Nachricht und ihre Anhänge werden nicht mehr blockiert. Nur tun, wenn du sicher weißt, dass sie ungefährlich sind.",
+  "Fatto: Posta ne impara e avviserà meno per messaggi simili.": "Erledigt: Posta lernt daraus und warnt bei ähnlichen Nachrichten seltener.",
+  "Segnalazione ritirata.": "Meldung zurückgezogen."
 }

@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
 permissions: { contents: read }
 env:
-  POSTA_AGG_BASE: "https://github.com/${{ github.repository }}/releases"
-  POSTA_AGG_CHIAVE: "${{ vars.CHIAVE_PUBBLICA }}"
+  POSTA_UPDATE_BASE: "https://github.com/${{ github.repository }}/releases"
+  POSTA_UPDATE_KEY: "${{ vars.CHIAVE_PUBBLICA }}"
 jobs:
   compila:
     runs-on: ubuntu-24.04
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev libxkbcommon-x11-0 xvfb openbox imagemagick xdotool dbus dbus-x11 fonts-dejavu > /dev/null
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libfontconfig-dev libxkbcommon-x11-0 xvfb openbox picom imagemagick xdotool dbus dbus-x11 fonts-dejavu > /dev/null
       - if: runner.os == 'Windows'
         run: cargo test --locked --no-fail-fast
       - run: cargo build --locked
@@ -108,7 +108,7 @@ jobs:
         env:
           P12: "${{ secrets.WINDOWS_P12 }}"
           PASSWORD: "${{ secrets.WINDOWS_PASSWORD }}"
-          POSTA_CHIAVE_AGGIORNAMENTI: "${{ secrets.CHIAVE_AGGIORNAMENTI }}"
+          POSTA_UPDATE_SIGNING_KEY: "${{ secrets.CHIAVE_AGGIORNAMENTI }}"
         run: |
           V=${GITHUB_REF_NAME#v}; test "$(node -p 'require("./package.json").version')" = "$V"
           umask 077; mkdir -p app/firma; trap 'rm -rf app/firma' EXIT

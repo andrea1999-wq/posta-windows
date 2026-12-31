@@ -68,29 +68,29 @@ Var StartupBox
 !insertmacro Language English 1033 "Posta setup"
 !insertmacro Language Italian 1040 "Setup di Posta"
 !insertmacro Language German 1031 "Setup von Posta"
-!macro Testo NAME EN IT DE
+!macro Words NAME EN IT DE
   LangString ${NAME} 1033 "${EN}"
   LangString ${NAME} 1040 "${IT}"
   LangString ${NAME} 1031 "${DE}"
 !macroend
-!insertmacro Testo WELCOME "Your mail, on your computer" "La tua posta, sul computer" "Deine E-Mails, auf deinem Computer"
-!insertmacro Testo EXPLAIN "Posta ${VERSION} is installed for you only, without administrator rights. It takes a few seconds.$\r$\n$\r$\nAt the first start it asks for the address of your Posta server." "Posta ${VERSION} si installa solo per te, senza permessi da amministratore. Bastano pochi secondi.$\r$\n$\r$\nAl primo avvio ti chiede l'indirizzo del tuo server di Posta." "Posta ${VERSION} wird nur für dich installiert, ohne Administratorrechte. Das dauert ein paar Sekunden.$\r$\n$\r$\nBeim ersten Start fragt es nach der Adresse deines Posta-Servers."
-!insertmacro Testo ICONA "Icon on the desktop" "Icona sul desktop" "Symbol auf dem Desktop"
-!insertmacro Testo COLPC "Start with the computer, to be told about new mail" "Avvia insieme al PC, per gli avvisi di posta nuova" "Mit dem Computer starten, um neue E-Mails zu melden"
-!insertmacro Testo DONE "Posta is ready" "Posta è pronta" "Posta ist bereit"
-!insertmacro Testo DONE_EXPLAIN "When you close the window, Posta stays next to the clock and tells you about new mail. To quit, use the menu of that icon." "Quando chiudi la finestra, Posta resta accanto all'orologio e ti avvisa della posta nuova. Per chiuderla del tutto usa il menu di quell'icona." "Wenn du das Fenster schließt, bleibt Posta neben der Uhr und meldet neue E-Mails. Zum Beenden nutze das Menü dieses Symbols."
-!insertmacro Testo WHATITIS "The mail of your Posta server" "La posta del tuo server Posta" "Die E-Mails deines Posta-Servers"
-!insertmacro Testo OPEN "Open Posta" "Apri Posta" "Posta öffnen"
-!insertmacro Testo SISTEMA "Posta needs 64-bit Windows 10 or 11." "Posta richiede Windows 10 o 11 a 64 bit." "Posta benötigt Windows 10 oder 11 mit 64 Bit."
-!insertmacro Testo PAGINE "Adding WebView2, the Microsoft component that displays pages…" "Aggiungo WebView2, il componente di Microsoft che mostra le pagine…" "WebView2 wird hinzugefügt, die Microsoft-Komponente zum Anzeigen von Seiten…"
-!insertmacro Testo MANCA "WebView2 could not be installed: check the Internet connection and run this setup again. Without it Posta does not show the text of messages." "Non sono riuscito a installare WebView2: controlla il collegamento a Internet e riapri questa installazione. Senza, Posta non mostra il testo delle mail." "WebView2 konnte nicht installiert werden: Prüfe die Internetverbindung und starte diese Installation erneut. Ohne sie zeigt Posta den Text der E-Mails nicht an."
-!insertmacro Testo APERTA "Posta is still open: close it and try again." "Posta è ancora aperta: chiudila e riprova." "Posta ist noch geöffnet: Schließ es und versuch es noch einmal."
-!insertmacro Testo ACCESSO "Also delete the sign-in and the copies saved on this computer? Your mail stays on your server." "Cancello anche l'accesso e le copie salvate su questo computer? La posta resta sul tuo server." "Auch die Anmeldung und die Kopien auf diesem Computer löschen? Deine E-Mails bleiben auf deinem Server."
+!insertmacro Words WELCOME "Your mail, on your computer" "La tua posta, sul computer" "Deine E-Mails, auf deinem Computer"
+!insertmacro Words EXPLAIN "Posta ${VERSION} is installed for you only, without administrator rights. It takes a few seconds.$\r$\n$\r$\nAt the first start it asks for the address of your Posta server." "Posta ${VERSION} si installa solo per te, senza permessi da amministratore. Bastano pochi secondi.$\r$\n$\r$\nAl primo avvio ti chiede l'indirizzo del tuo server di Posta." "Posta ${VERSION} wird nur für dich installiert, ohne Administratorrechte. Das dauert ein paar Sekunden.$\r$\n$\r$\nBeim ersten Start fragt es nach der Adresse deines Posta-Servers."
+!insertmacro Words ICON "Icon on the desktop" "Icona sul desktop" "Symbol auf dem Desktop"
+!insertmacro Words WITHPC "Start with the computer, to be told about new mail" "Avvia insieme al PC, per gli avvisi di posta nuova" "Mit dem Computer starten, um neue E-Mails zu melden"
+!insertmacro Words DONE "Posta is ready" "Posta è pronta" "Posta ist bereit"
+!insertmacro Words DONE_EXPLAIN "When you close the window, Posta stays next to the clock and tells you about new mail. To quit, use the menu of that icon." "Quando chiudi la finestra, Posta resta accanto all'orologio e ti avvisa della posta nuova. Per chiuderla del tutto usa il menu di quell'icona." "Wenn du das Fenster schließt, bleibt Posta neben der Uhr und meldet neue E-Mails. Zum Beenden nutze das Menü dieses Symbols."
+!insertmacro Words WHATITIS "The mail of your Posta server" "La posta del tuo server Posta" "Die E-Mails deines Posta-Servers"
+!insertmacro Words OPEN "Open Posta" "Apri Posta" "Posta öffnen"
+!insertmacro Words SYSTEM "Posta needs 64-bit Windows 10 or 11." "Posta richiede Windows 10 o 11 a 64 bit." "Posta benötigt Windows 10 oder 11 mit 64 Bit."
+!insertmacro Words PAGES "Adding WebView2, the Microsoft component that displays pages…" "Aggiungo WebView2, il componente di Microsoft che mostra le pagine…" "WebView2 wird hinzugefügt, die Microsoft-Komponente zum Anzeigen von Seiten…"
+!insertmacro Words MISSING "WebView2 could not be installed: check the Internet connection and run this setup again. Without it Posta does not show the text of messages." "Non sono riuscito a installare WebView2: controlla il collegamento a Internet e riapri questa installazione. Senza, Posta non mostra il testo delle mail." "WebView2 konnte nicht installiert werden: Prüfe die Internetverbindung und starte diese Installation erneut. Ohne sie zeigt Posta den Text der E-Mails nicht an."
+!insertmacro Words STILLOPEN "Posta is still open: close it and try again." "Posta è ancora aperta: chiudila e riprova." "Posta ist noch geöffnet: Schließ es und versuch es noch einmal."
+!insertmacro Words SIGNIN "Also delete the sign-in and the copies saved on this computer? Your mail stays on your server." "Cancello anche l'accesso e le copie salvate su questo computer? La posta resta sul tuo server." "Auch die Anmeldung und die Kopien auf diesem Computer löschen? Deine E-Mails bleiben auf deinem Server."
 
 Function .onInit
   ${IfNot} ${RunningX64}
   ${OrIfNot} ${AtLeastWin10}
-    MessageBox MB_ICONSTOP "$(SISTEMA)" /SD IDOK
+    MessageBox MB_ICONSTOP "$(SYSTEM)" /SD IDOK
     Abort
   ${EndIf}
   ; The first time both are proposed; afterwards things stay as they are.
@@ -115,11 +115,11 @@ Function .onInit
 FunctionEnd
 
 Function ShowChoices
-  ${NSD_CreateCheckbox} 120u 128u 195u 12u "$(ICONA)"
+  ${NSD_CreateCheckbox} 120u 128u 195u 12u "$(ICON)"
   Pop $DesktopBox
   SetCtlColors $DesktopBox "" "${MUI_BGCOLOR}"
   ${NSD_SetState} $DesktopBox $WantIcon
-  ${NSD_CreateCheckbox} 120u 145u 195u 20u "$(COLPC)"
+  ${NSD_CreateCheckbox} 120u 145u 195u 20u "$(WITHPC)"
   Pop $StartupBox
   ${NSD_AddStyle} $StartupBox ${BS_MULTILINE}|${BS_TOP}
   SetCtlColors $StartupBox "" "${MUI_BGCOLOR}"
@@ -134,7 +134,7 @@ Function KeepChoices
 FunctionEnd
 
 ; Posta stays on next to the clock: to replace it, it has to be closed.
-!macro Chiudi
+!macro CloseRunning
   ReadEnvStr $1 USERNAME
   nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM Posta.exe /FI "USERNAME eq $1"'
   Pop $0
@@ -144,17 +144,17 @@ FunctionEnd
 !macro LinksChanged
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
-!macro CercaWebView
+!macro FindWebView
   ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
   ReadRegStr $1 HKCU "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
 !macroend
 
 Section
   ; Windows 11 and almost every Windows 10 already have it.
-  !insertmacro CercaWebView
+  !insertmacro FindWebView
   ${If} "$0$1" == ""
   ${OrIf} "$0$1" == "0.0.0.0"
-    DetailPrint "$(PAGINE)"
+    DetailPrint "$(PAGES)"
     InitPluginsDir
     ; Taken from Microsoft only when it is missing, and run only if Microsoft signed it.
     nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$ErrorActionPreference='Stop'; $$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; $$f='$PLUGINSDIR\webview2.exe'; Invoke-WebRequest -UseBasicParsing 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $$f; $$s=Get-AuthenticodeSignature $$f; if ($$s.Status -ne 'Valid' -or $$s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { exit 1 }"`
@@ -162,12 +162,12 @@ Section
     ${If} $2 == 0
       ExecWait '"$PLUGINSDIR\webview2.exe" /silent /install'
     ${EndIf}
-    !insertmacro CercaWebView
+    !insertmacro FindWebView
     ${If} "$0$1" == ""
-      MessageBox MB_ICONEXCLAMATION "$(MANCA)" /SD IDOK
+      MessageBox MB_ICONEXCLAMATION "$(MISSING)" /SD IDOK
     ${EndIf}
   ${EndIf}
-  !insertmacro Chiudi
+  !insertmacro CloseRunning
   ; Windows can keep the program busy a moment longer: it waits until it can be removed.
   StrCpy $2 0
   ${While} ${FileExists} "$INSTDIR\Posta.exe"
@@ -181,7 +181,7 @@ Section
       ${If} ${Silent}
         Exec '"$INSTDIR\Posta.exe" --hidden'
       ${EndIf}
-      Abort "$(APERTA)"
+      Abort "$(STILLOPEN)"
     ${EndIf}
     Sleep 500
   ${EndWhile}
@@ -245,7 +245,7 @@ Section
 SectionEnd
 
 Section Uninstall
-  !insertmacro Chiudi
+  !insertmacro CloseRunning
   Delete "$INSTDIR\Posta.exe"
   Delete "$INSTDIR\WebView2Loader.dll"
   Delete "$INSTDIR\LICENSE.txt"
@@ -262,9 +262,9 @@ Section Uninstall
   !insertmacro LinksChanged
   DeleteRegKey HKCU "${KEY}"
   ; The sign-in stays on the computer only if one wants it to; the mail is on the server anyway.
-  MessageBox MB_ICONQUESTION|MB_YESNO "$(ACCESSO)" /SD IDNO IDNO fine
+  MessageBox MB_ICONQUESTION|MB_YESNO "$(SIGNIN)" /SD IDNO IDNO finished
     RMDir /r "$LOCALAPPDATA\it.posta.app"
     ; Where versions up to 0.37 kept the settings.
     RMDir /r "$APPDATA\it.posta.app"
-  fine:
+  finished:
 SectionEnd

@@ -18,8 +18,8 @@ use std::{
 use tokio::sync::Notify;
 
 /// "user/repo" and the public key: whoever builds puts them (`strumenti/canale.mjs`). Without a key the program looks for nothing.
-const REPO: Option<&str> = option_env!("POSTA_AGG_REPO");
-const SIGNATURE: Option<&str> = option_env!("POSTA_AGG_FIRMA");
+const REPO: Option<&str> = option_env!("POSTA_UPDATE_REPO");
+const SIGNATURE: Option<&str> = option_env!("POSTA_UPDATE_SIGNATURE");
 static SEARCH: LazyLock<Notify> = LazyLock::new(Notify::new);
 /// The window is on the screen, or a message is being written: not now.
 pub static BUSY: AtomicBool = AtomicBool::new(true);

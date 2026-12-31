@@ -138,13 +138,20 @@ pub fn prepare() -> Result<(), slint::PlatformError> {
             #[cfg(windows)]
             {
                 use slint::winit_030::winit::platform::windows::{CornerPreference, WindowAttributesExtWindows};
-                w.with_skip_taskbar(true).with_corner_preference(CornerPreference::Round)
+                // The corners are those of the cards: the window itself is not to be seen, with its border and its shadow.
+                w.with_skip_taskbar(true)
+                    .with_transparent(true)
+                    .with_undecorated_shadow(false)
+                    .with_border_color(None)
+                    .with_corner_preference(CornerPreference::DoNotRound)
             }
             // On its own, out of reach of the window manager: it neither moves it nor gives it the keyboard.
             #[cfg(target_os = "linux")]
             {
                 use slint::winit_030::winit::platform::x11::{WindowAttributesExtX11, WindowType};
-                w.with_override_redirect(true).with_x11_window_type(vec![WindowType::Notification])
+                w.with_transparent(true)
+                    .with_override_redirect(true)
+                    .with_x11_window_type(vec![WindowType::Notification])
             }
         })
         .select()
@@ -158,6 +165,7 @@ fn open(a: &Rc<App>) -> Result<Notices, slint::PlatformError> {
     });
     OPENING.set(false);
     let w = w?;
+    w.set_see_through(mixes_windows());
     w.global::<I>().on_of(|n| themes::glyph(&n));
     w.global::<T>().on_translate(|k, _| language::compose(&k, &[]).into());
     a.dress(&w.global::<C>());
@@ -175,6 +183,15 @@ fn open(a: &Rc<App>) -> Result<Notices, slint::PlatformError> {
         EventResult::Propagate
     });
     Ok(w)
+}
+/// Whether what is behind a transparent window can be seen: always on Windows, on Linux only with a compositor.
+#[cfg(windows)]
+fn mixes_windows() -> bool {
+    true
+}
+#[cfg(target_os = "linux")]
+fn mixes_windows() -> bool {
+    gtk::gdk::Screen::default().is_some_and(|s| s.is_composited())
 }
 /// `again`: the time they stay starts over.
 fn draw(a: &Rc<App>, again: bool) {

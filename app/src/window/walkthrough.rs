@@ -1,11 +1,11 @@
-//! Only in the builds for trying things out: the program walks through its own screens (POSTA_APP_PASSI, "name:command argument"
+//! Only in the builds for trying things out: the program walks through its own screens (POSTA_APP_STEPS, "name:command argument"
 //! separated by ";"), leaving a file for each so that whoever watches can take a picture. See `tests/screenshots.sh`.
 use crate::app::{App, then};
 use std::{rc::Rc, time::Duration};
 
 pub fn walk(a: &Rc<App>) {
-    let Ok(steps_done) = std::env::var("POSTA_APP_PASSI") else { return };
-    let place = std::path::PathBuf::from(std::env::var("POSTA_APP_SEGNI").unwrap_or(".".into()));
+    let Ok(steps_done) = std::env::var("POSTA_APP_STEPS") else { return };
+    let place = std::path::PathBuf::from(std::env::var("POSTA_APP_MARKS").unwrap_or(".".into()));
     a.rt.spawn(async move {
         tokio::time::sleep(Duration::from_secs(3)).await;
         for p in steps_done.split(';').map(str::trim).filter(|p| !p.is_empty()) {
@@ -76,7 +76,7 @@ fn click(a: &Rc<App>, what_is: &str) {
         println!("fuoco prima: {:?}", f.window().with_winit_window(|w| w.has_focus()));
         let Some((x, y, w, h)) = crate::popups::position() else { return println!("nessun avviso sullo schermo") };
         let _ = std::fs::write(
-            std::path::PathBuf::from(std::env::var("POSTA_APP_SEGNI").unwrap_or(".".into())).join("mouse"),
+            std::path::PathBuf::from(std::env::var("POSTA_APP_MARKS").unwrap_or(".".into())).join("mouse"),
             format!("{} {}", x + w as i32 / 6, y + h as i32 - 36),
         );
         return;
@@ -89,7 +89,7 @@ fn click(a: &Rc<App>, what_is: &str) {
     let k = f.window().scale_factor();
     let Some(Ok(p)) = f.window().with_winit_window(|w| w.inner_position()) else { return };
     let _ = std::fs::write(
-        std::path::PathBuf::from(std::env::var("POSTA_APP_SEGNI").unwrap_or(".".into())).join("mouse"),
+        std::path::PathBuf::from(std::env::var("POSTA_APP_MARKS").unwrap_or(".".into())).join("mouse"),
         format!("{} {}{right}", p.x + (x * k) as i32, p.y + (y * k) as i32),
     );
 }
@@ -320,7 +320,7 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         // An address touched in another program: a second Posta starts with the link, hands it over and leaves.
         "collegamento" => {
             let started = std::env::current_exe()
-                .and_then(|p| std::process::Command::new(p).arg(arg).env_remove("POSTA_APP_PASSI").spawn());
+                .and_then(|p| std::process::Command::new(p).arg(arg).env_remove("POSTA_APP_STEPS").spawn());
             println!("seconda Posta: {}", started.is_ok());
         }
         "collegato" => {
