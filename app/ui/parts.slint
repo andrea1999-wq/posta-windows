@@ -1,8 +1,49 @@
-import { C, T, I } from "theme.slint";
+import { C, T, I, UnderMouse } from "theme.slint";
 
 export component Glyph inherits Image {
     in property <string> label; in property <color> tint: C.text2; in property <length> measure: 19px;
     source: I.of(label); colorize: tint; width: measure; height: measure; image-fit: contain;
+}
+/** Inside whatever has only an icon: as long as the mouse is `over` it, its name can be shown. It takes no clicks. */
+export component HintSpot inherits Rectangle {
+    in property <string> hint; in property <bool> over;
+    property <int> mine;
+    /** After a click: it has been understood. */
+    public function quiet() { UnderMouse.out(mine); }
+    function follow() {
+        if (over && hint != "") { mine = UnderMouse.over(hint, self.absolute-position.x, self.absolute-position.y, self.width, self.height); } else { UnderMouse.out(mine); }
+    }
+    changed over => { follow(); }
+    changed hint => { if (over) { follow(); } }
+}
+/** Draws the name of the icon under the mouse, above the rest of the window. The web view is a window of its own on top of ours:
+    the name goes below the icon, above it or beside it, wherever that doesn't hide it. */
+export component HintLayer inherits Rectangle {
+    /** What the window is showing: when it changes, the icon may be gone without the mouse having left it. */
+    in property <string> place;
+    in property <bool> web; in property <length> web-x; in property <length> web-y; in property <length> web-w; in property <length> web-h;
+    out property <bool> shown;
+    property <string> caption: UnderMouse.caption;
+    property <length> middle: max(6px, min(root.width - box.width - 6px, UnderMouse.left + (UnderMouse.wide - box.width) / 2));
+    property <length> below: UnderMouse.top + UnderMouse.tall + 4px; property <length> above: UnderMouse.top - box.height - 4px;
+    property <length> right: UnderMouse.left + UnderMouse.wide + 6px;
+    property <bool> fits-below: fits(below); property <bool> fits-above: fits(above);
+    pure function fits(at: length) -> bool {
+        return at >= 2px && at + box.height <= root.height - 2px
+            && !(web && middle < web-x + web-w && middle + box.width > web-x && at < web-y + web-h && at + box.height > web-y);
+    }
+    changed caption => { if (caption == "") { shown = false; } }
+    changed place => { UnderMouse.caption = ""; }
+    Timer { interval: 500ms; running: caption != "" && !shown; triggered => { shown = true; } }
+    Timer { interval: 8s; running: shown; triggered => { UnderMouse.caption = ""; } }
+    box := Rectangle {
+        visible: shown && caption != "";
+        width: min(words.preferred-width + 20px, root.width - 12px); height: 27px; border-radius: 9px;
+        x: fits-below || fits-above ? middle : right + self.width <= root.width - 6px ? right : UnderMouse.left - self.width - 6px;
+        y: fits-below ? below : fits-above ? above : UnderMouse.top + (UnderMouse.tall - self.height) / 2;
+        background: C.dark ? #3a3c44 : #23252d; drop-shadow-blur: 10px; drop-shadow-color: #00000040; drop-shadow-offset-y: 2px;
+        words := Text { x: 10px; width: parent.width - 20px; height: 100%; text: caption; color: white; font-size: 12.5px; vertical-alignment: center; overflow: elide; }
+    }
 }
 /** Only an icon; `hint` says its name when the mouse stays on it, and to screen readers. */
 export component IconButton inherits Rectangle {
@@ -12,7 +53,8 @@ export component IconButton inherits Rectangle {
     background: lit ? C.active : t.has-hover && !disabled ? C.veil : transparent;
     animate background { duration: 120ms; }
     accessible-role: button; accessible-label: hint; accessible-action-default => { run(); }
-    t := TouchArea { enabled: !disabled; mouse-cursor: pointer; clicked => { run(); } }
+    t := TouchArea { enabled: !disabled; mouse-cursor: pointer; clicked => { spot.quiet(); run(); } }
+    spot := HintSpot { hint: root.hint; over: t.has-hover; }
     f := FocusScope { enabled: !disabled; focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { run(); return accept; } return reject; } }
     if f.has-focus: Rectangle { border-radius: parent.border-radius; border-width: 2px; border-color: C.accent; }
     Glyph { label: glyph; tint: lit ? C.accent : root.tint; measure: inner; }
@@ -24,7 +66,8 @@ export component Dots inherits HorizontalLayout {
     for t[i] in tints: Rectangle { width: measure + 8px; height: measure + 8px; border-radius: self.height / 2; border-width: i == now || k.has-focus ? 2px : 0px; border-color: C.accent;
         accessible-role: button; accessible-label: names[i]; accessible-action-default => { chosen(i); }
         Rectangle { width: measure; height: measure; border-radius: self.height / 2; background: t; }
-        TouchArea { mouse-cursor: pointer; clicked => { chosen(i); } }
+        dt := TouchArea { mouse-cursor: pointer; clicked => { chosen(i); } }
+        HintSpot { hint: names[i]; over: dt.has-hover; }
         k := FocusScope { focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { chosen(i); return accept; } return reject; } } }
 }
 export component Button inherits Rectangle {

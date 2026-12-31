@@ -317,6 +317,34 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
                 })
             })
         }
+        // The mouse still on an icon: after a moment its name shows. The names were always in the code, and for a long time nothing drew them.
+        "suggerimento" => {
+            use slint::{ComponentHandle, LogicalPosition, platform::WindowEvent};
+            f.window().dispatch_event(WindowEvent::PointerMoved {
+                position: LogicalPosition::new(f.get_leave_x(), f.get_leave_y()),
+            });
+            let f = f.as_weak();
+            slint::Timer::single_shot(Duration::from_millis(1500), move || {
+                if let Some(f) = f.upgrade() {
+                    println!("suggerimento: {}", f.get_hint_shown());
+                    if f.get_hint_shown() != tr!("Esci").as_str() {
+                        eprintln!("l'icona non dice che cosa fa");
+                        std::process::exit(1)
+                    }
+                }
+            })
+        }
+        // Signing out is asked twice; saying no the second time, one stays.
+        "uscita-doppia" => {
+            f.invoke_footer("esci".into());
+            f.set_question_open(false);
+            f.invoke_answer(true);
+            println!("seconda domanda: {}", f.get_question());
+            if !f.get_question_open() || f.get_question() != tr!("Confermi di nuovo?").as_str() {
+                eprintln!("l'uscita non chiede una seconda conferma");
+                std::process::exit(1)
+            }
+        }
         // An address touched in another program: a second Posta starts with the link, hands it over and leaves.
         "collegamento" => {
             let started = std::env::current_exe()

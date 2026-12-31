@@ -1,6 +1,6 @@
 // A page over the mail made of cards, described from Rust (src/sheet.rs): settings, mailboxes, calendar and the rest.
 import { C, T, I } from "theme.slint";
-import { Glyph, IconButton, Button, Field, Dots, Avatar } from "parts.slint";
+import { Glyph, IconButton, Button, Field, Dots, Avatar, HintSpot } from "parts.slint";
 import { NoticeCard, NoticeBox, NoticePlace } from "popup.slint";
 import { ScrollView } from "std-widgets.slint";
 
@@ -211,6 +211,7 @@ component SectionButton inherits Rectangle {
     height: 44px; border-radius: 16px; background: lit ? item.tint.with-alpha(C.dark ? 0.34 : 0.18) : t.has-hover ? C.above : transparent; animate background { duration: 160ms; }
     accessible-role: tab; accessible-label: item.caption; accessible-item-selected: lit; accessible-action-default => { run(); }
     t := TouchArea { mouse-cursor: pointer; clicked => { run(); } }
+    HintSpot { hint: item.caption; over: short && t.has-hover; }
     HorizontalLayout { padding-left: 7px; padding-right: short ? 7px : 14px; spacing: 11px;
         VerticalLayout { alignment: center; SectionIcon { item: root.item; big: 30px; } }
         if !short: Text { text: item.caption; font-size: 14.5px; font-weight: C.semi; color: lit ? C.caption : C.text2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; } }

@@ -1,5 +1,5 @@
-import { C, T, I } from "theme.slint";
-import { Glyph, IconButton, Button, Field, Avatar, MenuEntry, Splitter, Dots } from "parts.slint";
+import { C, T, I, UnderMouse } from "theme.slint";
+import { Glyph, IconButton, Button, Field, Avatar, MenuEntry, Splitter, Dots, HintSpot, HintLayer } from "parts.slint";
 import { ListView, ScrollView, Palette } from "std-widgets.slint";
 import { Sheet, Action, Piece, Meter, TabCard, SectionTab, CalendarItem, Day, Lock, G } from "sheet.slint";
 import { Notices, NoticeCard, NoticeLine } from "popup.slint";
@@ -10,13 +10,22 @@ export { C, T, I }
 export struct FolderEntry { variant: string, id: string, mail-folder: string, glyph: string, label: string, number: int, chosen: bool, red: bool, indent: int, tint: color, opened: bool,
     // Where it stands in the card of its mailbox: 0 none, 1 alone, 2 first, 3 in between, 4 last.
     card: int, fresh: bool, leaving: bool }
-export struct ListRow { key: string, who: string, subject-line: string, preview: string, data: string, how-many: int, is-read: bool, star: bool, answer: bool, /* Of one sent with the reading pixel: "no" or "yes", whether it was opened. */ opened: string, attachments: bool, draft: bool, suspicious: bool, initials: string, tint: color, photo: image, mailbox: color, logo: string, chosen: bool, marked: bool,
+export struct ListRow { key: string, who: string, subject-line: string, preview: string, data: string, how-many: int, is-read: bool, star: bool, answer: bool, /* Of one sent with the reading pixel: "no" or "yes", whether it was opened. */ opened: string, attachments: bool, draft: bool, suspicious: bool, initials: string, tint: color, photo: image, mailbox: color, mailbox-name: string, logo: string, chosen: bool, marked: bool,
     // On the first row of a group: which one, its name and how many.
     group: string, group-label: string, group-count: int, fresh: bool, leaving: bool }
 export struct ThreadEntry { key: string, who: string, a: string, data: string, preview: string, initials: string, tint: color, photo: image, is-read: bool }
 export struct PopupEntry { id: string, glyph: string, label: string, hint: string, red: bool, tick: bool, tint: color }
 export struct Notice { caption: string, action: string, /* A second button, before the main one. */ also: string }
 
+/** A small sign in a row. The mouse belongs to the row, which says where it is. */
+component Sign inherits VerticalLayout {
+    in property <string> glyph; in property <string> hint; in property <color> tint; in property <length> measure: 13px;
+    in property <bool> over; in property <length> mouse-x; in property <length> mouse-y;
+    alignment: center;
+    Rectangle { width: measure; height: measure;
+        Glyph { label: glyph; measure: root.measure; tint: root.tint; }
+        HintSpot { hint: root.hint; over: root.over && root.mouse-x >= self.absolute-position.x - 3px && root.mouse-x < self.absolute-position.x + self.width + 3px && root.mouse-y >= self.absolute-position.y - 3px && root.mouse-y < self.absolute-position.y + self.height + 3px; } }
+}
 component MailRow inherits Rectangle {
     in property <ListRow> r; in property <bool> choosing; in property <bool> many; in property <length> tall; in property <int> lines;
     property <length> head: r.group == "" ? 0px : 38px;
@@ -38,29 +47,30 @@ component MailRow inherits Rectangle {
             if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) { right(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
             if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left && self.has-hover) { open(e.modifiers.control); }
         } }
+    property <length> at-x: t.absolute-position.x + t.mouse-x; property <length> at-y: t.absolute-position.y + t.mouse-y;
     if !r.is-read: Rectangle { x: 6px; width: 7px; height: 7px; border-radius: 3.5px; background: C.accent; }
     HorizontalLayout {
         padding-left: 19px; padding-right: 14px; padding-top: 11px; padding-bottom: 11px; spacing: 13px;
         VerticalLayout { alignment: center;
-            if !r.marked: Avatar { initials: r.initials; tint: r.tint; photo: r.photo; TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
-            if r.marked: Rectangle { width: 40px; height: 40px; border-radius: 20px; background: C.full; Glyph { label: "i_done"; tint: white; } TouchArea { mouse-cursor: pointer; clicked => { mark(); } } }
+            if !r.marked: Avatar { initials: r.initials; tint: r.tint; photo: r.photo; at := TouchArea { mouse-cursor: pointer; clicked => { mark(); } } HintSpot { hint: T.t("Scegli"); over: at.has-hover; } }
+            if r.marked: Rectangle { width: 40px; height: 40px; border-radius: 20px; background: C.full; Glyph { label: "i_done"; tint: white; } dt := TouchArea { mouse-cursor: pointer; clicked => { mark(); } } HintSpot { hint: T.t("Scegli"); over: dt.has-hover; } }
         }
         VerticalLayout { spacing: 2px; alignment: center; horizontal-stretch: 1;
             HorizontalLayout { spacing: 6px;
                 if r.draft: Text { text: T.t("Bozza"); color: C.danger; font-weight: C.semi; font-size: 14px; }
                 Text { text: r.who; font-size: 15px; font-weight: r.is-read ? C.plain : C.strong; color: C.caption; overflow: elide; horizontal-stretch: 1; min-width: 20px; }
                 if r.how-many > 1: Text { text: r.how-many; font-size: 12px; color: C.muted; vertical-alignment: center; }
-                if r.opened != "": VerticalLayout { alignment: center; Glyph { label: r.opened == "yes" ? "i_eye" : "i_eye_off"; measure: 13px; tint: r.opened == "yes" ? C.accent : C.muted; } }
-                if r.answer: VerticalLayout { alignment: center; Glyph { label: "i_reply"; measure: 13px; tint: C.muted; } }
-                if r.attachments: VerticalLayout { alignment: center; Glyph { label: "i_attachment"; measure: 13px; tint: C.muted; } }
-                if r.star: VerticalLayout { alignment: center; Glyph { label: "i_star_full"; measure: 13px; tint: C.star; } }
+                if r.opened != "": Sign { glyph: r.opened == "yes" ? "i_eye" : "i_eye_off"; hint: r.opened == "yes" ? T.t("Probabilmente letta") : T.t("Non risulta aperta"); tint: r.opened == "yes" ? C.accent : C.muted; over: t.has-hover; mouse-x: at-x; mouse-y: at-y; }
+                if r.answer: Sign { glyph: "i_reply"; hint: T.t("Hai risposto"); tint: C.muted; over: t.has-hover; mouse-x: at-x; mouse-y: at-y; }
+                if r.attachments: Sign { glyph: "i_attachment"; hint: T.t("Con allegati"); tint: C.muted; over: t.has-hover; mouse-x: at-x; mouse-y: at-y; }
+                if r.star: Sign { glyph: "i_star_full"; hint: T.t("Contrassegnato"); tint: C.star; over: t.has-hover; mouse-x: at-x; mouse-y: at-y; }
                 Text { text: r.data; font-size: 12.5px; font-weight: r.is-read ? C.plain : C.semi; color: r.is-read ? C.muted : C.accent; vertical-alignment: center; }
             }
             HorizontalLayout { spacing: 6px;
-                if r.suspicious: VerticalLayout { alignment: center; Glyph { label: "i_shield_warning"; measure: 14px; tint: C.notification; } }
+                if r.suspicious: Sign { glyph: "i_shield_warning"; hint: T.t("Sembra spam"); measure: 14px; tint: C.notification; over: t.has-hover; mouse-x: at-x; mouse-y: at-y; }
                 Text { text: r.subject-line; font-size: 14.5px; font-weight: r.is-read ? C.plain : C.strong; color: C.caption; overflow: elide; horizontal-stretch: 1; min-width: 20px; }
                 // Whose mailbox it is, as on the site and on Android: the logo of its service, in its colour.
-                if many && r.logo != "": VerticalLayout { alignment: center; Glyph { label: r.logo; measure: 16px; tint: r.mailbox; } }
+                if many && r.logo != "": Sign { glyph: r.logo; hint: r.mailbox-name; measure: 16px; tint: r.mailbox; over: t.has-hover; mouse-x: at-x; mouse-y: at-y; }
             }
             if lines > 0: Text { text: r.preview; height: lines * 19px; font-size: 13.5px; color: C.muted; wrap: lines > 1 ? word-wrap : no-wrap; overflow: elide; min-width: 20px; }
         }
@@ -120,6 +130,8 @@ export component MainWindow inherits Window {
     in property <[PopupEntry]> menu; in-out property <bool> menu-is-open; in property <length> menu-x; in property <length> menu-y; callback chosen(string);
     in property <string> question; in property <string> question-text; in property <string> question-yes; in property <bool> question-danger; in-out property <bool> question-open; callback answer(bool);
     in property <Notice> notice; in-out property <bool> notice-open; callback notice-tap(); callback notice-also();
+    /** For the tests: the name of the icon now shown, and where the button to sign out is. */
+    out property <string> hint-shown: hints.shown ? UnderMouse.caption : ""; out property <length> leave-x: leave.absolute-position.x + leave.width / 2; out property <length> leave-y: leave.absolute-position.y + leave.height / 2;
     // Whether the computer itself is in the dark.
     out property <bool> pc-dark: Palette.color-scheme == ColorScheme.dark; callback pc-changed(); changed pc-dark => { pc-changed(); }
     callback icon-button(string, bool) -> bool;
@@ -230,7 +242,7 @@ export component MainWindow inherits Window {
                         Text { text: user-name; font-size: 13px; color: C.text2; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         IconButton { glyph: "i_mailboxes"; hint: T.t("Caselle"); run => { footer("caselle"); } }
                         IconButton { glyph: "i_settings"; hint: T.t("Impostazioni"); run => { footer("impostazioni"); } }
-                        IconButton { glyph: "i_leave"; hint: T.t("Esci"); run => { footer("esci"); } } }
+                        leave := IconButton { glyph: "i_leave"; hint: T.t("Esci"); run => { footer("esci"); } } }
                 } }
             Splitter { wide <=> menu-width; minimum: 190px; maximum: 340px; finished => { widths(); } }
             // list
@@ -285,7 +297,7 @@ export component MainWindow inherits Window {
                                     HorizontalLayout { padding-left: 10px; padding-right: 6px; spacing: 12px;
                                         VerticalLayout { alignment: center; if s.variant == "recente": Rectangle { width: 32px; height: 32px; Glyph { label: "i_clock"; measure: 17px; } } if s.variant != "recente": Avatar { measure: 32px; initials: s.initials; tint: s.tint; photo: s.photo; } }
                                         VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: s.caption; font-size: 14px; color: C.caption; overflow: elide; } if s.hint != "": Text { text: s.hint; font-size: 12px; color: C.muted; overflow: elide; } }
-                                        if s.variant == "recente": Rectangle { width: 34px; sx := TouchArea { mouse-cursor: pointer; clicked => { remove-recent(s.caption); } } Glyph { label: "i_close"; measure: 14px; tint: C.muted; } } } }
+                                        if s.variant == "recente": Rectangle { width: 34px; sx := TouchArea { mouse-cursor: pointer; clicked => { remove-recent(s.caption); } } HintSpot { hint: T.t("Togli dalle ricerche recenti"); over: sx.has-hover; } Glyph { label: "i_close"; measure: 14px; tint: C.muted; } } } }
                             } } } }
                 } }
             Splitter { gone: two; wide <=> list-width; minimum: 240px; maximum: max(240px, root.width - menu-w - 464px); finished => { widths(); } }
@@ -343,6 +355,10 @@ export component MainWindow inherits Window {
                 Text { text: question; font-size: 19px; font-weight: C.bold; letter-spacing: -0.19px; color: C.caption; wrap: word-wrap; }
                 Text { text: question-text; font-size: 14px; color: C.text2; wrap: word-wrap; }
                 HorizontalLayout { spacing: 10px; padding-top: 8px; Button { caption: T.t("Annulla"); primary: false; horizontal-stretch: 1; run => { question-open = false; answer(false); } } Button { caption: question-yes; red: question-danger; horizontal-stretch: 1; run => { question-open = false; answer(true); } } } } } }
+    hints := HintLayer { width: 100%; height: 100%;
+        place: screen + (sheet-open ? " sheet " + sheet-round : "") + (composing ? " writing" : "") + (opened ? " reading" : "") + (question-open ? " question" : "") + (menu-is-open ? " menu" : "");
+        web: mail-visible || editor-visible;
+        web-x: editor-visible ? editor-x : mail-x; web-y: editor-visible ? editor-y : mail-y; web-w: editor-visible ? editor-w : mail-w; web-h: editor-visible ? editor-h : mail-h; }
     // Nothing to see: it changes, so the whole window is painted again (`uncovered` in src/reading/page.rs).
     Rectangle { width: 100%; height: 100%; background: root.repaint ? #ffffff00 : #00000000; }
 }

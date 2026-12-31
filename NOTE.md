@@ -1,17 +1,15 @@
-Transparent notifications and wrong warnings
+Icons say what they do
 
-- **Notifications**: only the cards are seen, with the desktop behind them; the dark background around them is gone. On Linux it takes a desktop that mixes windows, as almost all do.
-- **"Wrong warning"** on the check of a message: Posta learns from it and warns less about similar ones. It can be taken back. It needs the server 1.36.
-- **"Not a newsletter"** teaches Posta from that message too.
+- **Icons without text**: keep the mouse on one for half a second and its name shows, everywhere in the program: menu, list, message, writing, settings and notifications. The signs next to a message and the colours too.
+- **Sign out** is asked twice, so a wrong click no longer takes you out.
 
 No function was removed.
 
 ---
 
-Avvisi trasparenti e avvisi sbagliati
+Le icone dicono che cosa fanno
 
-- **Avvisi sullo schermo**: si vedono solo i riquadri, con dietro la scrivania; lo sfondo scuro intorno non c'è più. Su Linux serve una scrivania che sappia mescolare le finestre, come quasi tutte.
-- **«Avviso sbagliato»** nel controllo di un messaggio: Posta ne impara e avvisa meno per quelli simili. Si può ritirare. Serve il server 1.36.
-- **«Non è una newsletter»** insegna a Posta anche da quel messaggio.
+- **Icone senza testo**: fermandoci sopra il mouse per mezzo secondo compare il nome, in tutto il programma: menu, elenco, messaggio, scrittura, impostazioni e avvisi. Anche i segni accanto a un messaggio e i colori.
+- **Esci** si conferma due volte: un clic sbagliato non fa più uscire.
 
 Nessuna funzione è stata tolta.

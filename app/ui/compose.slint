@@ -1,6 +1,6 @@
 // The message being written: the fields here, the text in a web view of its own placed over `testo-…` (src/write_down.rs).
 import { C, T, I } from "theme.slint";
-import { Glyph, IconButton, Button, Avatar } from "parts.slint";
+import { Glyph, IconButton, Button, Avatar, HintSpot } from "parts.slint";
 
 export struct Suggestion { variant: string, caption: string, hint: string, initials: string, tint: color, photo: image }
 export struct Chip { label: string, address: string, wrong: bool }
@@ -64,7 +64,8 @@ component Pick inherits Rectangle {
     in property <string> caption; in property <string> hint; in property <bool> still; callback run();
     height: 36px; border-radius: 12px; background: t.has-hover && !still ? C.above : C.veil; opacity: still ? 0.4 : 1;
     accessible-role: button; accessible-label: hint + ": " + caption; accessible-action-default => { run(); }
-    t := TouchArea { enabled: !still; mouse-cursor: pointer; clicked => { run(); } }
+    t := TouchArea { enabled: !still; mouse-cursor: pointer; clicked => { spot.quiet(); run(); } }
+    spot := HintSpot { hint: root.hint; over: t.has-hover; }
     f := FocusScope { enabled: !still; focus-on-click: false; key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { run(); return accept; } return reject; } }
     if f.has-focus: Rectangle { border-radius: parent.border-radius; border-width: 2px; border-color: C.accent; }
     HorizontalLayout { padding-left: 11px; padding-right: 7px; spacing: 3px;

@@ -323,17 +323,26 @@ impl App {
     pub(super) fn menu_command(self: &Rc<Self>, q: &str) {
         match q {
             "esci" => self.ask(&tr!("Esci"), &tr!("Uscire da Posta su questo computer?"), &tr!("Esci"), true, |a| {
-                let api = a.api.clone();
-                a.rt.spawn(async move {
-                    let _ = api.open("POST", "auth/logout", Body::Nothing, 10).await;
-                    then(|a| {
-                        a.store.set_sign_in(None);
-                        a.gone_out()
-                    })
-                });
+                a.ask(
+                    &tr!("Confermi di nuovo?"),
+                    &tr!("Su questo dispositivo non arriveranno più avvisi finché non rientri."),
+                    &tr!("Sì, esci"),
+                    true,
+                    App::sign_out,
+                )
             }),
             q => crate::more::open(self, q),
         }
+    }
+    fn sign_out(self: &Rc<Self>) {
+        let api = self.api.clone();
+        self.rt.spawn(async move {
+            let _ = api.open("POST", "auth/logout", Body::Nothing, 10).await;
+            then(|a| {
+                a.store.set_sign_in(None);
+                a.gone_out()
+            })
+        });
     }
     /// The server wants them all together, and gives them back as they are now. Only the walk through the screens sets one without waiting.
     #[cfg(debug_assertions)]

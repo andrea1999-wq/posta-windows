@@ -237,6 +237,7 @@ impl App {
                         tint: themes::tint_of(addr),
                         photo: picture.unwrap_or_default(),
                         mailbox: own.map_or(NOTHING, |c| themes::from_text(&c.color)),
+                        mailbox_name: own.map_or("", |c| c.name.as_str()).into(),
                         logo: own.map_or("", |c| c.logo.as_str()).into(),
                         chosen: opened.as_ref().is_some_and(|a| r.has(&a.lead.mail_ref)),
                         marked: marked.contains(&m.mail_ref),
@@ -380,9 +381,10 @@ impl App {
 
 #[cfg(test)]
 mod tests {
-    /// Asked for by the user: each row says whose mailbox it is with the logo of its service, not with a line of colour.
+    /// Asked for by the user: each row says whose mailbox it is with the logo of its service, not with a line of colour,
+    /// and its name when the mouse stays on it.
     #[test]
     fn rows_show_the_logo_of_their_mailbox() {
-        assert!(include_str!("../../../ui/mail.slint").contains("Glyph { label: r.logo;"))
+        assert!(include_str!("../../../ui/mail.slint").contains("Sign { glyph: r.logo; hint: r.mailbox-name;"))
     }
 }

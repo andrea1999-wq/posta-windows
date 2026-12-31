@@ -275,6 +275,10 @@
     "Marked as read: {0}",
     "Als gelesen markiert: {0}"
   ],
+  "Probabilmente letta": [
+    "Probably read",
+    "Wahrscheinlich gelesen"
+  ],
   "Uscire da Posta su questo computer?": [
     "Sign out of Posta on this computer?",
     "Auf diesem Computer von Posta abmelden?"

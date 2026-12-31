@@ -21,3 +21,14 @@ export global T {
 export global I {
     pure callback of(string) -> image;
 }
+/** The name of the icon under the mouse: `HintSpot` says it, `HintLayer` draws it (both in parts.slint). */
+export global UnderMouse {
+    in-out property <string> caption; in-out property <int> turn;
+    in-out property <length> left; in-out property <length> top; in-out property <length> wide; in-out property <length> tall;
+    public function over(name: string, at-x: length, at-y: length, w: length, h: length) -> int {
+        left = at-x; top = at-y; wide = w; tall = h; caption = name; turn += 1;
+        return turn;
+    }
+    /** Only if nobody came after: the mouse may already be on the next icon. */
+    public function out(mine: int) { if (mine == turn) { caption = ""; } }
+}
