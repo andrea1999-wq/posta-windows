@@ -1,7 +1,7 @@
 //! The settings. Those of Posta live on the server and apply everywhere; those under "Questo computer" stay here.
 use crate::{
     app::App,
-    assistants, lock,
+    assistants, lock, mail_links,
     mail_settings::{filters, reading, writing},
     notice_settings::notices_tab,
     sections, security as sic, server_sign_ins,
@@ -35,7 +35,10 @@ pub fn open(a: &Rc<App>, which: &str) {
         "firme" => crate::signatures::open(a),
         "risposte" => crate::replies::open(a),
         "trasferimenti" => crate::transfer::open(a),
-        "computer" => computer(a),
+        "computer" => {
+            computer(a);
+            mail_links::ask(a)
+        }
         "lettura" => {
             reading(a);
             ask(&[("api/pixel-allowed", "permessi"), ("api/image-domains", "domini")], reading)
@@ -263,7 +266,7 @@ fn list_look(a: &Rc<App>) {
 
 // ---- mail ----
 
-fn computer(a: &Rc<App>) {
+pub fn computer(a: &Rc<App>) {
     let i = a.store.load();
     let mut c = card(a, "computer");
     c.tab();
@@ -307,6 +310,8 @@ fn computer(a: &Rc<App>) {
             computer(a)
         },
     );
+    c.tab();
+    mail_links::choice(&mut c);
     c.tab();
     c.chosen(
         tr!("Disegno della finestra"),

@@ -1076,5 +1076,11 @@
   "Si apre in una finestra privata: l’account non resta nel browser.": ["It opens in a private window: the account doesn’t stay in the browser.", "Es öffnet sich ein privates Fenster: Das Konto bleibt nicht im Browser."],
   "Usa il browser normale": ["Use the normal browser", "Normalen Browser verwenden"],
   "Qui non si può aprire una finestra privata: ho usato il browser normale, e l’account può restare collegato lì.": ["A private window can’t be opened here: the normal browser was used, and the account may stay signed in there.", "Hier lässt sich kein privates Fenster öffnen: Es wurde der normale Browser verwendet, und das Konto bleibt dort vielleicht angemeldet."],
-  "Vale su tutti i tuoi dispositivi: computer, telefono e sito.": ["It applies on all your devices: computer, phone and website.", "Gilt auf allen deinen Geräten: Computer, Telefon und Website."]
+  "Vale su tutti i tuoi dispositivi: computer, telefono e sito.": ["It applies on all your devices: computer, phone and website.", "Gilt auf allen deinen Geräten: Computer, Telefon und Website."],
+  "Posta è il programma predefinito: un clic su un indirizzo email, in qualsiasi programma, apre un nuovo messaggio qui.": ["Posta is the default program: clicking an email address, in any program, opens a new message here.", "Posta ist das Standardprogramm: Ein Klick auf eine E-Mail-Adresse, in jedem Programm, öffnet hier eine neue Nachricht."],
+  "Con Posta come programma predefinito, un clic su un indirizzo email in qualsiasi programma apre un nuovo messaggio qui.": ["With Posta as the default program, clicking an email address in any program opens a new message here.", "Mit Posta als Standardprogramm öffnet ein Klick auf eine E-Mail-Adresse in jedem Programm hier eine neue Nachricht."],
+  "Si aprono le impostazioni di Windows: lì, accanto a MAILTO, scegli il programma.": ["The Windows settings open: there, next to MAILTO, choose the program.", "Es öffnen sich die Windows-Einstellungen: Wähle dort neben MAILTO das Programm aus."],
+  "Cambia programma": ["Change program", "Programm ändern"],
+  "Usa Posta come predefinito": ["Make Posta the default", "Posta als Standard verwenden"],
+  "Non riesco a cambiare il programma predefinito: {0}": ["The default program could not be changed: {0}", "Das Standardprogramm konnte nicht geändert werden: {0}"]
 }

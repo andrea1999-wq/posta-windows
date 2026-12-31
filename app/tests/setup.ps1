@@ -13,6 +13,11 @@ function Installa($cosa) { $p = Start-Process $File '/S' -PassThru; $null = $p.H
 Installa 'installazione'
 if ((Get-ItemProperty $k).DisplayVersion -ne $Versione) { throw 'versione registrata sbagliata' }
 Firmato "$d\Posta.exe"; Firmato "$d\Uninstall.exe"
+# Among the programs Windows proposes for the addresses touched elsewhere ("mailto:").
+$links = 'HKCU:\Software\Classes\Posta.mailto'; $apps = 'HKCU:\Software\RegisteredApplications'
+function Proposta { if (Test-Path $apps) { (Get-ItemProperty $apps).Posta } }
+if ((Get-ItemProperty "$links\shell\open\command").'(default)' -ne "`"$d\Posta.exe`" `"%1`"") { throw 'comando dei collegamenti sbagliato' }
+if (!(Proposta) -or (Get-ItemProperty "HKCU:\$(Proposta)\UrlAssociations").mailto -ne 'Posta.mailto') { throw 'Posta non è fra i programmi per i collegamenti' }
 Start-Sleep 12
 $q = Get-Process Posta -ErrorAction SilentlyContinue; if (!$q) { throw 'Posta non è rimasta accesa' }
 "accesa, $([int](($q | Measure-Object WorkingSet64 -Sum).Sum / 1MB)) MB"
@@ -23,7 +28,7 @@ Set-ItemProperty $run Posta "`"$d\Posta.exe`" --maximized"
 Installa 'reinstallazione'
 if ((Avvio) -notmatch '--maximized$') { throw "avvio col PC cambiato dall'aggiornamento: $((Avvio))" }
 Start-Sleep 5; if (!(Get-Process Posta -ErrorAction SilentlyContinue)) { throw 'Posta non si è riaperta' }
-function Via { Start-Process "$d\Uninstall.exe" '/S' -Wait; for ($i = 0; $i -lt 30 -and (Test-Path "$d\Posta.exe"); $i++) { Start-Sleep 1 }; if ((Test-Path "$d\Posta.exe") -or (Test-Path $k) -or (Test-Path $desktop) -or (Avvio)) { throw 'disinstallazione incompleta' } }
+function Via { Start-Process "$d\Uninstall.exe" '/S' -Wait; for ($i = 0; $i -lt 30 -and (Test-Path "$d\Posta.exe"); $i++) { Start-Sleep 1 }; if ((Test-Path "$d\Posta.exe") -or (Test-Path $k) -or (Test-Path $desktop) -or (Avvio) -or (Proposta) -or (Test-Path $links) -or (Test-Path 'HKCU:\Software\Posta')) { throw 'disinstallazione incompleta' } }
 Via
 # As a person would: "Installa", "Fine".
 New-Item -ItemType Directory -Force ../uscita/foto | Out-Null

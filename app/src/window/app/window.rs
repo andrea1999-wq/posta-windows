@@ -252,6 +252,7 @@ impl App {
         crate::pdf::follow(self);
         crate::composer::follow(self);
         crate::popups::follow(self);
+        crate::mail_links::follow(self);
         if crate::page::to_repaint() {
             f.set_repaint(!f.get_repaint())
         }

@@ -317,6 +317,19 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
                 })
             })
         }
+        // An address touched in another program: a second Posta starts with the link, hands it over and leaves.
+        "collegamento" => {
+            let started = std::env::current_exe()
+                .and_then(|p| std::process::Command::new(p).arg(arg).env_remove("POSTA_APP_PASSI").spawn());
+            println!("seconda Posta: {}", started.is_ok());
+        }
+        "collegato" => {
+            println!("oggetto dal collegamento: {}", f.get_s_subject());
+            if !crate::composer::is_open() || f.get_s_subject() != "Prova" {
+                eprintln!("il collegamento non apre un messaggio nuovo");
+                std::process::exit(1)
+            }
+        }
         "editore" => println!("editore: {} lettere", crate::composer::try_out()),
         // Pages shorter than the window once began above it, without their heading.
         "altro" => {

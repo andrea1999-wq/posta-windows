@@ -7,6 +7,9 @@ Unicode true
 !include nsDialogs.nsh
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Posta"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
+; The addresses touched in other programs ("mailto:"): src/window/mail_links.rs looks for this same name.
+!define LINKS "Software\Classes\Posta.mailto"
+!define ABILITIES "Software\Posta\Capabilities"
 Name "Posta"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\Posta"
@@ -76,6 +79,7 @@ Var StartupBox
 !insertmacro Testo COLPC "Start with the computer, to be told about new mail" "Avvia insieme al PC, per gli avvisi di posta nuova" "Mit dem Computer starten, um neue E-Mails zu melden"
 !insertmacro Testo DONE "Posta is ready" "Posta è pronta" "Posta ist bereit"
 !insertmacro Testo DONE_EXPLAIN "When you close the window, Posta stays next to the clock and tells you about new mail. To quit, use the menu of that icon." "Quando chiudi la finestra, Posta resta accanto all'orologio e ti avvisa della posta nuova. Per chiuderla del tutto usa il menu di quell'icona." "Wenn du das Fenster schließt, bleibt Posta neben der Uhr und meldet neue E-Mails. Zum Beenden nutze das Menü dieses Symbols."
+!insertmacro Testo WHATITIS "The mail of your Posta server" "La posta del tuo server Posta" "Die E-Mails deines Posta-Servers"
 !insertmacro Testo OPEN "Open Posta" "Apri Posta" "Posta öffnen"
 !insertmacro Testo SISTEMA "Posta needs 64-bit Windows 10 or 11." "Posta richiede Windows 10 o 11 a 64 bit." "Posta benötigt Windows 10 oder 11 mit 64 Bit."
 !insertmacro Testo PAGINE "Adding WebView2, the Microsoft component that displays pages…" "Aggiungo WebView2, il componente di Microsoft che mostra le pagine…" "WebView2 wird hinzugefügt, die Microsoft-Komponente zum Anzeigen von Seiten…"
@@ -135,6 +139,10 @@ FunctionEnd
   nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM Posta.exe /FI "USERNAME eq $1"'
   Pop $0
   Sleep 800
+!macroend
+; Windows reads again which programs open what (SHCNE_ASSOCCHANGED).
+!macro LinksChanged
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
 !macro CercaWebView
   ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
@@ -196,6 +204,17 @@ Section
   ${Else}
     DeleteRegValue HKCU "${RUN}" "Posta"
   ${EndIf}
+  ; Only a proposal: which program opens the addresses is chosen by the person, in the settings of Windows.
+  WriteRegStr HKCU "${LINKS}" "" "URL:Posta"
+  WriteRegStr HKCU "${LINKS}" "URL Protocol" ""
+  WriteRegStr HKCU "${LINKS}\DefaultIcon" "" '"$INSTDIR\Posta.exe",0'
+  WriteRegStr HKCU "${LINKS}\shell\open\command" "" '"$INSTDIR\Posta.exe" "%1"'
+  WriteRegStr HKCU "${ABILITIES}" "ApplicationName" "Posta"
+  WriteRegStr HKCU "${ABILITIES}" "ApplicationDescription" "$(WHATITIS)"
+  WriteRegStr HKCU "${ABILITIES}" "ApplicationIcon" '"$INSTDIR\Posta.exe",0'
+  WriteRegStr HKCU "${ABILITIES}\UrlAssociations" "mailto" "Posta.mailto"
+  WriteRegStr HKCU "Software\RegisteredApplications" "Posta" "${ABILITIES}"
+  !insertmacro LinksChanged
   WriteRegStr HKCU "${KEY}" "DisplayName" "Posta"
   WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${KEY}" "Publisher" "Posta"
@@ -236,6 +255,11 @@ Section Uninstall
   Delete "$DESKTOP\Posta.lnk"
   DeleteRegValue HKCU "${RUN}" "Posta"
   DeleteRegKey HKCU "Software\Classes\AppUserModelId\it.posta.app"
+  DeleteRegValue HKCU "Software\RegisteredApplications" "Posta"
+  DeleteRegKey HKCU "${ABILITIES}"
+  DeleteRegKey /ifempty HKCU "Software\Posta"
+  DeleteRegKey HKCU "${LINKS}"
+  !insertmacro LinksChanged
   DeleteRegKey HKCU "${KEY}"
   ; The sign-in stays on the computer only if one wants it to; the mail is on the server anyway.
   MessageBox MB_ICONQUESTION|MB_YESNO "$(ACCESSO)" /SD IDNO IDNO fine

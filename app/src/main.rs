@@ -55,6 +55,8 @@ mod kept;
 mod keyring;
 #[path = "window/lock.rs"]
 mod lock;
+#[path = "window/mail_links.rs"]
+mod mail_links;
 #[path = "settings/mail_settings.rs"]
 mod mail_settings;
 #[path = "mailboxes/mailboxes.rs"]
@@ -201,7 +203,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             e.code >= 128 || e.code == 3 || e.code == 9
         }));
     }
-    let hidden = std::env::args().any(|a| a == startup::HIDDEN || a == startup::HIDDEN_OLD);
+    // Not `args()`, which stops the program at a word that isn't proper text: a link comes from anywhere.
+    let words: Vec<String> = std::env::args_os().map(|w| w.to_string_lossy().into_owned()).collect();
+    let hidden = words.iter().any(|w| w == startup::HIDDEN || w == startup::HIDDEN_OLD);
+    let link = mail_links::given(&words);
     // Elsewhere with POSTA_APP_DATI: to try it without touching the real one.
     let elsewhere = std::env::var_os("POSTA_APP_DATI").map(std::path::PathBuf::from);
     let older = if elsewhere.is_none() { dirs::config_dir().map(|d| d.join("it.posta.app")) } else { None };
@@ -233,7 +238,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             themes::DENSER.store(true, std::sync::atomic::Ordering::Relaxed);
         }
     }
-    if startup::already_open(&dir) {
+    if startup::already_open(&dir, link.as_deref()) {
         return Ok(());
     }
     store.leave_older();
@@ -265,6 +270,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let f = f.clone();
                     app::then(move |a| composer::add(a, vec![f]))
                 }
+                // Back from the settings of the system, where the default program may have changed.
+                WindowEvent::Focused(true) => app::then(mail_links::ask),
                 _ => {}
             }
             EventResult::Propagate
@@ -276,10 +283,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         a.begin()
     }
     // With the computer: as chosen for that. Opened by hand: as chosen for this.
-    if std::env::args().any(|a| a == startup::LARGE) {
+    if words.iter().any(|w| w == startup::LARGE) {
         a.front_as(true)
     } else if !hidden {
         a.front()
+    }
+    if let Some(link) = link {
+        mail_links::open_when_ready(link)
     }
     notices::run(&a);
     a.rt.spawn(update::run(store));

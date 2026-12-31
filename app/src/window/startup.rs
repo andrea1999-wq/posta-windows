@@ -1,5 +1,5 @@
 //! Starting with the computer, and one Posta at a time.
-use crate::app::then;
+use crate::{app::then, mail_links};
 use std::{
     io::{Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
@@ -90,8 +90,8 @@ pub fn change(s: Start) -> std::io::Result<()> {
 }
 
 /// The one already open listens on a door of this computer only; which door and the word to say are in a file only the user
-/// can read. True: there was one, and it came to the front.
-pub fn already_open(dir: &Path) -> bool {
+/// can read. True: there was one, it came to the front and took the link this one was started with.
+pub fn already_open(dir: &Path, link: Option<&str>) -> bool {
     let f = dir.join("aperta");
     if let Some((port, word)) = std::fs::read_to_string(&f).ok().and_then(|s| {
         let (a, b) = s.split_once(' ')?;
@@ -100,7 +100,16 @@ pub fn already_open(dir: &Path) -> bool {
     {
         let _ = c.set_read_timeout(Some(Duration::from_secs(2)));
         let mut r = [0; 2];
+        // Windows lets only the program just started by a person come to the front: it leaves its turn to the other.
+        #[cfg(windows)]
+        unsafe {
+            use windows::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
+            let _ = AllowSetForegroundWindow(ASFW_ANY);
+        }
         if c.write_all(word.as_bytes()).is_ok() && c.read_exact(&mut r).is_ok() && &r == b"si" {
+            if let Some(link) = link {
+                let _ = c.write_all(link.as_bytes());
+            }
             return true;
         }
     }
@@ -113,19 +122,34 @@ pub fn already_open(dir: &Path) -> bool {
     }
     std::thread::spawn(move || {
         for c in l.incoming().flatten() {
-            if call(c, &word) {
-                then(|a| a.front())
+            if let Some(said) = call(c, &word) {
+                then(move |a| {
+                    a.front();
+                    if let Some(link) = mail_links::given(&[said]) {
+                        mail_links::open_when_ready(link)
+                    }
+                })
             }
         }
     });
     false
 }
-fn call(mut c: TcpStream, word: &str) -> bool {
+/// None: it doesn't know the word. Otherwise what it says after it, nothing if it only wants the window in front.
+fn call(mut c: TcpStream, word: &str) -> Option<String> {
     let _ = c.set_read_timeout(Some(Duration::from_secs(1)));
     let mut b = vec![0; word.len()];
-    c.read_exact(&mut b).is_ok()
+    let knows = c.read_exact(&mut b).is_ok()
         && b.iter().zip(word.as_bytes()).fold(0, |d, (x, y)| d | (x ^ y)) == 0
-        && c.write_all(b"si").is_ok()
+        && c.write_all(b"si").is_ok();
+    if !knows {
+        return None;
+    }
+    let mut said = vec![];
+    // Half a link is no link.
+    match c.take(mail_links::LONGEST as u64 + 1).read_to_end(&mut said) {
+        Ok(_) => Some(String::from_utf8_lossy(&said).into_owned()),
+        Err(_) => Some(String::new()),
+    }
 }
 
 #[cfg(test)]
@@ -161,12 +185,26 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         // Left there by one that crashed.
         std::fs::write(d.join("aperta"), "1 abc").unwrap();
-        assert!(!already_open(&d));
-        assert!(already_open(&d));
+        assert!(!already_open(&d, None));
+        assert!(already_open(&d, None));
         let port: u16 = std::fs::read_to_string(d.join("aperta")).unwrap().split(' ').next().unwrap().parse().unwrap();
         let mut c = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
         c.write_all(&[b'0'; 32]).unwrap();
         assert!(c.read_exact(&mut [0; 2]).is_err(), "senza la parola giusta non risponde");
         std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test]
+    fn a_link_goes_to_the_one_already_open() {
+        for link in ["", "mailto:ada@example.com?subject=Citt%C3%A0"] {
+            let door = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+            let port = door.local_addr().unwrap().port();
+            let open_one = std::thread::spawn(move || call(door.accept().unwrap().0, "parola"));
+            let d = crate::store::test_folder(&format!("link{}", link.len()));
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join("aperta"), format!("{port} parola")).unwrap();
+            assert!(already_open(&d, (!link.is_empty()).then_some(link)));
+            assert_eq!(open_one.join().unwrap().as_deref(), Some(link));
+            std::fs::remove_dir_all(d).unwrap();
+        }
     }
 }

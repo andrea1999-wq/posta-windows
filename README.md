@@ -47,6 +47,7 @@ A native app: it draws its own screens and gets only the data from your server. 
 | | |
 |---|---|
 | 🔔 **Notifications** | straight from your server, also with the window closed: it stays next to the clock and can start with the PC |
+| ✉️ **Email links** | Posta can be the default program: an address clicked anywhere opens a new message (Settings → This computer) |
 | 🔒 **Lock** | with Windows Hello, after five minutes without use (Windows only) |
 | 🔄 **Updates** | from this page, while its window is closed; it installs only what is signed with this project's key |
 | ✈️ **Without the server** | the messages of the last 90 days, encrypted on the PC, to read and search; how much space they take is in Settings → Reading |
@@ -129,6 +130,7 @@ Un'app nativa: disegna da sé le sue schermate e prende dal server solo i dati. 
 | | |
 |---|---|
 | 🔔 **Avvisi** | direttamente dal server, anche a finestra chiusa: resta vicino all'orologio e può partire con il PC |
+| ✉️ **Link agli indirizzi** | Posta può essere il programma predefinito: un clic su un indirizzo, ovunque, apre un nuovo messaggio (Impostazioni → Questo computer) |
 | 🔒 **Blocco** | con Windows Hello, dopo cinque minuti senza usarla (solo su Windows) |
 | 🔄 **Aggiornamenti** | da questa pagina, a finestra chiusa; installa solo ciò che è firmato con la chiave di questo progetto |
 | ✈️ **Senza server** | i messaggi degli ultimi 90 giorni, cifrati sul PC, da leggere e cercare; quanto spazio occupano si sceglie in Impostazioni → Lettura |
