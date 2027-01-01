@@ -1,15 +1,13 @@
-Open .ics files with Posta
+Product photos visible in the dark theme
 
-- **.ics files**: opened with Posta they show the event, and one click puts it in the calendar you choose. If it's already there, it's updated.
-- **Settings, This computer**: a button makes Posta the default for these files, next to the one for email addresses.
+- In the dark theme the product photos of some shops, Amazon among them, turned black on black and could not be seen. Now they show as they are.
 
-It needs a Posta server 1.38 or newer. No function was removed.
+No function was removed.
 
 ---
 
-I file .ics si aprono con Posta
+Le foto dei prodotti si vedono nel tema scuro
 
-- **File .ics**: aperti con Posta mostrano l'evento, e con un clic lo metti nel calendario che scegli. Se c'è già, si aggiorna.
-- **Impostazioni, Questo computer**: un pulsante fa di Posta il programma predefinito per questi file, accanto a quello per gli indirizzi email.
+- Nel tema scuro le foto dei prodotti di alcuni negozi, tra cui Amazon, diventavano nere su nero e non si vedevano. Ora si vedono come sono.
 
-Serve un server Posta 1.38 o più nuovo. Nessuna funzione è stata tolta.
+Nessuna funzione è stata tolta.

@@ -131,6 +131,11 @@ pub fn darken(color: &str, usage: Use, t: &Tints) -> String {
 static PROPERTY: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)(^|[;{\s])(color|-webkit-text-fill-color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left))?(?:-color)?|outline(?:-color)?|text-decoration(?:-color)?)(\s*:)([^;{}]+)").expect("proprietà")
 });
+/// Shops multiply product photos into their light box, to hide the white border, and undo it only in their own dark
+/// rules, which are switched off here: on a dark background the photo would turn black.
+static DARKENING_BLEND: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(^|[;{\s])(mix-blend-mode\s*:)\s*(?:multiply|darken|color-burn)\b").expect("fusione")
+});
 /// Whole words and hexadecimals; what is before and after is checked by hand (no look-around here).
 static PIECES: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)#[0-9a-z_-]+|(?:rgb|hsl)a?\([^()]*\)|[\w.-]+\(?").expect("pezzi"));
@@ -181,6 +186,7 @@ pub fn css(s: &str, t: &Tints) -> String {
             PIECES.replace_all(&c[4], |x: &Captures| darken(&x[0], usage, t))
         )
     });
+    let r = DARKENING_BLEND.replace_all(&r, "${1}${2}normal");
     TICK.replace_all(&r, |c: &Captures| {
         c[1].parse::<usize>().ok().and_then(|n| route.get(n)).copied().unwrap_or("").to_string()
     })
@@ -262,6 +268,17 @@ mod tests {
         assert_eq!(
             (darken("#0a3d91", Use::Bottom, &t()), darken("transparent", Use::Bottom, &t())),
             ("#0a3d91".into(), "transparent".into())
+        );
+    }
+    #[test]
+    fn a_product_photo_does_not_blend_into_the_dark() {
+        assert_eq!(
+            html("<img style=\"width:90px;mix-blend-mode: multiply\">", &t()),
+            "<img style=\"width:90px;mix-blend-mode:normal\">"
+        );
+        assert_eq!(
+            css(".a{mix-blend-mode:multiply!important}.b{mix-blend-mode:screen}", &t()),
+            ".a{mix-blend-mode:normal!important}.b{mix-blend-mode:screen}"
         );
     }
     #[test]
