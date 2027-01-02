@@ -411,6 +411,8 @@
   "{0} da leggere": "{0} unread",
   "Casella": "Mailbox",
   "Nessun messaggio trovato.": "No messages found.",
+  "Le date sono invertite: il primo giorno viene dopo l’ultimo.": "The dates are the wrong way round: the first day comes after the last.",
+  "Scambia le date": "Swap the dates",
   "Hai letto tutto.": "You’re all caught up.",
   "Qui non c’è niente.": "Nothing here.",
   "Segna tutti letti": "Mark all as read",

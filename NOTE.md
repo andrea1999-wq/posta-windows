@@ -1,13 +1,13 @@
-Product photos visible in the dark theme
+Dates the wrong way round are pointed out
 
-- In the dark theme the product photos of some shops, Amazon among them, turned black on black and could not be seen. Now they show as they are.
+- **Search**: with `after:` later than `before:` no message can match, and the list only said that nothing was found. Now it says that the dates are the wrong way round, with a button to swap them.
 
 No function was removed.
 
 ---
 
-Le foto dei prodotti si vedono nel tema scuro
+Le date invertite si vedono
 
-- Nel tema scuro le foto dei prodotti di alcuni negozi, tra cui Amazon, diventavano nere su nero e non si vedevano. Ora si vedono come sono.
+- **Ricerca**: con `dopo:` più avanti di `prima:` nessun messaggio può andare bene, e l'elenco diceva soltanto che non c'era niente. Ora dice che le date sono invertite, con un tasto per scambiarle.
 
 Nessuna funzione è stata tolta.

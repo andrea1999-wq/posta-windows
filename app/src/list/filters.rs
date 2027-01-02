@@ -104,6 +104,17 @@ impl Filter {
         format!("{} {}{v}", self.without(&HALFWAY.replace(q, "$1")), self.written(language)).trim().to_string()
     }
 }
+/// "dopo:" set to a day later than "prima:": no message can match.
+pub fn dates_reversed(q: &str) -> bool {
+    let day = |f: Filter| f.value(q).and_then(|d| crate::search::day_of(&d));
+    matches!((day(Filter::After), day(Filter::Before)), (Some(after), Some(before)) if after > before)
+}
+/// The same search with the two days exchanged.
+pub fn dates_swapped(q: &str, language: &str) -> String {
+    let day = |f: Filter| f.value(q).unwrap_or_default();
+    let q = Filter::After.with(q, language, &day(Filter::Before));
+    Filter::Before.with(&q, language, &day(Filter::After))
+}
 /// What is being typed, for the suggestions, and whether it's the person after "da:".
 pub fn typing(q: &str) -> (String, bool) {
     match PERSON.captures(q) {
@@ -209,6 +220,24 @@ mod tests {
             ),
             ("x casella:".into(), "x da:".into(), "da:anna mailbox:".into())
         );
+    }
+    #[test]
+    fn reversed_dates() {
+        for q in ["dopo:2027-01-02 prima:2027-01-01", "before:1/1/2027 luce after:2.1.27"] {
+            assert!(dates_reversed(q), "{q}")
+        }
+        for q in [
+            "dopo:2027-01-01 prima:2027-01-02",
+            "dopo:2027-01-01 prima:2027-01-01",
+            "dopo:2027-01-02",
+            "dopo:x prima:y",
+            "",
+        ] {
+            assert!(!dates_reversed(q), "{q}")
+        }
+        let swapped = dates_swapped("luce dopo:2027-01-02 prima:2027-01-01", "it");
+        assert_eq!(swapped, "luce dopo:2027-01-01 prima:2027-01-02");
+        assert!(!dates_reversed(&swapped));
     }
     #[test]
     fn recent_in_order() {

@@ -123,7 +123,7 @@ export component MainWindow inherits Window {
     in property <[ListRow]> rows; in property <string> heading; in property <string> away; in property <string> placeholder; in property <bool> upload; in property <bool> others; in property <bool> many; in property <bool> unread-only; in property <int> marked;
     callback open(int, bool); callback mark(int); callback row-context(int, length, length); callback more-rows(); callback reload(); callback only-unread(); callback mark-all-read(); callback write-down(); callback group(string);
     in-out property <string> search; in-out property <bool> search-open; in property <[Suggestion]> suggestions; in property <[PopupEntry]> filters;
-    callback searching(string); callback search-now(string); callback suggested(Suggestion); callback remove-recent(string); callback filter(string); callback close-search();
+    callback searching(string); callback search-now(string); callback suggested(Suggestion); callback remove-recent(string); callback filter(string); callback close-search(); in property <bool> dates-reversed; callback swap-dates();
     in property <bool> opened; in property <string> subject-line; in property <[ThreadEntry]> thread; in-out property <int> which; in property <bool> reading; in property <string> reading-error;
     callback show(int); callback command(string, length, length); callback group-action(string, string);
     // A menu or a question above everything.
@@ -286,7 +286,8 @@ export component MainWindow inherits Window {
                             scrolled => { if (others && !root.upload && -self.content-y + self.visible-height > self.content-height - 900px) { root.more-rows(); } } }
                         if rows.length == 0 && placeholder != "": VerticalLayout { alignment: center; spacing: 12px; padding: 30px;
                             HorizontalLayout { alignment: center; Glyph { label: search != "" ? "i_search" : "i_inbox"; measure: 40px; tint: C.muted; } }
-                            Text { text: placeholder; color: C.muted; font-size: 15px; horizontal-alignment: center; wrap: word-wrap; } }
+                            Text { text: placeholder; color: C.muted; font-size: 15px; horizontal-alignment: center; wrap: word-wrap; }
+                            if dates-reversed: HorizontalLayout { alignment: center; Button { caption: T.t("Scambia le date"); primary: false; run => { swap-dates(); } } } }
                         // Latest searches and contacts, over the list.
                         if search-open: Rectangle { background: C.surface;
                             TouchArea { }

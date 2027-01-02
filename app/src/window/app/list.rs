@@ -250,8 +250,11 @@ impl App {
                     }
                 })
                 .collect();
+            let reversed = filters::dates_reversed(&p.place.search);
             let placeholder = if !p.arrival {
                 String::new()
+            } else if reversed {
+                tr!("Le date sono invertite: il primo giorno viene dopo l’ultimo.")
             } else if !p.place.search.is_empty() {
                 tr!("Nessun messaggio trovato")
             } else if p.place.unread_only {
@@ -260,6 +263,7 @@ impl App {
                 tr!("Nessun messaggio")
             };
             self.f.set_placeholder(placeholder.into());
+            self.f.set_dates_reversed(reversed);
             self.f.set_others(p.cursor.is_some());
             self.f.set_unread_only(p.place.unread_only);
             self.f.set_marked(marked.len() as i32);

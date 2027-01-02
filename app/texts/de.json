@@ -411,6 +411,8 @@
   "{0} da leggere": "{0} ungelesen",
   "Casella": "Postfach",
   "Nessun messaggio trovato.": "Keine Nachrichten gefunden.",
+  "Le date sono invertite: il primo giorno viene dopo l’ultimo.": "Die Daten sind vertauscht: Der erste Tag liegt nach dem letzten.",
+  "Scambia le date": "Daten tauschen",
   "Hai letto tutto.": "Alles gelesen.",
   "Qui non c’è niente.": "Hier ist nichts.",
   "Segna tutti letti": "Alle als gelesen markieren",

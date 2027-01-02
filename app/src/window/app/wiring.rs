@@ -253,6 +253,12 @@ impl App {
         });
         f.on_filter(|id| with(|a| a.filter(&id)));
         f.on_close_search(|| with(|a| a.close_search()));
+        f.on_swap_dates(|| {
+            with(|a| {
+                let t = filters::dates_swapped(&a.p.borrow().place.search, language::current());
+                a.search(&t, false)
+            })
+        });
         f.on_show(|n| with(|a| a.show(n, None)));
         f.on_command(|id, x, y| with(|a| a.open_command(&id, x, y)));
         f.on_chosen(|id| {

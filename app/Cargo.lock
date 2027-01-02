@@ -4449,7 +4449,7 @@ dependencies = [
 
 [[package]]
 name = "posta-app"
-version = "1.33.1"
+version = "1.34.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
