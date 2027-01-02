@@ -131,9 +131,10 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
             f.set_way_kind(arg.parse().unwrap_or(0))
         }
         "rete" => {
-            crate::sheet::clear("via indirizzo");
+            // Opening starts from nothing, so the choice comes after. Nothing is filled in: the page says what is missing.
+            crate::way_settings::open(a);
             crate::sheet::set_typed("via tipo", arg);
-            crate::way_settings::open(a)
+            crate::way_settings::test(a)
         }
         "proxy" => {
             crate::way_settings::open(a);
