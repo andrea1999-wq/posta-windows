@@ -16,6 +16,8 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"runtime"
+	"slices"
 	"sync"
 	"time"
 )
@@ -122,6 +124,9 @@ func main() {
 	d := Door{user: secret(), word: secret(), tunnel: t}
 	say(Said{Port: door.Addr().(*net.TCPAddr).Port, User: d.user, Word: d.word, State: "wait"})
 	go d.serve(door)
+	if runtime.GOOS != "android" {
+		go watch(t)
+	}
 	for in.Scan() {
 		var c struct {
 			Do string `json:"do"`
@@ -134,6 +139,32 @@ func main() {
 	time.AfterFunc(3*time.Second, func() { os.Exit(0) })
 	door.Close()
 	t.Close()
+}
+
+// The computer went to another network, or has just woken up. On Android Posta says it: the system tells her.
+func watch(t Tunnel) {
+	here := func() []string {
+		l, _ := net.InterfaceAddrs()
+		var s []string
+		for _, a := range l {
+			if p, err := netip.ParsePrefix(a.String()); err == nil && p.Addr().IsGlobalUnicast() {
+				s = append(s, p.String())
+			}
+		}
+		slices.Sort(s)
+		return s
+	}
+	was, at := here(), time.Now().Round(0)
+	for {
+		time.Sleep(5 * time.Second)
+		now, clock := here(), time.Now().Round(0)
+		if len(now) > 0 && !slices.Equal(now, was) || clock.Sub(at) > 30*time.Second {
+			t.Moved()
+		}
+		if at = clock; len(now) > 0 {
+			was = now
+		}
+	}
 }
 
 func off(err error) Said {

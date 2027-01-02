@@ -1,11 +1,11 @@
 #!/bin/bash
-# Builds posta-tunnel into out/<target>/. Usage: tunnel/build.sh linux|windows|android|android-emulator
+# Builds posta-tunnel into out/<target>/. Usage: tunnel/build.sh linux|windows|android|android-arm|android-emulator
 # The cores are those of OpenVPN and ZeroTier, from their own repositories at a fixed point: they are compiled here, without
 # the parts of ZeroTier that aren't free (nonfree/). Needs Go, cmake and, for the target, a C++ compiler: llvm-mingw in the
 # PATH for Windows, ANDROID_NDK_HOME for Android. What is compiled stays in $TUNNEL_BUILD and isn't done again.
 set -euo pipefail
 cd "$(dirname "$0")"; here=$PWD
-target=${1:?linux|windows|android|android-emulator}
+target=${1:?linux|windows|android|android-arm|android-emulator}
 work=${TUNNEL_BUILD:-$here/build}; mkdir -p "$work"; work=$(cd "$work" && pwd)
 . ./versions.sh
 get() { # folder repository commit
@@ -28,9 +28,11 @@ case $target in
     opt="-O2 -ffunction-sections -fdata-sections"
     defs="-D_WIN32_WINNT=0x0A00 -DTAP_WIN_COMPONENT_ID=tap0901 -DASIO_DISABLE_LOCAL_SOCKETS -DWIN32_LEAN_AND_MEAN -DNOMINMAX"
     std="-static -lc++ -lunwind -lfwpuclnt -liphlpapi -lwininet -lsetupapi -lrpcrt4 -lwtsapi32 -lwinmm -lole32 -lshell32 -ladvapi32 -lcrypt32 -lws2_32 -lwsock32 -lbcrypt -lshlwapi";;
-  android|android-emulator)
+  android|android-arm|android-emulator)
     b=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin; export PATH=$b:$PATH ANDROID_NDK_ROOT=$ANDROID_NDK_HOME AR=llvm-ar RANLIB=llvm-ranlib GOOS=android
-    if [ $target = android ]; then h=aarch64-linux-android29; ssl=android-arm64; export GOARCH=arm64; else h=x86_64-linux-android29; ssl=android-x86_64; export GOARCH=amd64; fi
+    if [ $target = android ]; then h=aarch64-linux-android29; ssl=android-arm64; export GOARCH=arm64
+    elif [ $target = android-arm ]; then h=armv7a-linux-androideabi29; ssl=android-arm; export GOARCH=arm GOARM=7
+    else h=x86_64-linux-android29; ssl=android-x86_64; export GOARCH=amd64; fi
     export CC=$h-clang CXX=$h-clang++; std="-static-libstdc++ -llog"; ldflags="$ldflags -Wl,-z,max-page-size=16384"; exe=libposta-tunnel.so;;
   *) echo "Unknown: $target"; exit 1;;
 esac
@@ -67,10 +69,9 @@ cxx -w -DASIO_STANDALONE -DUSE_ASIO -DUSE_OPENSSL -DHAVE_LZ4 -DOPENVPN_EXTERNAL_
 cxx -w -DASIO_STANDALONE -DUSE_ASIO -DUSE_OPENSSL -DHAVE_LZ4 -DNDEBUG -I"$src/openvpn3" -I"$asio" -I"$src/fmt/include" -I"$src/lz4/lib" -I"$inc" -I"$src/openssl/include" -c "$src/openvpn3/openvpn/crypto/data_epoch.cpp" -o "$o/obj/epoch.o"
 rm -f "$lib/libshim.a"; $AR rcs "$lib/libshim.a" "$o/obj/ztc.o" "$o/obj/ovpnc.o" "$o/obj/epoch.o"
 
-[ -f go.sum ] || go mod tidy # only while the libraries are being chosen
 mkdir -p "out/$target"
 export CGO_ENABLED=1 CGO_LDFLAGS_ALLOW='.*' CGO_LDFLAGS="-L$lib -lshim -lztcore -lssl -lcrypto -lparts $ldflags $std"
-[ "$target" != linux ] || [ -n "${NO_TESTS:-}" ] || go test ./...
+[ "$target" != linux ] || [ -n "${NO_TESTS:-}" ] || go vet . && go test -v ./...
 x=(); [ "$target" != windows ] || x=(-H=windowsgui)
 go build -trimpath -buildvcs=false -ldflags "-s -w -linkmode=external ${x[*]:-}" -o "out/$target/$exe" .
 ls -l "out/$target"

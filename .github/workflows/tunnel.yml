@@ -6,7 +6,7 @@ on:
 permissions: { contents: read }
 jobs:
   build:
-    strategy: { fail-fast: false, matrix: { target: [linux, windows, android, android-emulator] } }
+    strategy: { fail-fast: false, matrix: { target: [linux, windows, android, android-arm, android-emulator] } }
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     env: { TUNNEL_BUILD: "${{ github.workspace }}/../tunnel-build" }
@@ -25,9 +25,6 @@ jobs:
       - if: matrix.target == 'windows'
         run: scripts/strumenti.sh compilatore
       - run: tunnel/build.sh ${{ matrix.target }}
-      - if: always() && matrix.target == 'linux'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: modules, path: "tunnel/go.*", retention-days: 3 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "tunnel-${{ matrix.target }}", path: "tunnel/out/${{ matrix.target }}", retention-days: 7, if-no-files-found: error }
   real:
