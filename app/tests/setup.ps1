@@ -13,9 +13,10 @@ function Install($step) { $p = Start-Process $File '/S' -PassThru; $null = $p.Ha
 Install 'installazione'
 if ((Get-ItemProperty $k).DisplayVersion -ne $Version) { throw 'versione registrata sbagliata' }
 Assert-Signed "$d\Posta.exe"; Assert-Signed "$d\Uninstall.exe"; Assert-Signed "$d\posta-tunnel.exe"
-# The private networks start here too: with a wrong file the engine says so.
+# The private networks start here too: with a wrong file the engine says so, and ends with 1, which isn't this script's.
 $said = '{"kind":"openvpn","config":"no"}' | & "$d\posta-tunnel.exe" | Out-String
 if ($said -notmatch '"why":"config"') { throw "posta-tunnel non parla: $said" }
+$global:LASTEXITCODE = 0
 # Among the programs Windows proposes for the addresses touched elsewhere ("mailto:").
 $links = 'HKCU:\Software\Classes\Posta.mailto'; $apps = 'HKCU:\Software\RegisteredApplications'
 function Proposal { if (Test-Path $apps) { (Get-ItemProperty $apps).Posta } }

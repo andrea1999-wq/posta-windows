@@ -14,8 +14,8 @@ if sh packaging/linux/install.sh "$k" "$f" 0000; then echo "installed without be
 sh packaging/linux/install.sh "$k" "$f" "$(sha256sum "$f" | cut -d' ' -f1)"
 [ "$(cat /usr/lib/posta-app/kind)" = "$k" ] && [ -x /usr/lib/posta-app/install ] && [ -s /usr/share/polkit-1/actions/it.posta.app.policy ]
 if ldd /usr/bin/Posta | grep "not found"; then exit 1; fi
-# The private networks start here too: with a wrong file the engine says so.
-speaks() { echo '{"kind":"openvpn","config":"no"}' | "$1" | grep -q '"why":"config"'; }
+# The private networks start here too: with a wrong file the engine says so, and ends with 1.
+speaks() { { echo '{"kind":"openvpn","config":"no"}' | "$1" || true; } | grep -q '"why":"config"'; }
 speaks /usr/lib/posta-app/posta-tunnel
 tools > /dev/null
 desktop-file-validate /usr/share/applications/posta-app.desktop && grep -q '^Exec=Posta %u$' /usr/share/applications/posta-app.desktop && grep -q '^MimeType=x-scheme-handler/mailto;text/calendar;$' /usr/share/applications/posta-app.desktop && [ -s /usr/share/metainfo/it.posta.app.metainfo.xml ]
