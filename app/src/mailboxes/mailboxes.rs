@@ -313,6 +313,7 @@ fn brand(id: &str) -> &'static str {
         "freenet" => "m_freenet",
         "ionos" | "ionosde" => "m_ionos",
         "mailbox" => "m_mailbox",
+        "postecert" | "postecertifica" => "m_postecert",
         "posteo" => "m_posteo",
         "strato" => "m_strato",
         "tonline" => "m_tonline",

@@ -79,6 +79,9 @@ const S: &str = "starttls";
 pub fn all(sign_ins: &[String]) -> Vec<Provider> {
     let app = tr!("Serve una password per le app.");
     let imap = tr!("Prima va acceso l’accesso IMAP nelle impostazioni della casella, sul sito.");
+    let poste = tr!(
+        "Serve la “password per client”, non quella del sito: si crea nella dashboard della PEC, in “Password per accesso da client”. Dopo 90 giorni va rifatta."
+    );
     let l = vec![
         Provider {
             copy: false,
@@ -239,6 +242,26 @@ pub fn all(sign_ins: &[String]) -> Vec<Provider> {
             ("imap.mailbox.org", 993, T),
             ("smtp.mailbox.org", 465, T),
         ),
+        Provider {
+            hint: poste.clone(),
+            ..provider(
+                "postecert",
+                "Poste PEC (postecert.it)",
+                &["postecert.it", "ecp.postecert.it", "postemail.postecert.it", "pcert.postecert.it"],
+                ("mail.postecert.it", 993, T),
+                ("mail.postecert.it", 465, T),
+            )
+        },
+        Provider {
+            hint: poste,
+            ..provider(
+                "postecertifica",
+                "Poste PEC (postecertifica.it)",
+                &["postecertifica.it"],
+                ("mail.postecertifica.it", 993, T),
+                ("mail.postecertifica.it", 465, T),
+            )
+        },
         provider(
             "posteo",
             "Posteo",
@@ -374,6 +397,11 @@ mod tests {
                 && of_server(&l, "imap.gmx.net").unwrap().id == "gmx"
                 && of_server(&l, "nonlive.com").is_none()
         );
+        for d in ["postecert.it", "postecertifica.it"] {
+            let f = of_address(&l, &format!("a@{d}")).unwrap();
+            assert_eq!(f.imap.unwrap(), (format!("mail.{d}").as_str(), 993, T));
+            assert!(f.smtp.unwrap().1 == 465 && !f.hint.is_empty());
+        }
         // Google signs in from its site, Microsoft isn't set up here.
         let x = |id: &str| l.iter().find(|f| f.id == id).unwrap();
         assert!(
