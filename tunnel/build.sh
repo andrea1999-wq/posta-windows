@@ -60,8 +60,10 @@ if [ ! -f "$lib/libztcore.a" ]; then
   $AR rcs "$lib/libztcore.a" "$o"/obj/zt/*.o
 fi
 "$CXX" -std=c++17 $opt $defs -w -include cmath -I"$src/zerotier/node" -I"$src/zerotier/ext/prometheus-cpp-lite-1.0/core/include" -I"$src/zerotier/ext/prometheus-cpp-lite-1.0/simpleapi/include" -I"$src/zerotier/ext/prometheus-cpp-lite-1.0/3rdparty/http-client-lite/include" -iquote "$here/zt" -c zt/zt.cpp -o "$o/obj/ztc.o"
+# Only this one: next to it there are others with the names of the system's.
+mkdir -p "$o/tap"; cp "$src/tap-windows/src/tap-windows.h" "$o/tap"
 inc=$o/openssl/include; asio=$src/asio/include; [ -d "$asio" ] || asio=$src/asio/asio/include
-cxx -w -DASIO_STANDALONE -DUSE_ASIO -DUSE_OPENSSL -DHAVE_LZ4 -DOPENVPN_EXTERNAL_TUN_FACTORY -DNDEBUG -I"$src/openvpn3" -I"$asio" -I"$src/fmt/include" -I"$src/lz4/lib" -I"$inc" -I"$src/openssl/include" -I"$src/tap-windows/src" -iquote "$here/ovpn" -c ovpn/ovpn.cpp -o "$o/obj/ovpnc.o"
+cxx -w -DASIO_STANDALONE -DUSE_ASIO -DUSE_OPENSSL -DHAVE_LZ4 -DOPENVPN_EXTERNAL_TUN_FACTORY -DNDEBUG -I"$src/openvpn3" -I"$asio" -I"$src/fmt/include" -I"$src/lz4/lib" -I"$inc" -I"$src/openssl/include" -I"$o/tap" -iquote "$here/ovpn" -c ovpn/ovpn.cpp -o "$o/obj/ovpnc.o"
 cxx -w -DASIO_STANDALONE -DUSE_ASIO -DUSE_OPENSSL -DHAVE_LZ4 -DNDEBUG -I"$src/openvpn3" -I"$asio" -I"$src/fmt/include" -I"$src/lz4/lib" -I"$inc" -I"$src/openssl/include" -c "$src/openvpn3/openvpn/crypto/data_epoch.cpp" -o "$o/obj/epoch.o"
 rm -f "$lib/libshim.a"; $AR rcs "$lib/libshim.a" "$o/obj/ztc.o" "$o/obj/ovpnc.o" "$o/obj/epoch.o"
 
