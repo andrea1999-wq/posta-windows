@@ -51,7 +51,7 @@ pub fn card(a: &Rc<App>, c: &mut Card) {
         tr!("Posta può raggiungerlo con un proxy, WireGuard, OpenVPN o ZeroTier.")
     });
     if let Some((how, _)) = tunnel::now(&now) {
-        c.caption(how)
+        c.caption(how);
     }
     c.icon_button("tasto2", "", tr!("Impostazioni proxy / VPN"), open);
 }
@@ -150,7 +150,7 @@ fn private_fields(a: &Rc<App>, c: &mut Card, kind: usize, place: &str, user: &st
         return;
     }
     if !place.is_empty() {
-        c.caption(tr!("File scelto: {0}", place))
+        c.caption(tr!("File scelto: {0}", place));
     }
     let choose = if kind == WIREGUARD { tr!("Scegli il file .conf") } else { tr!("Scegli il file .ovpn") };
     c.icon_button("tasto2", "", choose, move |a| {
@@ -174,7 +174,7 @@ fn private_fields(a: &Rc<App>, c: &mut Card, kind: usize, place: &str, user: &st
     }
 }
 /// The name and the text of the file with the private network; nothing happens if none is chosen.
-fn choose_file(a: &Rc<App>, kind: usize, f: impl FnOnce(&Rc<App>, Result<(String, String), String>) + 'static) {
+fn choose_file(a: &Rc<App>, kind: usize, f: impl FnOnce(&Rc<App>, Result<(String, String), String>) + Send + 'static) {
     let ending: &[&str] = if kind == WIREGUARD { &["conf"] } else { &["ovpn", "conf"] };
     a.run(
         async move {

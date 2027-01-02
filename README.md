@@ -51,8 +51,9 @@ A native app: it draws its own screens and gets only the data from your server. 
 | 🔒 **Lock** | with Windows Hello, after five minutes without use (Windows only) |
 | 🔄 **Updates** | from this page, while its window is closed; it installs only what is signed with this project's key |
 | ✈️ **Without the server** | the messages of the last 90 days, encrypted on the PC, to read and search; how much space they take is in Settings → Reading |
+| 🌐 **Private networks** | WireGuard, OpenVPN, ZeroTier or a proxy inside the app, for a server closed to the internet: nothing else to install, and only Posta goes through it ([how](tunnel/README.md)) |
 | 🛡️ **Private** | no address, account or key inside; a self-made certificate is accepted only after you compare its fingerprint |
-| 🪶 **Small** | Rust with Slint: the Windows installer is about 8 MB. The system's web component (WebView2, WebKitGTK) only shows the text of the messages, with scripts turned off |
+| 🪶 **Small** | Rust with Slint. The system's web component (WebView2, WebKitGTK) only shows the text of the messages, with scripts turned off |
 
 ## Building your own
 
@@ -61,6 +62,7 @@ On Linux, with Node, Rust, a JDK 21 (`JAVA_HOME`, only to sign the installer) an
 
     scripts/strumenti.sh compilatore   # llvm-mingw, then follow the line it prints
     scripts/strumenti.sh firma         # Jsign
+    tunnel/build.sh windows            # the private networks, with Go; "linux" for Linux
     node scripts/windows.mjs           # uscita/Posta-…-setup.exe
     node scripts/linux.mjs             # uscita/: AppImage, deb, rpm, Arch
 
@@ -134,8 +136,9 @@ Un'app nativa: disegna da sé le sue schermate e prende dal server solo i dati. 
 | 🔒 **Blocco** | con Windows Hello, dopo cinque minuti senza usarla (solo su Windows) |
 | 🔄 **Aggiornamenti** | da questa pagina, a finestra chiusa; installa solo ciò che è firmato con la chiave di questo progetto |
 | ✈️ **Senza server** | i messaggi degli ultimi 90 giorni, cifrati sul PC, da leggere e cercare; quanto spazio occupano si sceglie in Impostazioni → Lettura |
+| 🌐 **Reti private** | WireGuard, OpenVPN, ZeroTier o un proxy dentro l'app, per un server chiuso a internet: niente altro da installare, e ci passa solo Posta ([come](tunnel/README.md)) |
 | 🛡️ **Privata** | dentro non ci sono indirizzi, account né chiavi; un certificato fatto in casa si accetta solo dopo averne confrontato l'impronta |
-| 🪶 **Piccola** | Rust con Slint: l'installer per Windows pesa circa 8 MB. Il componente web del sistema (WebView2, WebKitGTK) mostra solo il testo dei messaggi, con i programmi spenti |
+| 🪶 **Piccola** | Rust con Slint. Il componente web del sistema (WebView2, WebKitGTK) mostra solo il testo dei messaggi, con i programmi spenti |
 
 ## Compilarla da sé
 
@@ -144,6 +147,7 @@ Su Linux, con Node, Rust, un JDK 21 (`JAVA_HOME`, solo per firmare l'installer) 
 
     scripts/strumenti.sh compilatore   # llvm-mingw, poi si segue la riga che scrive
     scripts/strumenti.sh firma         # Jsign
+    tunnel/build.sh windows            # le reti private, con Go; "linux" per Linux
     node scripts/windows.mjs           # uscita/Posta-…-setup.exe
     node scripts/linux.mjs             # uscita/: AppImage, deb, rpm, Arch
 
