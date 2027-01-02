@@ -208,7 +208,7 @@ struct Secrets {
     #[serde(rename = "gettone")]
     token: Option<String>,
     /** Of the proxy towards the server. */
-    #[serde(rename = "via")]
+    #[serde(rename = "via", skip_serializing_if = "Option::is_none")]
     proxy: Option<String>,
 }
 

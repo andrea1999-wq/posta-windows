@@ -225,7 +225,6 @@ mod tests {
             let mut b = vec![0; n];
             c.read_exact(&mut b).map(|()| b)
         };
-        let target;
         if kind == 1 {
             let mut b = vec![];
             while !b.ends_with(b"\r\n\r\n") {
@@ -236,7 +235,8 @@ mod tests {
             if !t.lines().any(|r| r.to_lowercase().starts_with("proxy-authorization:") && r.ends_with(&right)) {
                 return c.write_all(b"HTTP/1.1 407 No\r\nContent-Length: 0\r\n\r\n");
             }
-            target = t.split(' ').nth(1).unwrap_or("").to_string();
+            let target = t.split(' ').nth(1).unwrap_or("").to_string();
+            list.lock().unwrap().push(target);
             c.write_all(if to.is_some() { b"HTTP/1.1 200 Ok\r\n\r\n" } else { b"HTTP/1.1 502 No\r\n\r\n" })?;
         } else {
             let n = take(2)?[1];
@@ -265,14 +265,17 @@ mod tests {
             assert_eq!(h[3], 3, "il nome, non un indirizzo");
             let name = take(h[4] as usize)?;
             let door = take(2)?;
-            target = format!("{}:{}", String::from_utf8_lossy(&name), u16::from_be_bytes([door[0], door[1]]));
+            let target = format!("{}:{}", String::from_utf8_lossy(&name), u16::from_be_bytes([door[0], door[1]]));
+            list.lock().unwrap().push(target);
             c.write_all(&[5, if to.is_some() { 0 } else { 4 }, 0, 1, 0, 0, 0, 0, 0, 0])?;
         }
-        list.lock().unwrap().push(target);
         let Some(to) = to else { return Ok(()) };
         let mut s = Plain::connect(("127.0.0.1", to))?;
         let (mut a, mut b) = (c.try_clone()?, s.try_clone()?);
-        std::thread::spawn(move || io::copy(&mut a, &mut b));
+        std::thread::spawn(move || {
+            let _ = io::copy(&mut a, &mut b);
+            b.shutdown(std::net::Shutdown::Write)
+        });
         io::copy(&mut s, &mut c)?;
         c.shutdown(std::net::Shutdown::Both)
     }
@@ -282,12 +285,12 @@ mod tests {
         let port = l.local_addr().unwrap().port();
         std::thread::spawn(move || {
             for mut c in l.incoming().flatten() {
-                let mut b = [0; 4096];
-                let _ = c.read(&mut b);
-                let t = r#"{"password":true,"registration":false}"#;
-                let _ = c.write_all(
-                    format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{t}", t.len()).as_bytes(),
-                );
+                std::thread::spawn(move || {
+                    let _ = c.read(&mut [0; 4096]);
+                    let t = r#"{"password":true,"registration":false}"#;
+                    let head = format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", t.len());
+                    c.write_all([head.as_bytes(), t.as_bytes()].concat().as_slice())
+                });
             }
         });
         port
