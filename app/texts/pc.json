@@ -1111,9 +1111,21 @@
     "Can’t open the file: {0}",
     "Die Datei lässt sich nicht öffnen: {0}"
   ],
-  "Come si arriva al server": [
-    "How to reach the server",
-    "Weg zum Server"
+  "Non vuoi esporre il server su internet?": [
+    "Don’t want to expose the server to the internet?",
+    "Soll der Server nicht im Internet erreichbar sein?"
+  ],
+  "Impostazioni proxy / VPN": [
+    "Proxy / VPN settings",
+    "Proxy- / VPN-Einstellungen"
+  ],
+  "Posta può raggiungerlo con un proxy della tua rete.": [
+    "Posta can reach it through a proxy on your network.",
+    "Posta kann ihn über einen Proxy in deinem Netz erreichen."
+  ],
+  "In uso: {0}": [
+    "In use: {0}",
+    "In Verwendung: {0}"
   ],
   "Diretto": [
     "Direct",

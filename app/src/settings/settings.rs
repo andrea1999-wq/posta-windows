@@ -337,7 +337,7 @@ pub fn computer(a: &Rc<App>) {
             },
         );
     }
-    crate::way_settings::card(a, &mut c, computer);
+    crate::way_settings::card(a, &mut c);
     c.tab();
     c.heading(tr!("Server")).caption(tr!("Per usare un altro server esci e scrivi il suo indirizzo."));
     c.icon_button("rosso", "i_leave", tr!("Esci"), |a| {
