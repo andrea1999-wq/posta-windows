@@ -71,7 +71,7 @@ rm -f "$lib/libshim.a"; $AR rcs "$lib/libshim.a" "$o/obj/ztc.o" "$o/obj/ovpnc.o"
 
 mkdir -p "out/$target"
 export CGO_ENABLED=1 CGO_LDFLAGS_ALLOW='.*' CGO_LDFLAGS="-L$lib -lshim -lztcore -lssl -lcrypto -lparts $ldflags $std"
-[ "$target" != linux ] || [ -n "${NO_TESTS:-}" ] || go vet . && go test -v ./...
+if [ "$target" = linux ] && [ -z "${NO_TESTS:-}" ]; then go vet . && go test -v ./...; fi
 x=(); [ "$target" != windows ] || x=(-H=windowsgui)
 go build -trimpath -buildvcs=false -ldflags "-s -w -linkmode=external ${x[*]:-}" -o "out/$target/$exe" .
 ls -l "out/$target"
