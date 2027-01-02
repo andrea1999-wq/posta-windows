@@ -152,6 +152,8 @@ mod waiting;
 #[cfg(debug_assertions)]
 #[path = "window/walkthrough.rs"]
 mod walkthrough;
+#[path = "core/tunnel.rs"]
+mod tunnel;
 #[path = "core/way.rs"]
 mod way;
 #[path = "settings/way_settings.rs"]
@@ -223,6 +225,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", dir.join("pagine"))
     }
     let store = Arc::new(store::Store::open_from(dir.clone(), older.as_deref()));
+    tunnel::remember(store.clone());
     // Before any window: who draws it, as chosen in "Questo computer". SLINT_BACKEND, if given, wins, to try the other one.
     if std::env::var_os("SLINT_BACKEND").is_none() {
         unsafe { std::env::set_var("SLINT_BACKEND", store.load().backend()) }

@@ -1,13 +1,15 @@
-//! How one gets to the server: straight, or through a proxy, so that the server needn't be open to everyone. Only the traffic
+//! How one gets to the server: straight, through a proxy, or through a private network of Posta's own
+//! (`tunnel.rs`), so that the server needn't be open to everyone. Only the traffic
 //! towards one's own server goes this way, always encrypted up to it: the proxy sees its name and nothing else.
 //! The same as `Way.kt` of the Android app.
+use crate::tunnel;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use reqwest::Url;
 use std::{
     io,
     sync::{
         Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicUsize, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -17,24 +19,34 @@ use tokio::{
     time::timeout,
 };
 
-pub const KINDS: [&str; 3] = ["", "http", "socks5"];
+pub const KINDS: [&str; 6] = ["", "http", "socks5", "wireguard", "openvpn", "zerotier"];
+/// As they're called on the screen; the first one is translated there.
+pub const NAMES: [&str; 6] = ["", "Proxy HTTP", "Proxy SOCKS5", "WireGuard", "OpenVPN", "ZeroTier"];
 pub const PORTS: [u16; 3] = [0, 8080, 1080];
 
 #[derive(Clone, PartialEq, Default)]
 pub struct Way {
     /// One of `KINDS`; 0: straight.
     pub kind: usize,
+    /// For a private network the name of its file, or the code of the network: only to be seen.
     pub host: String,
     pub port: u16,
     pub user: String,
     pub word: String,
-    /// With the proxy out of order, straight to the server instead of stopping.
+    /// What the private network needs: the .conf of WireGuard, the .ovpn of OpenVPN, the code of the network for ZeroTier.
+    pub file: String,
+    /// With the proxy or the private network out of order, straight to the server instead of stopping.
     pub or_straight: bool,
 }
-/// Whether the last connection went through a proxy: what to check is another thing then.
-static IN_USE: AtomicBool = AtomicBool::new(false);
-pub fn in_use() -> bool {
-    IN_USE.load(Ordering::Relaxed)
+/// The kind of the last connection, when it isn't straight: what to check is another thing then.
+static IN_USE: AtomicUsize = AtomicUsize::new(0);
+/// What to say if the server is silent and the way there isn't straight.
+pub fn trouble() -> Option<String> {
+    match IN_USE.load(Ordering::Relaxed) {
+        0 => None,
+        1 | 2 => Some(tr!("Il server non risponde. Controlla la rete e il proxy, in Impostazioni, Questo computer.")),
+        _ => tunnel::trouble(),
+    }
 }
 /// The last look at a proxy: which one, towards where, when, and how it went.
 type Look = (Way, String, Instant, bool);
@@ -43,7 +55,7 @@ static KNOWN: Mutex<Option<Look>> = Mutex::new(None);
 impl Way {
     /// What was typed: "proxy.example.com:1080", "10.0.0.1" or "[fd00::1]:1080".
     pub fn typed(kind: usize, place: &str, user: &str, word: &str, or_straight: bool) -> Result<Way, String> {
-        if kind == 0 || kind >= KINDS.len() {
+        if kind == 0 || kind >= PORTS.len() {
             return Ok(Way::default());
         }
         let wrong = || tr!("Scrivi l'indirizzo del proxy, e la porta se non è la solita: proxy.example.com:{0}", PORTS[kind]);
@@ -66,7 +78,40 @@ impl Way {
             user: user.into(),
             word: if user.is_empty() { String::new() } else { word.into() },
             or_straight,
+            ..Way::default()
         })
+    }
+    /// A private network, from its file or its code. The rest of the file is for the engine to judge.
+    pub fn private(kind: usize, label: &str, file: &str, user: &str, word: &str, or_straight: bool) -> Result<Way, String> {
+        let file = if kind == tunnel::ZEROTIER { label.trim().to_lowercase() } else { file.to_string() };
+        let starts = |w: &str| file.lines().any(|l| l.trim_start_matches('\u{feff}').trim_start().starts_with(w));
+        match kind {
+            tunnel::ZEROTIER if file.len() != 16 || !file.bytes().all(|b| b.is_ascii_hexdigit()) => {
+                return Err(tr!("Il codice della rete ZeroTier ha 16 caratteri, cifre e lettere dalla a alla f."));
+            }
+            tunnel::WIREGUARD if file.is_empty() => return Err(tr!("Scegli il file .conf di WireGuard.")),
+            tunnel::OPENVPN if file.is_empty() => return Err(tr!("Scegli il file .ovpn di OpenVPN.")),
+            tunnel::WIREGUARD if !starts("[Interface]") => {
+                return Err(tr!("Il file non va bene per {0}. Scaricalo di nuovo dal tuo server.", NAMES[kind]));
+            }
+            tunnel::OPENVPN if !starts("remote ") => {
+                return Err(tr!("Il file non va bene per {0}. Scaricalo di nuovo dal tuo server.", NAMES[kind]));
+            }
+            _ => {}
+        }
+        let user = if kind == tunnel::OPENVPN { user.trim() } else { "" };
+        Ok(Way {
+            kind,
+            host: if kind == tunnel::ZEROTIER { file.clone() } else { label.into() },
+            user: user.into(),
+            word: if user.is_empty() { String::new() } else { word.into() },
+            file,
+            or_straight,
+            ..Way::default()
+        })
+    }
+    pub fn is_private(&self) -> bool {
+        self.kind >= PORTS.len()
     }
     pub fn is_on(&self) -> bool {
         self.kind != 0
@@ -75,6 +120,7 @@ impl Way {
     pub fn place(&self) -> String {
         match (self.is_on(), self.host.contains(':')) {
             (false, _) => String::new(),
+            _ if self.is_private() => self.host.clone(),
             (_, true) => format!("[{}]:{}", self.host, self.port),
             _ => format!("{}:{}", self.host, self.port),
         }
@@ -83,6 +129,10 @@ impl Way {
     pub fn proxy(&self) -> Result<Option<reqwest::Proxy>, String> {
         if !self.is_on() {
             return Ok(None);
+        }
+        // Through its door only, which is a SOCKS5: never around it.
+        if self.is_private() {
+            return Err(tunnel::far());
         }
         let scheme = if self.kind == 1 { "http" } else { "socks5h" };
         let wrong = || tr!("Il proxy non risponde. Controlla indirizzo e porta.");
@@ -94,9 +144,17 @@ impl Way {
     }
     /// The one to use now: this, or straight if the proxy is out of order and that was asked for.
     pub async fn to_use(self, server: &Url) -> Way {
-        let way = if self.or_straight && !self.works(server).await { Way::default() } else { self };
-        IN_USE.store(way.is_on(), Ordering::Relaxed);
-        way
+        tunnel::let_go(&self, false);
+        if self.or_straight && !self.works(server).await {
+            IN_USE.store(0, Ordering::Relaxed);
+            return Way::default();
+        }
+        IN_USE.store(self.kind, Ordering::Relaxed);
+        if !self.is_private() {
+            return self;
+        }
+        // Without its door nothing leaves: a place where nobody answers, not straight to the server.
+        tunnel::door(&self).await.unwrap_or_else(|_| Way { kind: 2, host: "127.0.0.1".into(), ..Way::default() })
     }
     /// Looked at again now and then: a proxy back in order is used again.
     async fn works(&self, server: &Url) -> bool {
@@ -118,6 +176,12 @@ impl Way {
     pub async fn mistake(&self, server: &Url) -> Option<String> {
         if !self.is_on() {
             return None;
+        }
+        if self.is_private() {
+            return match tunnel::up(self).await {
+                Ok(door) => Box::pin(door.mistake(server)).await.map(|_| tunnel::far()),
+                Err(e) => Some(e),
+            };
         }
         let to = server.host_str()?.trim_matches(['[', ']']);
         let door = server.port_or_known_default()?;
@@ -317,6 +381,22 @@ mod tests {
         }
         assert!(Way::typed(0, "qualsiasi cosa", "", "", true).unwrap() == Way::default());
         assert_eq!(Way::typed(1, "a", "", "", false).unwrap().port, 8080);
+    }
+    #[test]
+    fn private_networks() {
+        let conf = "\u{feff}[Interface]\nPrivateKey = x\n";
+        let w = Way::private(3, "casa.conf", conf, "anna", "x", true).unwrap();
+        assert!(w.is_private() && w.is_on() && w.or_straight && w.place() == "casa.conf" && w.file == conf);
+        assert!(w.user.is_empty() && w.word.is_empty(), "WireGuard non ha una password");
+        // Nothing may leave without its door.
+        assert!(w.proxy().is_err() && crate::net::client(None, &w).is_err());
+        let w = Way::private(4, "casa.ovpn", "client\n  remote vpn.example.com 1194\n", " anna ", WORD, false).unwrap();
+        assert_eq!((w.user.as_str(), w.word.as_str()), ("anna", WORD));
+        let w = Way::private(5, " 8056C2E21C000001 ", "", "", "", false).unwrap();
+        assert_eq!((w.place().as_str(), w.file.as_str()), ("8056c2e21c000001", "8056c2e21c000001"));
+        for (kind, label, file) in [(3, "", ""), (3, "a", "client\nremote x"), (4, "", ""), (4, "a", conf), (5, "8056", ""), (5, "8056c2e21c00000g", "")] {
+            assert!(Way::private(kind, label, file, "", "", false).is_err(), "{kind} {label}")
+        }
     }
     #[tokio::test]
     async fn says_what_is_wrong() {

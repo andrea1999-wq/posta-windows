@@ -12,7 +12,10 @@ function Startup { if (Test-Path $run) { (Get-ItemProperty $run).Posta } }
 function Install($step) { $p = Start-Process $File '/S' -PassThru; $null = $p.Handle; if (!$p.WaitForExit(180000)) { throw "${step}: non finisce" }; if ($p.ExitCode) { throw "${step}: codice $($p.ExitCode)" } }
 Install 'installazione'
 if ((Get-ItemProperty $k).DisplayVersion -ne $Version) { throw 'versione registrata sbagliata' }
-Assert-Signed "$d\Posta.exe"; Assert-Signed "$d\Uninstall.exe"
+Assert-Signed "$d\Posta.exe"; Assert-Signed "$d\Uninstall.exe"; Assert-Signed "$d\posta-tunnel.exe"
+# The private networks start here too: with a wrong file the engine says so.
+$said = '{"kind":"openvpn","config":"no"}' | & "$d\posta-tunnel.exe" | Out-String
+if ($said -notmatch '"why":"config"') { throw "posta-tunnel non parla: $said" }
 # Among the programs Windows proposes for the addresses touched elsewhere ("mailto:").
 $links = 'HKCU:\Software\Classes\Posta.mailto'; $apps = 'HKCU:\Software\RegisteredApplications'
 function Proposal { if (Test-Path $apps) { (Get-ItemProperty $apps).Posta } }
@@ -32,7 +35,7 @@ Set-ItemProperty $run Posta "`"$d\Posta.exe`" --maximized"
 Install 'reinstallazione'
 if ((Startup) -notmatch '--maximized$') { throw "avvio col PC cambiato dall'aggiornamento: $((Startup))" }
 Start-Sleep 5; if (!(Get-Process Posta -ErrorAction SilentlyContinue)) { throw 'Posta non si è riaperta' }
-function Remove-Posta { Start-Process "$d\Uninstall.exe" '/S' -Wait; for ($i = 0; $i -lt 30 -and (Test-Path "$d\Posta.exe"); $i++) { Start-Sleep 1 }; if ((Test-Path "$d\Posta.exe") -or (Test-Path $k) -or (Test-Path $desktop) -or (Startup) -or (Proposal) -or (Test-Path $links) -or (Test-Path $files) -or (Offered) -or (Test-Path 'HKCU:\Software\Posta')) { throw 'disinstallazione incompleta' } }
+function Remove-Posta { Start-Process "$d\Uninstall.exe" '/S' -Wait; for ($i = 0; $i -lt 30 -and (Test-Path "$d\Posta.exe"); $i++) { Start-Sleep 1 }; if ((Test-Path "$d\Posta.exe") -or (Test-Path "$d\posta-tunnel.exe") -or (Test-Path $k) -or (Test-Path $desktop) -or (Startup) -or (Proposal) -or (Test-Path $links) -or (Test-Path $files) -or (Offered) -or (Test-Path 'HKCU:\Software\Posta')) { throw 'disinstallazione incompleta' } }
 Remove-Posta
 # As a person would: "Install", "Fine".
 New-Item -ItemType Directory -Force ../uscita/foto | Out-Null

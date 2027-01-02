@@ -25,7 +25,7 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 |---|---|
 | `window/` | `app/mod.rs`, `app/look.rs`, `app/signing_in.rs`, `app/folders.rs`, `app/list.rs`, `app/actions.rs`, `app/reading.rs`, `app/attachments.rs`, `app/search.rs`, `app/wiring.rs`, `app/window.rs`, `tray.rs`, `lock.rs`, `startup.rs`, `mail_links.rs`, `walkthrough.rs` |
 | `appearance/` | `themes.rs`, `motion.rs`, `sheet.rs` |
-| `core/` | `api.rs`, `net.rs`, `way.rs`, `store.rs`, `keyring.rs`, `stash.rs`, `language.rs`, `dates.rs` |
+| `core/` | `api.rs`, `net.rs`, `way.rs`, `tunnel.rs`, `store.rs`, `keyring.rs`, `stash.rs`, `language.rs`, `dates.rs` |
 | `mailboxes/` | `mailboxes.rs`, `private_window.rs`, `providers.rs`, `site_sign_in.rs` |
 | `list/` | `state.rs`, `conversations.rs`, `filters.rs`, `smart.rs`, `more.rs` |
 | `reading/` | `page.rs`, `header.rs`, `document.rs`, `dark.rs`, `pec.rs`, `attached.rs`, `summary.rs`, `file.rs`, `pinch.js` |

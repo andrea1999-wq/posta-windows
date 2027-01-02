@@ -14,6 +14,9 @@ if sh packaging/linux/install.sh "$k" "$f" 0000; then echo "installed without be
 sh packaging/linux/install.sh "$k" "$f" "$(sha256sum "$f" | cut -d' ' -f1)"
 [ "$(cat /usr/lib/posta-app/kind)" = "$k" ] && [ -x /usr/lib/posta-app/install ] && [ -s /usr/share/polkit-1/actions/it.posta.app.policy ]
 if ldd /usr/bin/Posta | grep "not found"; then exit 1; fi
+# The private networks start here too: with a wrong file the engine says so.
+speaks() { echo '{"kind":"openvpn","config":"no"}' | "$1" | grep -q '"why":"config"'; }
+speaks /usr/lib/posta-app/posta-tunnel
 tools > /dev/null
 desktop-file-validate /usr/share/applications/posta-app.desktop && grep -q '^Exec=Posta %u$' /usr/share/applications/posta-app.desktop && grep -q '^MimeType=x-scheme-handler/mailto;text/calendar;$' /usr/share/applications/posta-app.desktop && [ -s /usr/share/metainfo/it.posta.app.metainfo.xml ]
 export DISPLAY=:9 HOME=/root; Xvfb :9 -screen 0 1200x800x24 & sleep 2
@@ -24,7 +27,7 @@ import -window root "$F/${2:-$k}.png"
 pgrep -x Posta; pkill -x Posta
 # The same package again, as an update would.
 /usr/lib/posta-app/install "$k" "$PWD/$f" "$(sha256sum "$f" | cut -d' ' -f1)"
-away; [ ! -e /usr/bin/Posta ] && [ ! -e /usr/lib/posta-app/install ]
+away; [ ! -e /usr/bin/Posta ] && [ ! -e /usr/lib/posta-app/install ] && [ ! -e /usr/lib/posta-app/posta-tunnel ]
 echo "installed, opened, updated and removed"
 # The AppImage too, where the libraries of the system are much newer than those inside it.
 if [ "$k" = arch ]; then

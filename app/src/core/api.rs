@@ -2,7 +2,7 @@
 use crate::{
     language, net,
     store::Store,
-    way::{self, Way},
+    way::Way,
 };
 use reqwest::{Client, Method, Response, multipart::Form};
 use serde_json::Value;
@@ -39,12 +39,9 @@ impl Error {
             Error::Server { status: 502..=504, .. } => tr!("Il server non risponde. Riprova fra poco."),
             Error::Server { status, .. } => format!("HTTP {status}"),
             Error::Slow => tr!("Il server ci sta mettendo troppo. Riprova."),
-            Error::Unreachable if way::in_use() => {
-                tr!("Il server non risponde. Controlla la rete e il proxy, in Impostazioni, Questo computer.")
-            }
-            Error::Unreachable => {
+            Error::Unreachable => crate::way::trouble().unwrap_or_else(|| {
                 tr!("Il server non risponde. Controlla l'indirizzo e, se serve, che la VPN sia accesa.")
-            }
+            }),
             Error::Certificate => tr!("Il certificato del server non è quello confermato: collegamento bloccato"),
         }
     }

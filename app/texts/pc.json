@@ -1119,10 +1119,6 @@
     "Proxy / VPN settings",
     "Proxy- / VPN-Einstellungen"
   ],
-  "Posta può raggiungerlo con un proxy della tua rete.": [
-    "Posta can reach it through a proxy on your network.",
-    "Posta kann ihn über einen Proxy in deinem Netz erreichen."
-  ],
   "In uso: {0}": [
     "In use: {0}",
     "In Verwendung: {0}"
@@ -1130,10 +1126,6 @@
   "Diretto": [
     "Direct",
     "Direkt"
-  ],
-  "Con un proxy della tua rete il server può restare chiuso a internet. Ci passa solo il collegamento di Posta con il server, sempre cifrato; gli aggiornamenti dell'app no.": [
-    "With a proxy on your network the server can stay closed to the internet. Only Posta’s connection to the server goes through it, always encrypted; app updates don’t.",
-    "Mit einem Proxy in deinem Netz kann der Server vom Internet abgeschottet bleiben. Nur die Verbindung von Posta zum Server läuft darüber, immer verschlüsselt; App-Updates nicht."
   ],
   "Indirizzo del proxy": [
     "Proxy address",
@@ -1150,18 +1142,6 @@
   "Nome e password solo se il proxy li chiede.": [
     "Username and password only if the proxy asks for them.",
     "Benutzername und Passwort nur, wenn der Proxy sie verlangt."
-  ],
-  "Se il proxy non va, prova senza": [
-    "If the proxy fails, try without it",
-    "Wenn der Proxy ausfällt, ohne ihn versuchen"
-  ],
-  "Spento, se il proxy non va Posta si ferma e lo dice. Le mail già scaricate restano leggibili.": [
-    "Off, if the proxy fails Posta stops and says so. Messages already downloaded stay readable.",
-    "Ausgeschaltet hält Posta an und meldet es, wenn der Proxy ausfällt. Bereits geladene Nachrichten bleiben lesbar."
-  ],
-  "Funziona: il proxy arriva al server di Posta.": [
-    "It works: the proxy reaches the Posta server.",
-    "Es klappt: Der Proxy erreicht den Posta-Server."
   ],
   "Il proxy non risponde. Controlla indirizzo e porta.": [
     "The proxy isn’t responding. Check its address and port.",
@@ -1202,5 +1182,125 @@
   "Tipo di collegamento": [
     "Connection type",
     "Art der Verbindung"
+  ],
+  "Posta può raggiungerlo con un proxy, WireGuard, OpenVPN o ZeroTier.": [
+    "Posta can reach it through a proxy, WireGuard, OpenVPN or ZeroTier.",
+    "Posta kann ihn über einen Proxy, WireGuard, OpenVPN oder ZeroTier erreichen."
+  ],
+  "Con un proxy o una rete privata il server può restare chiuso a internet. Ci passa solo il collegamento di Posta con il server, sempre cifrato; gli aggiornamenti dell'app no.": [
+    "With a proxy or a private network the server can stay closed to the internet. Only Posta’s connection to the server goes through it, always encrypted; app updates don’t.",
+    "Mit einem Proxy oder einem privaten Netz kann der Server vom Internet abgeschottet bleiben. Nur die Verbindung von Posta zum Server läuft darüber, immer verschlüsselt; App-Updates nicht."
+  ],
+  "La rete privata sta dentro Posta: non c'è altro da installare, e il resto del computer non ci passa.": [
+    "The private network lives inside Posta: there’s nothing else to install, and the rest of the computer doesn’t use it.",
+    "Das private Netz steckt in Posta: Es ist nichts weiter zu installieren, und der Rest des Computers nutzt es nicht."
+  ],
+  "Se non va, prova senza": [
+    "If it fails, try without it",
+    "Wenn es nicht geht, ohne versuchen"
+  ],
+  "Spento, se il proxy o la rete privata non va Posta si ferma e lo dice. Le mail già scaricate restano leggibili.": [
+    "Off, if the proxy or the private network fails Posta stops and says so. Messages already downloaded stay readable.",
+    "Ausgeschaltet hält Posta an und meldet es, wenn der Proxy oder das private Netz ausfällt. Bereits geladene Nachrichten bleiben lesbar."
+  ],
+  "Funziona: da qui si arriva al server di Posta.": [
+    "It works: the Posta server can be reached this way.",
+    "Es klappt: Auf diesem Weg ist der Posta-Server erreichbar."
+  ],
+  "Codice della rete ZeroTier": [
+    "ZeroTier network ID",
+    "ZeroTier-Netzwerk-ID"
+  ],
+  "La prima volta Posta ti dà il codice di questo computer, da autorizzare nel pannello di ZeroTier.": [
+    "The first time, Posta gives you this computer’s address, to authorise in the ZeroTier panel.",
+    "Beim ersten Mal zeigt dir Posta die Adresse dieses Computers, die du in der ZeroTier-Verwaltung freigibst."
+  ],
+  "Codice di questo computer, da autorizzare nel pannello di ZeroTier: {0}": [
+    "This computer’s address, to authorise in the ZeroTier panel: {0}",
+    "Adresse dieses Computers, in der ZeroTier-Verwaltung freizugeben: {0}"
+  ],
+  "Copia il codice": [
+    "Copy the code",
+    "Code kopieren"
+  ],
+  "File scelto: {0}": [
+    "Chosen file: {0}",
+    "Gewählte Datei: {0}"
+  ],
+  "Scegli il file .conf": [
+    "Choose the .conf file",
+    "Die .conf-Datei wählen"
+  ],
+  "Scegli il file .ovpn": [
+    "Choose the .ovpn file",
+    "Die .ovpn-Datei wählen"
+  ],
+  "Scegli il file .conf di WireGuard.": [
+    "Choose the WireGuard .conf file.",
+    "Wähle die .conf-Datei von WireGuard."
+  ],
+  "Scegli il file .ovpn di OpenVPN.": [
+    "Choose the OpenVPN .ovpn file.",
+    "Wähle die .ovpn-Datei von OpenVPN."
+  ],
+  "Nome utente di OpenVPN": [
+    "OpenVPN username",
+    "OpenVPN-Benutzername"
+  ],
+  "Password di OpenVPN": [
+    "OpenVPN password",
+    "OpenVPN-Passwort"
+  ],
+  "Solo se il server lo chiede": [
+    "Only if the server asks for it",
+    "Nur wenn der Server es verlangt"
+  ],
+  "Nome e password solo se il server li chiede.": [
+    "Username and password only if the server asks for them.",
+    "Benutzername und Passwort nur, wenn der Server sie verlangt."
+  ],
+  "Il codice della rete ZeroTier ha 16 caratteri, cifre e lettere dalla a alla f.": [
+    "A ZeroTier network ID has 16 characters, digits and letters from a to f.",
+    "Eine ZeroTier-Netzwerk-ID hat 16 Zeichen, Ziffern und Buchstaben von a bis f."
+  ],
+  "Il file non va bene per {0}. Scaricalo di nuovo dal tuo server.": [
+    "This file doesn’t work for {0}. Download it from your server again.",
+    "Diese Datei passt nicht zu {0}. Lade sie noch einmal von deinem Server herunter."
+  ],
+  "OpenVPN non accetta il nome utente o la password.": [
+    "OpenVPN doesn’t accept the username or password.",
+    "OpenVPN akzeptiert Benutzername oder Passwort nicht."
+  ],
+  "Autorizza questo dispositivo nel pannello di ZeroTier, poi riprova. Il suo codice è {0}.": [
+    "Authorise this device in the ZeroTier panel, then try again. Its address is {0}.",
+    "Gib dieses Gerät in der ZeroTier-Verwaltung frei und versuche es dann noch einmal. Seine Adresse ist {0}."
+  ],
+  "Questa rete ZeroTier non esiste. Controlla il codice.": [
+    "This ZeroTier network doesn’t exist. Check the ID.",
+    "Dieses ZeroTier-Netz gibt es nicht. Prüfe die ID."
+  ],
+  "Questa rete ZeroTier chiede un accesso dal browser, che qui non si può fare.": [
+    "This ZeroTier network asks for a sign-in in the browser, which isn’t possible here.",
+    "Dieses ZeroTier-Netz verlangt eine Anmeldung im Browser, die hier nicht möglich ist."
+  ],
+  "La rete ZeroTier non ha dato un indirizzo a questo dispositivo: assegnalo nel pannello.": [
+    "The ZeroTier network hasn’t given this device an address: assign one in the panel.",
+    "Das ZeroTier-Netz hat diesem Gerät keine Adresse gegeben: Weise sie in der Verwaltung zu."
+  ],
+  "{0} non si è avviato. Riprova.": [
+    "{0} didn’t start. Try again.",
+    "{0} ist nicht gestartet. Versuche es noch einmal."
+  ],
+  "{0} non si collega. Controlla la rete e che dall'altra parte sia acceso.": [
+    "{0} can’t connect. Check your network and that the other side is on.",
+    "{0} verbindet sich nicht. Prüfe das Netz und ob die Gegenseite eingeschaltet ist."
+  ],
+  "La rete privata è collegata.": [
+    "The private network is connected.",
+    "Das private Netz ist verbunden."
+  ],
+  "La rete privata è collegata, ma il server di Posta non risponde da lì.": [
+    "The private network is connected, but the Posta server doesn’t answer from there.",
+    "Das private Netz ist verbunden, aber der Posta-Server antwortet von dort nicht."
   ]
 }

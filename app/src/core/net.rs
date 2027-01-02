@@ -121,7 +121,8 @@ fn create(
         .tls_backend_preconfigured(c)
         .redirect(redirects)
         .no_proxy()
-        .connect_timeout(Duration::from_secs(12));
+        // At the door of a private network one also waits for the network itself.
+        .connect_timeout(Duration::from_secs(if way.kind == 2 && way.host == "127.0.0.1" { 40 } else { 12 }));
     // After `no_proxy`, which also forgets those given before.
     if let Some(p) = way.proxy()? {
         http = http.proxy(p)

@@ -30,7 +30,8 @@ const versionOf = read('windows'),
   only = process.argv[2],
   C = join(U, 'compilato'),
   program = join(C, 'Posta.exe'),
-  loader = join(C, 'WebView2Loader.dll');
+  loader = join(C, 'WebView2Loader.dll'),
+  tunnel = join(C, 'posta-tunnel.exe');
 if (only !== 'impacchetta') {
   run('cargo', ['build', '--release', '--locked', '-j2', '--target', T], {
     env: { ...process.env, ...channel(), CARGO_ENCODED_RUSTFLAGS: anonymous() },
@@ -43,6 +44,8 @@ if (only !== 'impacchetta') {
   if (!dll) throw new Error('Manca WebView2Loader.dll');
   mkdirSync(C, { recursive: true });
   copyFileSync(dll, loader);
+  // Built before by tunnel/build.sh: the private networks.
+  copyFileSync(resolve(A, '../tunnel/out/windows/posta-tunnel.exe'), tunnel);
   copyFileSync(join(process.env.CARGO_TARGET_DIR ?? join(A, 'target'), T, 'release/Posta.exe'), program);
 }
 if (only !== 'compila') {
@@ -91,9 +94,12 @@ if (only !== 'compila') {
       { mode: 0o700 },
     );
     const exe = join(O, 'Posta.exe'),
+      helper = join(O, 'posta-tunnel.exe'),
       setup = join(U, `Posta-${versionOf}-setup.exe`);
     copyFileSync(program, exe);
+    copyFileSync(tunnel, helper);
     run(signature, [exe]);
+    run(signature, [helper]);
     run('makensis', [
       '-V2',
       '-WX',
@@ -101,6 +107,7 @@ if (only !== 'compila') {
       `-DOUTPUT=${setup}`,
       `-DPROGRAM=${exe}`,
       `-DLOADER=${loader}`,
+      `-DTUNNEL=${helper}`,
       `-DSIGN=${signature}`,
       'packaging/setup.nsi',
     ]);

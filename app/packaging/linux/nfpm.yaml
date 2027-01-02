@@ -12,6 +12,7 @@ homepage: https://github.com/andrea1999-wq/posta-windows
 license: AGPL-3.0-only
 contents:
   - { src: "${PROGRAM}", dst: /usr/bin/Posta, expand: true, file_info: { mode: 0755 } }
+  - { src: ../tunnel/out/linux/posta-tunnel, dst: /usr/lib/posta-app/posta-tunnel, file_info: { mode: 0755 } }
   - { src: packaging/linux/install.sh, dst: /usr/lib/posta-app/install, file_info: { mode: 0755 } }
   - { src: "../uscita/kind-${KIND}", dst: /usr/lib/posta-app/kind, expand: true, file_info: { mode: 0644 } }
   - { src: packaging/linux/it.posta.app.policy, dst: /usr/share/polkit-1/actions/it.posta.app.policy, file_info: { mode: 0644 } }

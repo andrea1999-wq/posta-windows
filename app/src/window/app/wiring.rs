@@ -151,6 +151,7 @@ impl App {
                 a.f.set_screen("collega".into())
             })
         });
+        f.on_way_file(|| with(crate::way_settings::choose_first));
         f.on_enter(|u, p, k| with(|a| a.enter(&u, &p, &k)));
         f.on_unlock(|| with(|a| crate::lock::unlock(a)));
         f.on_columns(|| with(|a| a.hide_list(!a.f.get_list_hidden())));

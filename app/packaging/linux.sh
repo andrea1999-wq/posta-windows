@@ -19,6 +19,8 @@ mkdir -p "$D/usr/share/metainfo"; cp packaging/linux/it.posta.app.metainfo.xml "
 w=/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1; mkdir -p "$D$w"; cp "$w"/WebKit*Process "$D$w/"; cp -r "$w/injected-bundle" "$D$w/"
 # The program opens libxkbcommon-x11 by itself, so nobody would find it: taken from a newer system, next to our libxkbcommon, it stops the program at once.
 linuxdeploy --appdir "$D" --library /usr/lib/x86_64-linux-gnu/libxkbcommon-x11.so.0 -e "${1:-target/release/Posta}" -d "$U/posta-app.desktop" -i "$U/posta-app.png" --plugin gtk $(for p in "$D$w"/WebKit*Process; do echo "--deploy-deps-only $p"; done)
+# The private networks, next to the program. It needs nothing but the system's basic libraries.
+install -m 755 ../tunnel/out/linux/posta-tunnel "$D/usr/bin/"
 # WebKit has the path of those processes written inside: "/usr" becomes "././", from the folder the program starts in.
 find "$D/usr/lib" -name 'libwebkit2gtk*' -exec sed -i 's|/usr/lib/x86_64-linux-gnu/webkit2gtk|././/lib/x86_64-linux-gnu/webkit2gtk|g' {} +
 rm -f "$D/AppRun.wrapped"; [ -L "$D/AppRun" ] && rm "$D/AppRun"

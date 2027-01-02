@@ -192,6 +192,7 @@ Section
   SetOutPath "$INSTDIR"
   File "/oname=Posta.exe" "${PROGRAM}"
   File "/oname=WebView2Loader.dll" "${LOADER}"
+  File "/oname=posta-tunnel.exe" "${TUNNEL}"
   File "/oname=LICENSE.txt" "../../LICENSE"
   ; The names of versions up to 0.37.
   Delete "$INSTDIR\Disinstalla.exe"
@@ -257,6 +258,7 @@ Section Uninstall
   !insertmacro CloseRunning
   Delete "$INSTDIR\Posta.exe"
   Delete "$INSTDIR\WebView2Loader.dll"
+  Delete "$INSTDIR\posta-tunnel.exe"
   Delete "$INSTDIR\LICENSE.txt"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

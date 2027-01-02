@@ -130,6 +130,11 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
             f.set_way_open(arg != "0");
             f.set_way_kind(arg.parse().unwrap_or(0))
         }
+        "rete" => {
+            crate::sheet::clear("via indirizzo");
+            crate::sheet::set_typed("via tipo", arg);
+            crate::way_settings::open(a)
+        }
         "proxy" => {
             crate::way_settings::open(a);
             crate::sheet::set_typed("via tipo", "2");

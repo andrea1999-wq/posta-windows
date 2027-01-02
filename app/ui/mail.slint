@@ -107,9 +107,9 @@ export component MainWindow inherits Window {
     in-out property <string> screen: "collega";
     in-out property <string> error; in-out property <bool> waiting;
     in property <string> fingerprint; in property <bool> code; in-out property <string> addr;
-    // The way to the server, on the first page: 0 straight, 1 HTTP, 2 SOCKS5.
+    // The way to the server, on the first page: in the order of `KINDS` in way.rs. For a private network `way-place` is the name of its file or the code of the network.
     in-out property <bool> way-open; in-out property <int> way-kind; in-out property <string> way-place; in-out property <string> way-user; in-out property <string> way-word;
-    callback link-up(string); callback confirm-certificate(); callback enter(string, string, string); callback change-server(); callback unlock();
+    callback way-file(); callback link-up(string); callback confirm-certificate(); callback enter(string, string, string); callback change-server(); callback unlock();
 
     in-out property <length> menu-width: 240px; in-out property <length> list-width: 400px; callback widths();
     // What was chosen, as long as the message keeps enough room.
@@ -184,8 +184,18 @@ export component MainWindow inherits Window {
                 if screen == "collega" && fingerprint == "": VerticalLayout { spacing: 11px;
                     ind := Field { placeholder: T.t("Indirizzo del server"); caption <=> addr; glyph: "i_link"; send-action => { link-up(self.caption); } init => { self.take-focus(); } }
                     if way-open: HorizontalLayout { spacing: 8px;
-                        for n[i] in [T.t("Diretto"), "HTTP", "SOCKS5"]: Button { caption: n; tall: 34px; horizontal-stretch: 1; primary: way-kind == i; run => { way-kind = i; } } }
-                    if way-open && way-kind > 0: VerticalLayout { spacing: 11px;
+                        for n[i] in [T.t("Diretto"), "HTTP", "SOCKS5"]: Button { caption: n; tall: 34px; horizontal-stretch: 1; primary: way-kind == i; run => { if (way-kind > 2) { way-place = ""; } way-kind = i; } } }
+                    if way-open: HorizontalLayout { spacing: 8px;
+                        for n[i] in ["WireGuard", "OpenVPN", "ZeroTier"]: Button { caption: n; tall: 34px; horizontal-stretch: 1; primary: way-kind == i + 3; run => { if (way-kind != i + 3) { way-place = ""; } way-kind = i + 3; } } }
+                    if way-open && way-kind == 5: VerticalLayout { spacing: 11px;
+                        Field { placeholder: T.t("Codice della rete ZeroTier"); caption <=> way-place; send-action => { link-up(ind.caption); } }
+                        Text { text: T.t("La prima volta Posta ti dà il codice di questo computer, da autorizzare nel pannello di ZeroTier."); font-size: 12.5px; color: C.muted; wrap: word-wrap; } }
+                    if way-open && (way-kind == 3 || way-kind == 4): VerticalLayout { spacing: 11px;
+                        Button { caption: way-place != "" ? way-place : way-kind == 3 ? T.t("Scegli il file .conf") : T.t("Scegli il file .ovpn"); primary: false; tall: 40px; run => { way-file(); } }
+                        if way-kind == 4: Field { placeholder: T.t("Nome utente di OpenVPN"); caption <=> way-user; send-action => { link-up(ind.caption); } }
+                        if way-kind == 4: Field { placeholder: T.t("Password di OpenVPN"); secret: true; caption <=> way-word; send-action => { link-up(ind.caption); } }
+                        Text { text: way-kind == 3 ? T.t("La rete privata sta dentro Posta: non c'è altro da installare, e il resto del computer non ci passa.") : T.t("Nome e password solo se il server li chiede."); font-size: 12.5px; color: C.muted; wrap: word-wrap; } }
+                    if way-open && (way-kind == 1 || way-kind == 2): VerticalLayout { spacing: 11px;
                         Field { placeholder: T.t("Indirizzo del proxy") + (way-kind == 1 ? " (:8080)" : " (:1080)"); caption <=> way-place; send-action => { link-up(ind.caption); } }
                         Field { placeholder: T.t("Nome utente del proxy"); caption <=> way-user; send-action => { link-up(ind.caption); } }
                         Field { placeholder: T.t("Password del proxy"); secret: true; caption <=> way-word; send-action => { link-up(ind.caption); } }

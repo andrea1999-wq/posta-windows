@@ -19,7 +19,7 @@ pub struct Settings {
     /// Key of the certificate the user confirmed, only if it's self-made.
     #[serde(rename = "chiave")]
     pub key: Option<String>,
-    /// The way to the server (`way.rs`): "" straight, "http" or "socks5". The password is apart, with the sign-in.
+    /// The way to the server (`way.rs`): one of its `KINDS`. The password and the file are apart, with the sign-in.
     pub via: String,
     #[serde(rename = "via_indirizzo")]
     pub via_host: String,
@@ -210,6 +210,12 @@ struct Secrets {
     /** Of the proxy towards the server. */
     #[serde(rename = "via", skip_serializing_if = "Option::is_none")]
     proxy: Option<String>,
+    /** The file of WireGuard or OpenVPN, with its keys, or the code of the ZeroTier network. */
+    #[serde(rename = "via_file", skip_serializing_if = "Option::is_none")]
+    tunnel: Option<String>,
+    /** Who this computer is for ZeroTier: authorised once, it stays itself on every network. */
+    #[serde(rename = "zerotier", skip_serializing_if = "Option::is_none")]
+    device: Option<String>,
 }
 
 pub struct Store {
@@ -292,12 +298,14 @@ impl Store {
     pub fn way(&self) -> Way {
         let i = self.load();
         let Some(kind) = KINDS.iter().position(|k| *k == i.via).filter(|k| *k > 0) else { return Way::default() };
+        let s = self.s.lock().unwrap();
         Way {
             kind,
             host: i.via_host,
             port: i.via_port,
             user: i.via_user,
-            word: self.s.lock().unwrap().proxy.clone().unwrap_or_default(),
+            word: s.proxy.clone().unwrap_or_default(),
+            file: s.tunnel.clone().unwrap_or_default(),
             or_straight: i.via_or_straight,
         }
     }
@@ -305,12 +313,25 @@ impl Store {
         if w == self.way() {
             return;
         }
-        self.s.lock().unwrap().proxy = Some(w.word).filter(|p| !p.is_empty());
+        {
+            let mut s = self.s.lock().unwrap();
+            s.proxy = Some(w.word).filter(|p| !p.is_empty());
+            s.tunnel = Some(w.file).filter(|p| !p.is_empty());
+        }
         self.save();
         self.change(|i| {
             (i.via, i.via_host, i.via_port) = (KINDS[w.kind].into(), w.host, w.port);
             (i.via_user, i.via_or_straight) = (w.user, w.or_straight)
         })
+    }
+    pub fn device(&self) -> Option<String> {
+        self.s.lock().unwrap().device.clone()
+    }
+    pub fn put_device(&self, d: String) {
+        if self.device().as_ref() != Some(&d) {
+            self.s.lock().unwrap().device = Some(d);
+            self.save()
+        }
     }
     pub fn token(&self) -> Option<String> {
         self.s.lock().unwrap().token.clone()
@@ -352,7 +373,7 @@ impl Store {
         let f = self.dir.join("accesso");
         {
             let s = self.s.lock().unwrap();
-            if s.sign_in.is_none() && s.token.is_none() && s.proxy.is_none() && !f.exists() {
+            if s.sign_in.is_none() && s.token.is_none() && s.proxy.is_none() && s.tunnel.is_none() && s.device.is_none() && !f.exists() {
                 return;
             }
         }

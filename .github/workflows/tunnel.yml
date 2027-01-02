@@ -2,9 +2,8 @@
 name: Tunnel
 on:
   push: { branches-ignore: [main], paths: ["tunnel/**", ".github/workflows/tunnel.yml"] }
-  workflow_dispatch:
+  workflow_call:
 permissions: { contents: read }
-concurrency: { group: "tunnel-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build:
     strategy: { fail-fast: false, matrix: { target: [linux, windows, android, android-emulator] } }
