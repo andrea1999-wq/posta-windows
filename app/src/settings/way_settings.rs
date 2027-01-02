@@ -57,7 +57,7 @@ fn redraw(a: &Rc<App>) {
     let c = &mut page;
     c.tab();
     c.chosen(
-        tr!("Collegamento"),
+        tr!("Tipo di collegamento"),
         vec![("0".into(), tr!("Diretto")), ("1".into(), "Proxy HTTP".into()), ("2".into(), "Proxy SOCKS5".into())],
         &kind.to_string(),
         |a, k| {

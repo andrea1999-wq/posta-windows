@@ -1198,5 +1198,9 @@
   "Il server non risponde. Controlla la rete e il proxy, in Impostazioni, Questo computer.": [
     "The server isn’t responding. Check your network and the proxy, in Settings, This computer.",
     "Der Server antwortet nicht. Prüfe das Netz und den Proxy in Einstellungen, Dieser Computer."
+  ],
+  "Tipo di collegamento": [
+    "Connection type",
+    "Art der Verbindung"
   ]
 }
