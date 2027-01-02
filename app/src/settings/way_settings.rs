@@ -136,7 +136,7 @@ fn redraw(a: &Rc<App>) {
 }
 fn private_fields(a: &Rc<App>, c: &mut Card, kind: usize, place: &str, user: &str, kept_word: String) {
     if kind == ZEROTIER {
-        c.field(FIELDS[1], tr!("Codice della rete ZeroTier"), "8056c2e21c000001".into(), place);
+        c.field(FIELDS[1], tr!("Codice della rete ZeroTier"), "8056c2e21c000001", place);
         let code = read(a).ok().and_then(|w| tunnel::now(&w)).map(|x| x.1).filter(|x| !x.is_empty());
         let Some(code) = code else {
             c.caption(tr!("La prima volta Posta ti dà il codice di questo computer, da autorizzare nel pannello di ZeroTier."));
