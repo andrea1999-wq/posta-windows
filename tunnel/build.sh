@@ -53,11 +53,13 @@ fi
 if [ ! -f "$lib/libztcore.a" ]; then
   rm -rf "$o/obj/zt"; mkdir "$o/obj/zt"
   z=$src/zerotier; zi="-I$z/ext/prometheus-cpp-lite-1.0/core/include -I$z/ext/prometheus-cpp-lite-1.0/simpleapi/include -I$z/ext/prometheus-cpp-lite-1.0/3rdparty/http-client-lite/include -I$z/ext"
+  # Its Windows side is made for Microsoft's compiler, which brings these in by itself.
+  [ "$target" != windows ] || zi="$zi -include cmath -include $z/node/Metrics.hpp"
   export -f cxx; export opt defs zi CXX o
   for f in "$z"/node/*.cpp "$z"/osdep/OSUtils.cpp; do echo "$f"; done | xargs -P "$jobs" -I{} bash -c 'f={}; fl=; case $f in *aesni*) case $GOARCH in amd64) fl="-maes -mssse3 -msse4.1 -mpclmul";; esac;; *armcrypto*) [ "$GOARCH" = arm64 ] && fl="-march=armv8-a+crypto";; esac; "$CXX" -std=c++17 $opt $defs -w -DNDEBUG $fl $zi -c "$f" -o "$o/obj/zt/$(basename "$f" .cpp).o"'
   $AR rcs "$lib/libztcore.a" "$o"/obj/zt/*.o
 fi
-"$CXX" -std=c++17 $opt $defs -w -I"$src/zerotier/node" -I"$src/zerotier/ext/prometheus-cpp-lite-1.0/core/include" -I"$src/zerotier/ext/prometheus-cpp-lite-1.0/simpleapi/include" -I"$src/zerotier/ext/prometheus-cpp-lite-1.0/3rdparty/http-client-lite/include" -iquote "$here/zt" -c zt/zt.cpp -o "$o/obj/ztc.o"
+"$CXX" -std=c++17 $opt $defs -w -include cmath -I"$src/zerotier/node" -I"$src/zerotier/ext/prometheus-cpp-lite-1.0/core/include" -I"$src/zerotier/ext/prometheus-cpp-lite-1.0/simpleapi/include" -I"$src/zerotier/ext/prometheus-cpp-lite-1.0/3rdparty/http-client-lite/include" -iquote "$here/zt" -c zt/zt.cpp -o "$o/obj/ztc.o"
 inc=$o/openssl/include; asio=$src/asio/include; [ -d "$asio" ] || asio=$src/asio/asio/include
 cxx -w -DASIO_STANDALONE -DUSE_ASIO -DUSE_OPENSSL -DHAVE_LZ4 -DOPENVPN_EXTERNAL_TUN_FACTORY -DNDEBUG -I"$src/openvpn3" -I"$asio" -I"$src/fmt/include" -I"$src/lz4/lib" -I"$inc" -I"$src/openssl/include" -iquote "$here/ovpn" -c ovpn/ovpn.cpp -o "$o/obj/ovpnc.o"
 cxx -w -DASIO_STANDALONE -DUSE_ASIO -DUSE_OPENSSL -DHAVE_LZ4 -DNDEBUG -I"$src/openvpn3" -I"$asio" -I"$src/fmt/include" -I"$src/lz4/lib" -I"$inc" -I"$src/openssl/include" -c "$src/openvpn3/openvpn/crypto/data_epoch.cpp" -o "$o/obj/epoch.o"

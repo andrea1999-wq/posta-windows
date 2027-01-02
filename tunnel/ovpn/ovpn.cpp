@@ -132,10 +132,10 @@ class Device : public TunClient
     bool up_ = false;
 };
 
-class Factory : public TunClientFactory
+class DeviceFactory : public TunClientFactory
 {
   public:
-    Factory(const ExternalTun::Config &config, Bridge &bridge)
+    DeviceFactory(const ExternalTun::Config &config, Bridge &bridge)
         : config_(config), bridge_(bridge)
     {
     }
@@ -160,7 +160,7 @@ class Core : public ClientAPI::OpenVPNClient
 
     TunClientFactory *new_tun_factory(const ExternalTun::Config &config, const OptionList &) override
     {
-        return new Factory(config, bridge);
+        return new DeviceFactory(config, bridge);
     }
     bool pause_on_connection_timeout() override
     {
