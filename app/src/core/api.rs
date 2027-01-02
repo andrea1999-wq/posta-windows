@@ -1,5 +1,9 @@
 //! Requests to one's own server. Always off the window's thread (see `App::run` in `window/app/mod.rs`).
-use crate::{language, net, store::Store};
+use crate::{
+    language, net,
+    store::Store,
+    way::{self, Way},
+};
 use reqwest::{Client, Method, Response, multipart::Form};
 use serde_json::Value;
 use std::{
@@ -35,6 +39,9 @@ impl Error {
             Error::Server { status: 502..=504, .. } => tr!("Il server non risponde. Riprova fra poco."),
             Error::Server { status, .. } => format!("HTTP {status}"),
             Error::Slow => tr!("Il server ci sta mettendo troppo. Riprova."),
+            Error::Unreachable if way::in_use() => {
+                tr!("Il server non risponde. Controlla la rete e il proxy, in Impostazioni, Questo computer.")
+            }
             Error::Unreachable => {
                 tr!("Il server non risponde. Controlla l'indirizzo e, se serve, che la VPN sia accesa.")
             }
@@ -52,7 +59,7 @@ pub enum Body {
 }
 pub struct Api {
     pub store: Arc<Store>,
-    client: Mutex<Option<(Option<String>, Client)>>,
+    client: Mutex<Option<((Option<String>, Way), Client)>>,
 }
 
 /// For an address.
@@ -86,14 +93,14 @@ impl Api {
     pub fn new(store: Arc<Store>) -> Self {
         Api { store, client: Mutex::new(None) }
     }
-    /// One per confirmed key: connections are used again.
-    fn client(&self) -> Outcome<Client> {
-        let k = self.store.load().key;
+    /// One per confirmed key and way to get there: connections are used again.
+    async fn client(&self, u: &reqwest::Url) -> Outcome<Client> {
+        let k = (self.store.load().key, self.store.way().to_use(&u.join("/").expect("radice")).await);
         let mut c = self.client.lock().unwrap();
         if let Some((_, h)) = c.as_ref().filter(|x| x.0 == k) {
             return Ok(h.clone());
         }
-        let h = net::client(k.as_deref()).map_err(|_| Error::Certificate)?.0;
+        let h = net::client(k.0.as_deref(), &k.1).map_err(|_| Error::Certificate)?.0;
         *c = Some((k, h.clone()));
         Ok(h)
     }
@@ -101,7 +108,8 @@ impl Api {
         let u = self.store.load().url().and_then(|u| u.join(route).ok()).ok_or(Error::GoneOut)?;
         let token = self.store.sign_in();
         let mut r = self
-            .client()?
+            .client(&u)
+            .await?
             .request(Method::from_bytes(method.as_bytes()).expect("metodo"), u)
             .timeout(Duration::from_secs(time_of))
             .header("x-posta", "1")

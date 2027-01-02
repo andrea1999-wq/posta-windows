@@ -25,7 +25,7 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 |---|---|
 | `window/` | `app/mod.rs`, `app/look.rs`, `app/signing_in.rs`, `app/folders.rs`, `app/list.rs`, `app/actions.rs`, `app/reading.rs`, `app/attachments.rs`, `app/search.rs`, `app/wiring.rs`, `app/window.rs`, `tray.rs`, `lock.rs`, `startup.rs`, `mail_links.rs`, `walkthrough.rs` |
 | `appearance/` | `themes.rs`, `motion.rs`, `sheet.rs` |
-| `core/` | `api.rs`, `net.rs`, `store.rs`, `keyring.rs`, `stash.rs`, `language.rs`, `dates.rs` |
+| `core/` | `api.rs`, `net.rs`, `way.rs`, `store.rs`, `keyring.rs`, `stash.rs`, `language.rs`, `dates.rs` |
 | `mailboxes/` | `mailboxes.rs`, `private_window.rs`, `providers.rs`, `site_sign_in.rs` |
 | `list/` | `state.rs`, `conversations.rs`, `filters.rs`, `smart.rs`, `more.rs` |
 | `reading/` | `page.rs`, `header.rs`, `document.rs`, `dark.rs`, `pec.rs`, `attached.rs`, `summary.rs`, `file.rs`, `pinch.js` |
@@ -37,7 +37,7 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 | `answers/` | `replies.rs`, `away.rs`, `waiting.rs` |
 | `calendar/` | `calendar.rs`, `event.rs`, `events.rs`, `reminders.rs`, `places.rs`, `invites.rs`, `event_file.rs`, `connected.rs`, `alerts.rs` |
 | `notices/` | `notices.rs`, `notifications.rs`, `popups.rs`, `popup_queue.rs`, `sounds.rs` |
-| `settings/` | `settings.rs`, `mail_settings.rs`, `notice_settings.rs`, `sections.rs`, `security.rs`, `assistants.rs`, `server_sign_ins.rs`, `users.rs` |
+| `settings/` | `way_settings.rs`, `settings.rs`, `mail_settings.rs`, `notice_settings.rs`, `sections.rs`, `security.rs`, `assistants.rs`, `server_sign_ins.rs`, `users.rs` |
 | `updates/` | `update.rs` |
 
 - **Nessun file di codice oltre 800 righe**, prove e script compresi: "lo deve poter leggere una persona". Quando un file ci si avvicina si divide **per argomento**, con un nome che dice che cosa c'è dentro; mai `parte1` e `parte2`, mai righe unite per stare nel limite.

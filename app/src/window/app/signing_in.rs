@@ -5,6 +5,7 @@ impl App {
     pub fn begin(self: &Rc<Self>) {
         let i = self.store.load();
         if i.url().is_none() {
+            crate::way_settings::show_first(self);
             self.f.set_screen("collega".into());
             return;
         }
@@ -86,14 +87,19 @@ impl App {
             Ok(u) => u,
             Err(e) => return self.f.set_error(e.into()),
         };
+        let way = match crate::way_settings::read_first(self) {
+            Ok(w) => w,
+            Err(e) => return self.f.set_error(e.into()),
+        };
         self.f.set_error("".into());
         self.f.set_waiting(true);
         self.rt.spawn(async move {
-            let r = net::try_out(&u, key.as_deref()).await;
+            let r = net::try_out(&u, key.as_deref(), &way).await;
             then(move |a| {
                 a.f.set_waiting(false);
                 match r {
                     Ok(None) => {
+                        a.store.put_way(way);
                         a.store.change(|i| {
                             i.addr = u.to_string();
                             i.key = key;

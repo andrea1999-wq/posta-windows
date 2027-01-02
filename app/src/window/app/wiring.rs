@@ -147,6 +147,7 @@ impl App {
                 a.f.set_fingerprint("".into());
                 a.f.set_error("".into());
                 a.f.set_addr("".into());
+                crate::way_settings::show_first(a);
                 a.f.set_screen("collega".into())
             })
         });

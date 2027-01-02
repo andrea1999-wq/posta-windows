@@ -1110,5 +1110,81 @@
   "Non riesco ad aprire il file: {0}": [
     "Can’t open the file: {0}",
     "Die Datei lässt sich nicht öffnen: {0}"
+  ],
+  "Come si arriva al server": [
+    "How to reach the server",
+    "Weg zum Server"
+  ],
+  "Diretto": [
+    "Direct",
+    "Direkt"
+  ],
+  "Con un proxy della tua rete il server può restare chiuso a internet. Ci passa solo il collegamento di Posta con il server, sempre cifrato; gli aggiornamenti dell'app no.": [
+    "With a proxy on your network the server can stay closed to the internet. Only Posta’s connection to the server goes through it, always encrypted; app updates don’t.",
+    "Mit einem Proxy in deinem Netz kann der Server vom Internet abgeschottet bleiben. Nur die Verbindung von Posta zum Server läuft darüber, immer verschlüsselt; App-Updates nicht."
+  ],
+  "Indirizzo del proxy": [
+    "Proxy address",
+    "Adresse des Proxys"
+  ],
+  "Nome utente del proxy": [
+    "Proxy username",
+    "Benutzername des Proxys"
+  ],
+  "Password del proxy": [
+    "Proxy password",
+    "Passwort des Proxys"
+  ],
+  "Nome e password solo se il proxy li chiede.": [
+    "Username and password only if the proxy asks for them.",
+    "Benutzername und Passwort nur, wenn der Proxy sie verlangt."
+  ],
+  "Se il proxy non va, prova senza": [
+    "If the proxy fails, try without it",
+    "Wenn der Proxy ausfällt, ohne ihn versuchen"
+  ],
+  "Spento, se il proxy non va Posta si ferma e lo dice. Le mail già scaricate restano leggibili.": [
+    "Off, if the proxy fails Posta stops and says so. Messages already downloaded stay readable.",
+    "Ausgeschaltet hält Posta an und meldet es, wenn der Proxy ausfällt. Bereits geladene Nachrichten bleiben lesbar."
+  ],
+  "Funziona: il proxy arriva al server di Posta.": [
+    "It works: the proxy reaches the Posta server.",
+    "Es klappt: Der Proxy erreicht den Posta-Server."
+  ],
+  "Il proxy non risponde. Controlla indirizzo e porta.": [
+    "The proxy isn’t responding. Check its address and port.",
+    "Der Proxy antwortet nicht. Prüfe Adresse und Port."
+  ],
+  "A quell'indirizzo risponde qualcosa che non è un proxy di questo tipo.": [
+    "What answers at that address isn’t a proxy of this kind.",
+    "Unter dieser Adresse antwortet kein Proxy dieser Art."
+  ],
+  "Il proxy chiede un nome utente e una password.": [
+    "The proxy asks for a username and password.",
+    "Der Proxy verlangt Benutzername und Passwort."
+  ],
+  "Il proxy non accetta il nome utente o la password.": [
+    "The proxy doesn’t accept the username or password.",
+    "Der Proxy akzeptiert Benutzername oder Passwort nicht."
+  ],
+  "Il proxy risponde, ma non arriva al server di Posta.": [
+    "The proxy responds but can’t reach the Posta server.",
+    "Der Proxy antwortet, erreicht aber den Posta-Server nicht."
+  ],
+  "Solo se il proxy lo chiede": [
+    "Only if the proxy asks for it",
+    "Nur wenn der Proxy es verlangt"
+  ],
+  "Già salvata: scrivila solo per cambiarla": [
+    "Already saved: type it only to change it",
+    "Schon gespeichert: nur zum Ändern eingeben"
+  ],
+  "Scrivi l'indirizzo del proxy, e la porta se non è la solita: proxy.example.com:{0}": [
+    "Enter the proxy address, and the port if it isn’t the usual one: proxy.example.com:{0}",
+    "Gib die Adresse des Proxys ein, und den Port, falls er nicht der übliche ist: proxy.example.com:{0}"
+  ],
+  "Il server non risponde. Controlla la rete e il proxy, in Impostazioni, Questo computer.": [
+    "The server isn’t responding. Check your network and the proxy, in Settings, This computer.",
+    "Der Server antwortet nicht. Prüfe das Netz und den Proxy in Einstellungen, Dieser Computer."
   ]
 }

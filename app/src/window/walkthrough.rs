@@ -125,6 +125,13 @@ fn run(a: &Rc<App>, c: &str, arg: &str) {
         }
         "cerca" => f.invoke_search_now(arg.into()),
         "tutto" => f.invoke_close_search(),
+        // The proxy: on the first page its kind, in the settings what is typed there and a try.
+        "strada" => f.set_way_kind(arg.parse().unwrap_or(0)),
+        "proxy" => {
+            crate::sheet::set_typed("via tipo", "2");
+            crate::sheet::set_typed("via indirizzo", arg);
+            crate::way_settings::test(a, crate::settings::computer)
+        }
         "scambia" => f.invoke_swap_dates(),
         // What the menu of the icon next to the clock does.
         "orologio" => crate::tray::run(a, arg),

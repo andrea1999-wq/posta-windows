@@ -1,5 +1,6 @@
 //! Connection to the Posta server. A home-made certificate is accepted only after the user has seen its fingerprint,
 //! and from then on either that key or a normal certificate is valid.
+use crate::way::Way;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use reqwest::Url;
 use rustls::{
@@ -76,11 +77,11 @@ impl ServerCertVerifier for CertCheck {
 }
 type Seen = Arc<Mutex<Option<CertificateDer<'static>>>>;
 /// Towards the Posta server: no redirects elsewhere.
-pub fn client(key: Option<&str>) -> Result<(reqwest::Client, Seen), String> {
-    create(key, reqwest::redirect::Policy::none())
+pub fn client(key: Option<&str>, way: &Way) -> Result<(reqwest::Client, Seen), String> {
+    create(key, reqwest::redirect::Policy::none(), way)
 }
 /// To download updates: normal certificates, and a few redirects as long as they are encrypted (GitHub keeps the files
-/// at another address).
+/// at another address). Never through the proxy of the server.
 pub fn download() -> Result<reqwest::Client, String> {
     create(
         None,
@@ -91,11 +92,16 @@ pub fn download() -> Result<reqwest::Client, String> {
                 a.follow()
             }
         }),
+        &Way::default(),
     )
     .map(|x| x.0)
 }
 #[allow(deprecated)]
-fn create(key: Option<&str>, redirects: reqwest::redirect::Policy) -> Result<(reqwest::Client, Seen), String> {
+fn create(
+    key: Option<&str>,
+    redirects: reqwest::redirect::Policy,
+    way: &Way,
+) -> Result<(reqwest::Client, Seen), String> {
     let p = Arc::new(ring::default_provider());
     let roots = Arc::new(RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned()));
     let normal = WebPkiServerVerifier::builder_with_provider(roots, p.clone()).build().map_err(|e| e.to_string())?;
@@ -111,14 +117,16 @@ fn create(key: Option<&str>, redirects: reqwest::redirect::Policy) -> Result<(re
             p,
         }))
         .with_no_client_auth();
-    let http = reqwest::Client::builder()
+    let mut http = reqwest::Client::builder()
         .tls_backend_preconfigured(c)
         .redirect(redirects)
         .no_proxy()
-        .connect_timeout(Duration::from_secs(12))
-        .build()
-        .map_err(|e| e.to_string())?;
-    Ok((http, seen))
+        .connect_timeout(Duration::from_secs(12));
+    // After `no_proxy`, which also forgets those given before.
+    if let Some(p) = way.proxy()? {
+        http = http.proxy(p)
+    }
+    Ok((http.build().map_err(|e| e.to_string())?, seen))
 }
 
 /// "posta.example.com:8443/x" -> https://posta.example.com:8443/ . Without encryption only towards this same computer.
@@ -146,8 +154,13 @@ pub struct Certificate {
     pub key: String,
 }
 /// `Ok(None)` = all fine; `Ok(Some(_))` = certificate to be confirmed. It sends nothing secret.
-pub async fn try_out(u: &Url, key: Option<&str>) -> Result<Option<Certificate>, String> {
-    let (http, seen) = client(key)?;
+pub async fn try_out(u: &Url, key: Option<&str>, way: &Way) -> Result<Option<Certificate>, String> {
+    if !way.or_straight
+        && let Some(e) = way.mistake(u).await
+    {
+        return Err(e);
+    }
+    let (http, seen) = client(key, &way.clone().to_use(u).await)?;
     match http.get(u.join("auth/methods").unwrap()).timeout(Duration::from_secs(20)).send().await {
         Ok(r) => {
             let v: serde_json::Value =
@@ -219,7 +232,7 @@ mod tests {
             c.write_all(&z).unwrap();
             String::from_utf8_lossy(&asked).to_lowercase()
         });
-        let (http, _) = client(None).unwrap();
+        let (http, _) = client(None, &Way::default()).unwrap();
         let t = http.get(format!("http://127.0.0.1:{port}/api/folders")).send().await.unwrap().text().await.unwrap();
         assert_eq!(t, "{\"ok\":true}");
         assert!(server.join().unwrap().lines().any(|r| r.starts_with("accept-encoding:") && r.contains("gzip")));

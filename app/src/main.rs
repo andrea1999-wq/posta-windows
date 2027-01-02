@@ -152,6 +152,10 @@ mod waiting;
 #[cfg(debug_assertions)]
 #[path = "window/walkthrough.rs"]
 mod walkthrough;
+#[path = "core/way.rs"]
+mod way;
+#[path = "settings/way_settings.rs"]
+mod way_settings;
 use slint::{CloseRequestResponse, Timer, TimerMode};
 use std::{rc::Rc, sync::Arc, time::Duration};
 slint::include_modules!();

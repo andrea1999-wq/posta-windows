@@ -1,15 +1,15 @@
-Dates the wrong way round are pointed out
+A proxy can lead to the server
 
-- **Search**: with `after:` later than `before:` no message can match, and the list only said that nothing was found. Now it says that the dates are the wrong way round, with a button to swap them.
-- **Windows**: the installer is now called `Posta-1.34.0-setup.exe`. Posta still updates by itself as before.
+- **Reach the server through a proxy**: Settings, This computer, "How to reach the server". HTTP or SOCKS5, with username and password if needed: the server can then stay closed to the internet. It is optional, can be set on the first page before connecting, and only Posta's connection to the server uses it, not updates. "Test" says what is wrong. The password is kept locked, with the sign-in.
+- **If the proxy fails** Posta stops and says so; a switch lets it try without.
 
 No function was removed.
 
 ---
 
-Le date invertite si vedono
+Al server si può arrivare con un proxy
 
-- **Ricerca**: con `dopo:` più avanti di `prima:` nessun messaggio può andare bene, e l'elenco diceva soltanto che non c'era niente. Ora dice che le date sono invertite, con un tasto per scambiarle.
-- **Windows**: l'installer ora si chiama `Posta-1.34.0-setup.exe`. Posta si aggiorna da sola come prima.
+- **Arrivare al server con un proxy**: Impostazioni, Questo computer, "Come si arriva al server". HTTP o SOCKS5, con nome utente e password se servono: così il server può restare chiuso a internet. È facoltativo, si può impostare nella prima pagina prima di collegarsi, e ci passa solo il collegamento di Posta con il server, non gli aggiornamenti. "Prova" dice che cosa non va. La password resta sotto chiave, con l'accesso.
+- **Se il proxy non va** Posta si ferma e lo dice; un interruttore le fa provare senza.
 
 Nessuna funzione è stata tolta.
