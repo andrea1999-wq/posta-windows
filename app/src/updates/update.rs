@@ -233,7 +233,7 @@ fn kind() -> Option<&'static str> {
 }
 fn ending(kind: &str) -> &'static str {
     match kind {
-        "windows" => "-installa.exe",
+        "windows" => "-setup.exe",
         "deb" => ".deb",
         "rpm" => ".rpm",
         "arch" => ".pkg.tar.zst",
@@ -453,7 +453,7 @@ mod tests {
             .unwrap()
         };
         let (k, other) = (new(), new());
-        let t = br#"{"versione":"0.10.0","windows":{"file":"Posta-0.10.0-installa.exe","sha256":"ab","misura":5},"linux":{"file":"Posta-0.10.0-x86_64.AppImage","sha256":"ab","misura":5}}"#;
+        let t = br#"{"versione":"0.10.0","windows":{"file":"Posta-0.10.0-setup.exe","sha256":"ab","misura":5},"linux":{"file":"Posta-0.10.0-x86_64.AppImage","sha256":"ab","misura":5}}"#;
         let mut b = STANDARD.encode(k.sign(&r, t).unwrap()).into_bytes();
         b.push(b'\n');
         b.extend_from_slice(t);

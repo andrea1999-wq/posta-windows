@@ -91,7 +91,7 @@ if (only !== 'compila') {
       { mode: 0o700 },
     );
     const exe = join(O, 'Posta.exe'),
-      setup = join(U, `Posta-${versionOf}-installa.exe`);
+      setup = join(U, `Posta-${versionOf}-setup.exe`);
     copyFileSync(program, exe);
     run(signature, [exe]);
     run('makensis', [

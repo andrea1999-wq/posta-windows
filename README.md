@@ -61,7 +61,7 @@ On Linux, with Node, Rust, a JDK 21 (`JAVA_HOME`, only to sign the installer) an
 
     scripts/strumenti.sh compilatore   # llvm-mingw, then follow the line it prints
     scripts/strumenti.sh firma         # Jsign
-    node scripts/windows.mjs           # uscita/Posta-…-installa.exe
+    node scripts/windows.mjs           # uscita/Posta-…-setup.exe
     node scripts/linux.mjs             # uscita/: AppImage, deb, rpm, Arch
 
 On GitHub the workflow *Versione* does the same when you push a `vX.Y.Z` tag equal to the version in `package.json`. The first job compiles
@@ -144,7 +144,7 @@ Su Linux, con Node, Rust, un JDK 21 (`JAVA_HOME`, solo per firmare l'installer) 
 
     scripts/strumenti.sh compilatore   # llvm-mingw, poi si segue la riga che scrive
     scripts/strumenti.sh firma         # Jsign
-    node scripts/windows.mjs           # uscita/Posta-…-installa.exe
+    node scripts/windows.mjs           # uscita/Posta-…-setup.exe
     node scripts/linux.mjs             # uscita/: AppImage, deb, rpm, Arch
 
 Su GitHub lo fa il flusso *Versione* quando si spinge un'etichetta `vX.Y.Z` uguale alla versione in `package.json`. Il primo passaggio compila

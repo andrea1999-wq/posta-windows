@@ -119,10 +119,13 @@ Il codice sta in `src/`, in cartelle per componente. **Leggere questa tabella pr
 Le prove girano solo su GitHub, con `release.yml`: ordine del codice (`tests/folders.py`), editor in un browser (`tests/editor.py`), `cargo test` su Linux e Windows, le schermate di `tests/steps.txt` contro `tests/fake_server.py` (i dati finti sono in `fake_data.py`) (artefatti `schermate-…`, da guardare), AppImage, pacchetti e installer. Con un'etichetta `vX.Y.Z` firma e pubblica, solo se è tutto verde.
 
 - Ogni cosa nuova esce con le sue prove, accanto al codice, e con il suo passo in `tests/steps.txt` se si vede.
-- Nomi che i programmi installati si aspettano, da non cambiare: `it.posta.app`, `posta-app`, `Posta`, `Posta-<versione>-installa.exe`.
+- Nomi che i programmi installati si aspettano, da non cambiare: `it.posta.app`, `posta-app`, `Posta`, `Posta-<versione>-setup.exe`.
 
 ## Regole
 
+- **Changelog in due lingue** (regola dell'utente, 02/01/2027): ogni release ha le sue note in `NOTE.md`, prima in inglese, poi `---`, poi le stesse in italiano. Mai una lingua sola, mai note vecchie lasciate lì.
+- **L'installer di Windows si chiama `setup`**, mai `installa`: `Posta-<versione>-setup.exe` (lo decidono `scripts/windows.mjs` e `release.yml`). Le app installate prendono il nome da `ultima.txt`, quindi il cambio dalla 1.34.0 non le tocca.
+- **I rami si cancellano appena finiti**: quando le modifiche sono su `main` e le prove sono verdi si elimina il ramo, su GitHub e in locale. Prima si controlla che non contenga lavoro che su `main` manca.
 - **Scudo arancione o rosso: aprendo la mail l'avviso con i motivi compare da solo**, senza toccare niente. Vale per sito, Android e PC, e per ogni esito diverso da `ok`; con il verde resta chiuso dietro lo scudo. Chi legge lo può chiudere, ma riaprendo la mail ricompare. È stato chiesto più volte: non tornare a mostrarlo solo per il rosso. Qui lo decide `opens_by_itself` in `window/app/reading.rs`, con la sua prova.
 - **I loghi accanto alle mail non si tolgono**: in «Tutte le caselle» ogni riga dell'elenco ha, in fondo alla riga dell'oggetto, il logo del servizio della casella nel suo colore (sito: `LogoMono` in `MessageList.tsx`; PC: `r.logo` in `ui/mail.slint`; Android: `Logos.mono` in `MessageList.kt`), e a sinistra la foto o il logo del mittente. Vale per sito, Android e PC, uguali. Sul PC mancava (c'era solo una riga colorata) e l'utente l'ha chiesto il 29/12/2026: chi tocca l'elenco confronta le foto delle schermate con il sito prima di pubblicare.
 - Commenti in inglese; testi in italiano dentro `tr!` e `T.t`, con inglese e tedesco. README nelle due lingue.

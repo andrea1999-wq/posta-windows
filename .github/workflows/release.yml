@@ -114,7 +114,7 @@ jobs:
           umask 077; mkdir -p app/firma; trap 'rm -rf app/firma' EXIT
           printf %s "$P12" | base64 -d > app/firma/posta-windows.p12; printf %s "$PASSWORD" > app/firma/password.txt
           node scripts/windows.mjs impacchetta
-          node scripts/avviso.mjs windows "uscita/Posta-$V-installa.exe" linux "uscita/Posta-$V-x86_64.AppImage" deb "uscita/Posta-$V-amd64.deb" rpm "uscita/Posta-$V-x86_64.rpm" arch "uscita/Posta-$V-x86_64.pkg.tar.zst"
+          node scripts/avviso.mjs windows "uscita/Posta-$V-setup.exe" linux "uscita/Posta-$V-x86_64.AppImage" deb "uscita/Posta-$V-amd64.deb" rpm "uscita/Posta-$V-x86_64.rpm" arch "uscita/Posta-$V-x86_64.pkg.tar.zst"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer

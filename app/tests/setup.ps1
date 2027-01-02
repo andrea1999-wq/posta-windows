@@ -1,7 +1,7 @@
 # Installs without questions, checks that Posta stays on, updates over a running copy, uninstalls; then photographs the setup's pages.
 $ErrorActionPreference = 'Stop'
 Set-Location "$PSScriptRoot/.."
-$File = (Get-Item ../uscita/Posta-*-installa.exe).FullName; $Version = [regex]::Match($File, 'Posta-(.+)-installa').Groups[1].Value
+$File = (Get-Item ../uscita/Posta-*-setup.exe).FullName; $Version = [regex]::Match($File, 'Posta-(.+)-setup').Groups[1].Value
 function Assert-Signed($f) { $s = Get-AuthenticodeSignature $f; if ($s.SignerCertificate.Subject -ne 'CN=Posta') { throw "firma di ${f}: $($s.Status) $($s.SignerCertificate.Subject)" } }
 Assert-Signed $File
 $d = "$env:LOCALAPPDATA\Programs\Posta"; $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Posta'; $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
